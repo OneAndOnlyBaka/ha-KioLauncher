@@ -1,0 +1,44 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+"""Names used in more than one place."""
+
+from __future__ import annotations
+
+from typing import TYPE_CHECKING
+
+from homeassistant.util.hass_dict import HassKey
+
+if TYPE_CHECKING:
+    from .house import House
+
+DOMAIN = "kiolauncher"
+HOUSE: HassKey[House] = HassKey(DOMAIN)
+
+# The oldest launcher that has the interface and signs what this integration relies on.
+OLDEST_LAUNCHER = (0, 4, 0)
+REPOSITORY = "OneAndOnlyBaka/KioLauncher"
+DOCUMENTATION = "https://github.com/OneAndOnlyBaka/ha-KioLauncher"
+
+# The entry for the whole house, beside one for each tablet.
+HOUSE_ID = "house"
+
+CONF_AREA = "area"
+CONF_BROKER = "broker"
+CONF_DEVICE_ID = "device_id"
+CONF_HA_URL = "ha_url"
+CONF_KEY = "key"
+CONF_PLAIN = "plain"
+CONF_ROLE = "role"
+CONF_TOPIC = "topic"
+CONF_USER = "user_id"
+
+ROLE_WALL = "wall"
+ROLE_DESK = "desk"
+ROLE_ALARM_CLOCK = "alarm_clock"
+ROLES = [ROLE_WALL, ROLE_DESK, ROLE_ALARM_CLOCK]
+
+# What a role sets at the beginning. Everything stays changeable.
+ROLE_SETTINGS: dict[str, dict[str, object]] = {
+    ROLE_WALL: {"mode": "wall"},
+    ROLE_DESK: {"mode": "desk"},
+    ROLE_ALARM_CLOCK: {"mode": "desk", "night_schedule": True},
+}

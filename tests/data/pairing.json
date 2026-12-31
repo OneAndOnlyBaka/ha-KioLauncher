@@ -1,0 +1,12 @@
+{
+  "code": "0K10T4VNCH3R",
+  "salt": "a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1",
+  "client_nonce": "0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c",
+  "tablet_nonce": "7e7e7e7e7e7e7e7e7e7e7e7e7e7e7e7e7e7e7e7e7e7e7e7e7e7e7e7e7e7e7e7e",
+  "fingerprint": "AB:AB:AB:AB:AB:AB:AB:AB:AB:AB:AB:AB:AB:AB:AB:AB:AB:AB:AB:AB:AB:AB:AB:AB:AB:AB:AB:AB:AB:AB:AB:AB",
+  "device_id": "k3m8p2q7",
+  "key": "512580dad7e9bd8e9de665f74d7603f982ae7522eced40f00344c27af9611b7c",
+  "tablet_proof": "34796f1b449d3929d744b8366f90b13419f64eebe1738049530fc16f04ef5ac7",
+  "home_assistant_proof": "057facfdacabfd37bca3ab58bc1fd15bb54df6aaac09ddbe612174281fd67e90",
+  "token": "2a314fddd03f233c207575a184300d5f95dd16dd896afe542eb0118b638da855"
+}

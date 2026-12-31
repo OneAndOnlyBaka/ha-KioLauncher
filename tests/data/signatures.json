@@ -1,0 +1,44 @@
+{
+  "about": "Made up. Compared by KioLauncher and by its integration for Home Assistant.",
+  "key": "4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f",
+  "topic": "kiolauncher/k3m8p2q7/notify",
+  "commands": [
+    {
+      "time": 1798730000000,
+      "text": "{\"id\":\"door\",\"message\":\"Someone rang\"}",
+      "signature": "36d7780640eadd08d7c802b8eeaa80af945ccea881055cf11454504271a6b487"
+    },
+    {
+      "time": 1798730000001,
+      "text": "PRESS",
+      "signature": "d3017f76e8c25d5395ef9c5ffe94c047733b7335f237c93e1039ec0c91cb1e2f"
+    },
+    {
+      "time": 1798730000002,
+      "text": "Tür \"auf\"\nzwei Zeilen 🔔",
+      "signature": "7f4d31d4dbed0dbfc844ac04ff25ffc4be321a495ea354853eb30ebe72db677f"
+    },
+    {
+      "time": 1798730000003,
+      "text": "",
+      "signature": "c2c501371c86423547fc5042bc7b2926505863210fdd261b2dc2dd2a85008276"
+    }
+  ],
+  "reports": [
+    {
+      "time": 1798730000100,
+      "json": "{\"event_type\":\"action\",\"id\":\"door\",\"action\":\"open\"}",
+      "sealed": "{\"event_type\":\"action\",\"id\":\"door\",\"action\":\"open\",\"t\":1798730000100,\"s\":\"23dd5ed09c33841ea9c51b06673d34eff3507e2f65ce754f0f7df09fd0a2579e\"}"
+    },
+    {
+      "time": 1798730000101,
+      "json": "{}",
+      "sealed": "{\"t\":1798730000101,\"s\":\"cf23d753ad6cef07f2cc486f366a7f74370c8a2105e0f1523c90cd9168d2bf1a\"}"
+    },
+    {
+      "time": 1798730000102,
+      "json": "{\"timers\":[{\"id\":\"t1\",\"name\":\"Tür\"}]}",
+      "sealed": "{\"timers\":[{\"id\":\"t1\",\"name\":\"Tür\"}],\"t\":1798730000102,\"s\":\"619a605bf6dfdbe82964cac78e0dee329371ff0cf82095ff36f68e9123e1b8b1\"}"
+    }
+  ]
+}

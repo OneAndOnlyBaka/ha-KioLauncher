@@ -1,0 +1,154 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+"""A real Home Assistant without a user interface, and a broker that only exists here."""
+
+from __future__ import annotations
+
+import json
+from collections.abc import AsyncIterator
+from pathlib import Path
+from types import MappingProxyType, SimpleNamespace
+
+import pytest
+from homeassistant import auth, bootstrap, config_entries, loader
+from homeassistant.components import mqtt
+from homeassistant.core import CoreState, HomeAssistant, callback
+from homeassistant.helpers import device_registry as dr
+from homeassistant.setup import async_setup_component
+
+from custom_components.kiolauncher.const import DOMAIN, HOUSE
+from custom_components.kiolauncher.signing import Signer, mac
+from custom_components.kiolauncher.tablet import now_ms
+
+KEY = "4f" * 32
+
+
+class Broker:
+    """Passes messages on at once and keeps what was sent."""
+
+    def __init__(self, hass: HomeAssistant) -> None:
+        self.hass = hass
+        self.is_on = True
+        self.sent: list[tuple[str, str, bool]] = []
+        self.ears: list[tuple[str, object]] = []
+
+    async def subscribe(self, hass, topic, ear, qos=0, encoding="utf-8"):
+        self.ears.append((topic, ear))
+        return lambda: self.ears.remove((topic, ear))
+
+    async def publish(self, hass, topic, payload, qos=0, retain=False, encoding="utf-8", **more):
+        self.sent.append((topic, payload, retain))
+
+    @callback
+    def say(self, topic: str, payload: str, retain: bool = False) -> None:
+        for wanted, ear in list(self.ears):
+            if matches(wanted, topic):
+                ear(SimpleNamespace(topic=topic, payload=payload, retain=retain))
+
+
+def matches(wanted: str, topic: str) -> bool:
+    ours, theirs = wanted.split("/"), topic.split("/")
+    for i, part in enumerate(ours):
+        if part == "#":
+            return True
+        if i >= len(theirs) or part not in ("+", theirs[i]):
+            return False
+    return len(ours) == len(theirs)
+
+
+class FakeTablet:
+    """The launcher's side of the broker."""
+
+    def __init__(self, broker: Broker, device_id: str, key: str = KEY, topic: str | None = None) -> None:
+        self.broker, self.id, self.key = broker, device_id, key
+        self.topic = topic or f"kiolauncher/{device_id}"
+
+    def sealed(self, what: str, fields: dict, time: int | None = None) -> str:
+        time = now_ms() if time is None else time
+        text = json.dumps(fields, ensure_ascii=False, separators=(",", ":"))[:-1]
+        text += ("" if text == "{" else ",") + f'"t":{time}'
+        return text + f',"s":"{mac(self.key, f"{self.topic}/{what}", time, text)}"}}'
+
+    def say(self, what: str, payload: str) -> None:
+        self.broker.say(f"{self.topic}/{what}", payload)
+
+    def report(self, what: str, fields: dict, time: int | None = None) -> None:
+        self.say(what, self.sealed(what, fields, time))
+
+    def heard(self, what: str) -> list:
+        """What was sent to this topic, after a look at the signature."""
+        texts = []
+        for topic, payload, retain in self.broker.sent:
+            if topic == f"{self.topic}/{what}":
+                assert not retain
+                envelope = json.loads(payload)
+                assert envelope["s"] == mac(self.key, topic, envelope["t"], envelope["p"])
+                texts.append(json.loads(envelope["p"]) if envelope["p"][:1] in "[{" else envelope["p"])
+        return texts
+
+
+def make_entry(domain: str, data: dict | None = None, options: dict | None = None, unique_id=None, title="", **more):
+    return config_entries.ConfigEntry(
+        data=data or {}, discovery_keys=MappingProxyType({}), domain=domain, minor_version=1, options=options or {},
+        source=config_entries.SOURCE_USER, subentries_data=more.pop("subentries_data", None), title=title or domain,
+        unique_id=unique_id, version=1, **more,
+    )
+
+
+@pytest.fixture
+async def hass(tmp_path: Path) -> AsyncIterator[HomeAssistant]:
+    (tmp_path / "custom_components").symlink_to(Path(__file__).parent.parent / "custom_components")
+    hass = HomeAssistant(str(tmp_path))
+    hass.config.config_dir = str(tmp_path)
+    hass.config.skip_pip = True
+    hass.config_entries = config_entries.ConfigEntries(hass, {})
+    loader.async_setup(hass)
+    await bootstrap.async_load_base_functionality(hass)
+    hass.auth = await auth.auth_manager_from_config(hass, [], [])
+    hass.set_state(CoreState.running)
+    hass.config.components.update({"http", "mqtt"})
+    hass.http = SimpleNamespace(register_view=lambda view: None)
+    assert await async_setup_component(hass, "homeassistant", {})
+    yield hass
+    await hass.async_stop(force=True)
+
+
+@pytest.fixture
+async def broker(hass: HomeAssistant, monkeypatch: pytest.MonkeyPatch) -> Broker:
+    made = Broker(hass)
+
+    async def ready(hass):
+        return True
+
+    monkeypatch.setattr(mqtt, "async_subscribe", made.subscribe)
+    monkeypatch.setattr(mqtt, "async_publish", made.publish)
+    monkeypatch.setattr(mqtt, "async_wait_for_mqtt_client", ready)
+    monkeypatch.setattr(mqtt, "is_connected", lambda hass: made.is_on)
+    entry = make_entry("mqtt", {"broker": "broker.example"})
+    hass.config_entries._entries[entry.entry_id] = entry
+    object.__setattr__(entry, "state", config_entries.ConfigEntryState.LOADED)
+    made.entry = entry
+    return made
+
+
+@pytest.fixture
+async def add_tablet(hass: HomeAssistant, broker: Broker):
+    """Returns a function that adds a tablet with its entry and gives both sides of it."""
+
+    async def add(device_id="k3m8p2q7", name="Kitchen", area: str | None = None, options: dict | None = None, **data):
+        fake = FakeTablet(broker, device_id)
+        device = dr.async_get(hass).async_get_or_create(
+            config_entry_id=broker.entry.entry_id, identifiers={("mqtt", f"kiolauncher_{device_id}")}, name=name,
+        )
+        if area:
+            dr.async_get(hass).async_update_device(device.id, area_id=area)
+        entry = make_entry(DOMAIN, {"device_id": device_id, "topic": fake.topic, "key": KEY, **data}, options, device_id, name)
+        await hass.config_entries.async_add(entry)
+        await hass.async_block_till_done()
+        assert entry.state is config_entries.ConfigEntryState.LOADED, entry.reason
+        fake.say("availability", "online")
+        return fake, hass.data[HOUSE].tablets[entry.entry_id]
+
+    return add
+
+
+__all__ = ["KEY", "Broker", "FakeTablet", "Signer", "make_entry"]

@@ -1,0 +1,242 @@
+{
+  "config": {
+    "flow_title": "{name}",
+    "step": {
+      "user": {
+        "title": "Add a tablet",
+        "description": "The assistant connects the tablet with Home Assistant and the MQTT broker, and switches the setup page on the tablet off again at the end.",
+        "menu_options": {
+          "pair": "Set a tablet up",
+          "by_hand": "The tablet is set up already: enter its key"
+        }
+      },
+      "pair": {
+        "title": "Code from the tablet",
+        "description": "At the tablet, touch **Connect with Home Assistant**. You find it on the first screen, later in the settings under **Connection**. The tablet then shows an address and a code.",
+        "data": { "host": "Address", "code": "Code" },
+        "data_description": {
+          "host": "As the tablet shows it, for example 192.0.2.10",
+          "code": "12 characters. Hyphens and capitals do not matter."
+        }
+      },
+      "by_hand": {
+        "title": "Enter the key",
+        "description": "For a tablet that works over MQTT already. Topic and key are in its settings under **Connection → Signed commands**, or in `custom_templates/kiolauncher.jinja`.",
+        "data": { "topic": "Topic", "key": "Key" },
+        "data_description": { "topic": "For example kiolauncher/k3m8p2q7", "key": "64 characters" }
+      },
+      "connected": {
+        "title": "{name} is connected already",
+        "description": "The tablet has a broker and reaches it. You can leave that as it is.",
+        "menu_options": { "keep": "Keep the connections", "place": "Set the connections up again" }
+      },
+      "place": {
+        "title": "What is it and where?",
+        "data": { "name": "Name", "area": "Room", "role": "Role" },
+        "data_description": {
+          "area": "Lights and messages for this room then mean this tablet as well. You can change it later at the device.",
+          "role": "Sets good values to begin with. An alarm clock takes no intercom calls."
+        }
+      },
+      "broker": {
+        "title": "MQTT broker",
+        "description": "The address must work for the tablet. Names of containers such as `mosquitto` or `core-mosquitto` do not.",
+        "data": { "host": "Address of the broker", "port": "Port" },
+        "data_description": { "port": "8883 is usual for encrypted connections." }
+      },
+      "unreachable": {
+        "title": "The broker does not answer",
+        "description": "Home Assistant reaches nobody at {host}, port {port}. The address may be wrong, the port not published by the container, or a firewall in between.\n\nIf only Home Assistant cannot get there, but the tablet can, go on: the tablet will try it.",
+        "menu_options": {
+          "broker": "Change the address",
+          "look": "Check again",
+          "secure": "Show how to set up encryption",
+          "login": "Go on, the tablet can reach it"
+        }
+      },
+      "no_tls": {
+        "title": "The broker does not encrypt",
+        "description": "At {host}, port {port}, somebody answers, but without encryption. Set it up now: it takes a few minutes and has to be done only once for all tablets.",
+        "menu_options": {
+          "secure": "Set up encryption (recommended)",
+          "broker": "Change the address or port",
+          "look": "Check again",
+          "plain_broker": "Use it unencrypted all the same"
+        }
+      },
+      "secure": {
+        "title": "Encryption for Mosquitto",
+        "description": "1. Save the [certificate]({certificate}) and the [key]({key}) in a folder `tls` beside `mosquitto.conf`. Keep the key to yourself. Mosquitto's user must be able to read both.\n2. Put this into `mosquitto.conf`. If other devices still use port 1883, keep its `listener` and leave out what is there already:\n```\n{configuration}\n```\n3. Publish the port in the compose file:\n```\n{compose}\n```\n4. Start the broker again. `acl_file` limits every login to what is listed there: if you have no such file yet, first add the lines `user <name>` and `topic readwrite #` for the login of Home Assistant.\n\nThen go on: the assistant checks again."
+      },
+      "secure_app": {
+        "title": "Encryption for the Mosquitto app",
+        "description": "1. Save the [certificate]({certificate}) and the [key]({key}) in the folder `ssl` of Home Assistant. If files with these names are there already, choose others.\n2. Under **Settings → Apps → Mosquitto broker → Configuration**, set:\n```\n{options}\n```\n3. Make sure port 8883 is switched on under **Network** there, and start the app again.\n\nThen go on: the assistant checks again."
+      },
+      "plain_broker": {
+        "title": "Unencrypted: what can happen",
+        "description": "Everybody who can listen in your network, for example a hacked lamp or a guest, then sees:\n- the password for the broker,\n- every message the tablet shows, and who rings when,\n- when somebody is at home.\n\nCommands stay signed and cannot be forged. Everything can be read all the same.",
+        "data": { "confirm": "I know the risk and use the broker unencrypted" }
+      },
+      "login": {
+        "title": "Login at the broker",
+        "description": "A login of its own limits the tablet to its own topics. If it is lost, you lock out only this one.",
+        "menu_options": { "new_login": "Make a login for this tablet (recommended)", "known_login": "Enter a login" }
+      },
+      "new_login": {
+        "title": "A login for this tablet",
+        "description": "1. Add this line to the password file of the broker (`passwd`):\n```\n{line}\n```\n2. Add this to the file with the access rights (`acl`):\n```\n{access}\n```\n3. Start the broker again.\n\nThe password itself goes straight to the tablet; nobody has to type it. Then go on: the assistant tries the login."
+      },
+      "new_login_app": {
+        "title": "A login for this tablet",
+        "description": "Add this under **Settings → Apps → Mosquitto broker → Configuration → Logins**, and start the app again:\n```\n{login}\n```\nThen go on: the assistant tries the login."
+      },
+      "known_login": {
+        "title": "Login at the broker",
+        "data": { "username": "User name", "password": "Password" },
+        "data_description": { "password": "Goes to the tablet and is not kept in Home Assistant." }
+      },
+      "home_assistant": {
+        "title": "Home Assistant",
+        "description": "The tablet uses it for the dashboard, for pictures, for speech and for the intercom.",
+        "data": {
+          "url": "Address for the tablet",
+          "dashboard": "Dashboard",
+          "create": "Make a user for this tablet",
+          "token": "Token of another user"
+        },
+        "data_description": {
+          "url": "With https if you have it, for example https://home.example.org",
+          "create": "Without rights to administer. You can delete it any time.",
+          "token": "Only if no user is to be made."
+        }
+      },
+      "plain_home": {
+        "title": "Unencrypted: what can happen",
+        "description": "The address {url} begins with `http`. Everybody who can listen in your network can then read the token of the tablet, and use Home Assistant with it: switch, look at cameras, open doors that Home Assistant can open.\n\nHome Assistant can encrypt with a certificate of its own, or behind a reverse proxy.",
+        "data": { "confirm": "I know the risk and use Home Assistant unencrypted" }
+      },
+      "certificate": {
+        "title": "Is this your broker?",
+        "description": "The tablet sees a certificate that nobody has confirmed yet. Home Assistant could not look at it itself. Compare it with that of your broker:\n\n`{fingerprint}`\n\nThe command for it is `openssl x509 -in server.crt -noout -fingerprint -sha256`.",
+        "data": { "confirm": "The certificate is that of my broker" }
+      },
+      "trouble": {
+        "title": "That did not work",
+        "description": "The tablet says: {detail}",
+        "menu_options": { "apply": "Try again", "broker": "Change the broker", "home_assistant": "Change Home Assistant" }
+      },
+      "trouble_cannot_connect": {
+        "title": "The tablet does not answer any more",
+        "description": "Its setup page may have gone off, or the Wi-Fi was lost.",
+        "menu_options": { "apply": "Try again", "broker": "Change the broker", "home_assistant": "Change Home Assistant" }
+      },
+      "trouble_broker_unreachable": {
+        "title": "The tablet does not get to the broker",
+        "description": "Address {host}, port {port}. The tablet says: {detail}\n\nIf the tablet is in another network than the broker, the firewall has to allow **tablet → broker, TCP {port}**.",
+        "menu_options": { "apply": "Try again", "broker": "Change the broker", "home_assistant": "Change Home Assistant" }
+      },
+      "trouble_other_certificate": {
+        "title": "The tablet sees another certificate",
+        "description": "Home Assistant and the tablet are shown different certificates at {host}, port {port}. Either the address leads them to two different brokers, or somebody is in between. Nothing was accepted.",
+        "menu_options": { "apply": "Try again", "broker": "Change the broker", "home_assistant": "Change Home Assistant" }
+      },
+      "trouble_other_broker": {
+        "title": "Nothing arrives at the tablet",
+        "description": "The tablet is at its broker, but what Home Assistant sends does not get there. Do both use the same broker? If the broker has access rights, the login of Home Assistant must be allowed to write below `kiolauncher/`.",
+        "menu_options": { "apply": "Try again", "broker": "Change the broker", "home_assistant": "Change Home Assistant" }
+      },
+      "trouble_own_mqtt": {
+        "title": "Home Assistant is not at its broker",
+        "description": "The tablet is connected, but the MQTT integration of Home Assistant is not at the moment. After a restart of the broker it takes a few seconds to come back.",
+        "menu_options": { "apply": "Try again", "broker": "Change the broker", "home_assistant": "Change Home Assistant" }
+      },
+      "trouble_clock_off": {
+        "title": "The clocks differ",
+        "description": "Tablet and Home Assistant are more than a minute apart. Signed commands are then refused. Let the tablet set its clock from the network; the firewall has to allow **tablet → time server, UDP 123**.",
+        "menu_options": { "apply": "Try again", "broker": "Change the broker", "home_assistant": "Change Home Assistant" }
+      },
+      "trouble_home_unreachable": {
+        "title": "The tablet does not get to Home Assistant",
+        "description": "Address {url}. If the tablet is in another network, the firewall has to allow **tablet → Home Assistant** at this port.",
+        "menu_options": { "apply": "Try again", "broker": "Change the broker", "home_assistant": "Change Home Assistant" }
+      },
+      "trouble_home_bad_certificate": {
+        "title": "The tablet does not trust Home Assistant",
+        "description": "The certificate at {url} is home-made, expired or for another name. The tablet needs one it can check, for example from Let's Encrypt, or your own certificate authority installed in Android.",
+        "menu_options": { "apply": "Try again", "broker": "Change the broker", "home_assistant": "Change Home Assistant" }
+      },
+      "trouble_home_bad_token": {
+        "title": "Home Assistant refuses the token",
+        "description": "The token does not belong to {url}, or it was deleted.",
+        "menu_options": { "apply": "Try again", "broker": "Change the broker", "home_assistant": "Change Home Assistant" }
+      },
+      "trouble_home_plain": {
+        "title": "The tablet refuses an unencrypted address",
+        "description": "Address {url}. Enter it again and confirm the risk, or use one with https.",
+        "menu_options": { "apply": "Try again", "broker": "Change the broker", "home_assistant": "Change Home Assistant" }
+      }
+    },
+    "progress": {
+      "apply": "The tablet gets its settings and tries the connections. This may take a minute."
+    },
+    "error": {
+      "cannot_connect": "Nobody answers there. Is the setup page still on at the tablet? In another network, the firewall has to allow Home Assistant → tablet, TCP 8765.",
+      "not_a_tablet": "Something answers there, but it is no KioLauncher.",
+      "wrong_version": "The launcher and this integration do not fit together. Update both.",
+      "wrong_code": "The code does not fit. Type it again. If it is surely right, another device is answering in place of the tablet.",
+      "uploaded_certificate": "The tablet uses an uploaded certificate for its setup page. Choose \"Use its own again\" there.",
+      "certificate_changed": "The certificate has just changed. Try again; if it stays like this, somebody may be in between.",
+      "session_over": "The code is used up. Switch the setup page off and on at the tablet for a new one.",
+      "refused": "The tablet did not take that.",
+      "unknown": "Something unexpected happened.",
+      "code_form": "A code has 12 characters.",
+      "topic_form": "A topic has no spaces, + or #.",
+      "key_form": "A key has 64 characters, 0 to 9 and a to f.",
+      "url_form": "Enter only the beginning of the address, for example https://home.example.org",
+      "token_missing": "Enter a token, or have a user made.",
+      "not_confirmed": "Tick this to go on.",
+      "login_refused": "The broker refuses this login. Was it started again?",
+      "no_broker": "Somebody answers there, but it is no MQTT broker."
+    },
+    "abort": {
+      "already_configured": "This tablet is there already.",
+      "already_in_progress": "The assistant is open for this tablet already.",
+      "another_tablet": "The code belongs to another tablet.",
+      "not_a_tablet": "That is no KioLauncher.",
+      "nothing_to_do": "There is nothing to set up here. Use the settings of this entry.",
+      "session_over": "The setup page has gone off at the tablet. Switch it on there and begin again.",
+      "certificate_changed": "The tablet has shown another certificate than before. Begin again.",
+      "set_up_again": "The tablet is set up. Its setup page is off."
+    },
+    "create_entry": {
+      "default": "The tablet is connected and its setup page is off. Sign in once on the tablet if the dashboard asks for it."
+    }
+  },
+  "selector": {
+    "role": {
+      "options": { "wall": "Panel on the wall", "desk": "On a desk or table", "alarm_clock": "Alarm clock in the bedroom" }
+    }
+  },
+  "exceptions": {
+    "no_mqtt": { "message": "MQTT is not connected." },
+    "not_announced": { "message": "The tablet has not announced itself over MQTT yet." }
+  },
+  "issues": {
+    "removed": {
+      "title": "{name} was removed",
+      "fix_flow": {
+        "step": {
+          "init": {
+            "title": "{name} was removed",
+            "description": "The tablet still has a key for signed commands here, and a user if the assistant made one. As long as both are there, its entities and automations over MQTT go on working.\n\nDelete them if the tablet is no longer used, was lost or was sold. The login at the broker has to be deleted there.",
+            "data": { "delete": "Delete key and user" }
+          }
+        }
+      }
+    },
+    "key_file": {
+      "title": "The file for signing cannot be written",
+      "description": "The entities of the tablets sign their commands with `{path}`. This file could not be brought up to date, because it is not writable or not the one the launcher made. Move it away and load the integration again."
+    }
+  }
+}

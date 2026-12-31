@@ -1,0 +1,74 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+"""KioLauncher: sets up tablets and manages them together."""
+
+from __future__ import annotations
+
+from homeassistant.components import mqtt
+from homeassistant.config_entries import SOURCE_IMPORT, ConfigEntry
+from homeassistant.const import Platform
+from homeassistant.core import HomeAssistant
+from homeassistant.exceptions import ConfigEntryNotReady, HomeAssistantError
+from homeassistant.helpers import config_validation as cv
+from homeassistant.helpers import device_registry as dr
+from homeassistant.helpers.typing import ConfigType
+
+from .const import CONF_AREA, CONF_DEVICE_ID, CONF_TOPIC, CONF_USER, DOMAIN, HOUSE, HOUSE_ID
+from .house import the_house
+from .repairs import ask_after_removal
+from .tablet import Tablet
+
+CONFIG_SCHEMA = cv.config_entry_only_config_schema(DOMAIN)
+TABLET_PLATFORMS: list[Platform] = []
+
+
+async def async_setup(hass: HomeAssistant, config: ConfigType) -> bool:
+    """Get ready for the tablets."""
+    the_house(hass)
+    return True
+
+
+async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
+    """Load a tablet, or what belongs to the whole house."""
+    if entry.unique_id == HOUSE_ID:
+        return True
+    if not await mqtt.async_wait_for_mqtt_client(hass):
+        raise ConfigEntryNotReady(translation_domain=DOMAIN, translation_key="no_mqtt")
+    tablet = Tablet(hass, entry)
+    # Its entities go to the device the MQTT integration makes of what the tablet announces.
+    if tablet.device is None:
+        raise ConfigEntryNotReady(translation_domain=DOMAIN, translation_key="not_announced")
+    entry.runtime_data = tablet
+    await hass.data[HOUSE].add(tablet)
+    try:
+        await tablet.start()
+    except HomeAssistantError as err:
+        raise ConfigEntryNotReady(translation_domain=DOMAIN, translation_key="no_mqtt") from err
+    await hass.config_entries.async_forward_entry_setups(entry, TABLET_PLATFORMS)
+    _settle(hass, entry, tablet)
+    return True
+
+
+def _settle(hass: HomeAssistant, entry: ConfigEntry, tablet: Tablet) -> None:
+    """Do what the assistant could not: put the device into its room, and make the entry for the house."""
+    if area := entry.data.get(CONF_AREA):
+        assert tablet.device is not None
+        dr.async_get(hass).async_update_device(tablet.device.id, area_id=area)
+        hass.config_entries.async_update_entry(entry, data={k: v for k, v in entry.data.items() if k != CONF_AREA})
+    if hass.data[HOUSE].entry is None:
+        title = "Alle Tablets" if hass.config.language.startswith("de") else "All tablets"
+        entry.async_create_task(
+            hass, hass.config_entries.flow.async_init(DOMAIN, context={"source": SOURCE_IMPORT}, data={"title": title})
+        )
+
+
+async def async_unload_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
+    """Let go of a tablet."""
+    if entry.unique_id == HOUSE_ID:
+        return True
+    return await hass.config_entries.async_unload_platforms(entry, TABLET_PLATFORMS)
+
+
+async def async_remove_entry(hass: HomeAssistant, entry: ConfigEntry) -> None:
+    """Ask what is to become of the key and the user of a tablet that is gone."""
+    if entry.unique_id != HOUSE_ID:
+        ask_after_removal(hass, entry.data[CONF_DEVICE_ID], entry.data[CONF_TOPIC], entry.title, entry.data.get(CONF_USER))

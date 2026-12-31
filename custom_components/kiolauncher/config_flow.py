@@ -1,0 +1,663 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+"""The assistant that sets a tablet up through its setup page and switches that off afterwards."""
+
+from __future__ import annotations
+
+import asyncio
+import logging
+import re
+from datetime import UTC, datetime, timedelta
+from typing import Any, override
+
+import probatio as vol
+from homeassistant.components import mqtt
+from homeassistant.components.http.auth import async_sign_path
+from homeassistant.config_entries import SOURCE_RECONFIGURE, ConfigEntry, ConfigFlow, ConfigFlowResult
+from homeassistant.core import callback
+from homeassistant.exceptions import HomeAssistantError
+from homeassistant.helpers import issue_registry as ir
+from homeassistant.helpers import selector as sel
+from homeassistant.helpers.aiohttp_client import async_get_clientsession
+from homeassistant.helpers.hassio import is_hassio
+from homeassistant.helpers.service_info.zeroconf import ZeroconfServiceInfo
+from yarl import URL
+
+from . import access, broker, mosquitto, pages, places
+from .api import CertificateChanged, Refused, SessionOver, SetupClient, SetupError
+from .const import (
+    CONF_AREA,
+    CONF_BROKER,
+    CONF_DEVICE_ID,
+    CONF_HA_URL,
+    CONF_KEY,
+    CONF_PLAIN,
+    CONF_ROLE,
+    CONF_TOPIC,
+    CONF_USER,
+    DOMAIN,
+    HOUSE_ID,
+    ROLE_SETTINGS,
+    ROLE_WALL,
+    ROLES,
+)
+from .downloads import DOWNLOAD_URL
+from .house import the_house
+from .pairing import is_device_id, is_hex64, normalize_code
+from .repairs import REMOVED
+from .signing import Seen, Signer
+from .tablet import discovery_node, now_ms
+
+_LOGGER = logging.getLogger(__name__)
+
+_WAIT = 40
+_CONNECTED = ("connected", "connected_old", "unprotected")
+_TOPIC = re.compile(r"[^#+\s/]+(/[^#+\s/]+)*")
+
+TEXT = sel.TextSelector()
+SECRET = sel.TextSelector(sel.TextSelectorConfig(type=sel.TextSelectorType.PASSWORD))
+PORT = sel.NumberSelector(sel.NumberSelectorConfig(min=1, max=65535, mode=sel.NumberSelectorMode.BOX))
+CONFIRM = {vol.Required("confirm", default=False): sel.BooleanSelector()}
+
+
+class Trouble(Exception):
+    """Something does not work yet; the text is a key of the translations."""
+
+    def __init__(self, key: str, detail: str = "") -> None:
+        """Keep what is wrong."""
+        super().__init__(key)
+        self.key = key
+        self.detail = detail
+
+
+def host_of(typed: str) -> str:
+    """Return the address from what somebody typed or copied, which may be the whole one of the page."""
+    typed = typed.strip()
+    if "//" in typed:
+        try:
+            return URL(typed).host or typed
+        except ValueError:
+            return typed
+    return typed.strip("[]/")
+
+
+class KioLauncherFlow(ConfigFlow, domain=DOMAIN):
+    """Sets up a tablet."""
+
+    VERSION = 1
+
+    def __init__(self) -> None:
+        """Begin with nothing known."""
+        self._client: SetupClient | None = None
+        self._host = ""
+        self._info: dict[str, Any] = {}
+        self._status: dict[str, Any] = {}
+        # The entry this tablet has already.
+        self._entry: ConfigEntry | None = None
+        self._name = ""
+        self._area: str | None = None
+        self._role = ROLE_WALL
+        self._broker: dict[str, Any] = {}
+        self._seen: str | None = None
+        self._accepted: str | None = None
+        self._offered: str | None = None
+        self._login: tuple[str, str] = ("", "")
+        self._new_login: tuple[str, str, str] | None = None
+        self._certificate: mosquitto.Certificate | None = None
+        self._ha_url = ""
+        self._dashboard = ""
+        self._token = ""
+        self._user_id: str | None = None
+        self._plain: set[str] = set()
+        self._keep = False
+        self._key: tuple[str, str] | None = None
+        self._task: asyncio.Task[None] | None = None
+        self._trouble: Trouble | None = None
+        self._stored = False
+
+    # Getting in
+
+    @override
+    async def async_step_user(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
+        """Ask which way: with the setup page, or a tablet that is set up already."""
+        return self.async_show_menu(step_id="user", menu_options=["pair", "by_hand"])
+
+    async def async_step_import(self, data: dict[str, Any]) -> ConfigFlowResult:
+        """Create the entry for what is common to all tablets."""
+        await self.async_set_unique_id(HOUSE_ID)
+        self._abort_if_unique_id_configured()
+        return self.async_create_entry(title=data["title"], data={})
+
+    @override
+    async def async_step_zeroconf(self, discovery_info: ZeroconfServiceInfo) -> ConfigFlowResult:
+        """A tablet whose setup page is on has announced itself."""
+        device_id = discovery_info.properties.get("id")
+        if not is_device_id(device_id):
+            return self.async_abort(reason="not_a_tablet")
+        self._host = discovery_info.host
+        # One that is set up already may come again: somebody has switched its page on for that.
+        await self.async_set_unique_id(device_id)
+        self.context["title_placeholders"] = {"name": self._title_of(device_id)}
+        return await self.async_step_pair()
+
+    def _title_of(self, device_id: str) -> str:
+        entry = self.hass.config_entries.async_entry_for_domain_unique_id(DOMAIN, device_id)
+        return entry.title if entry else device_id
+
+    @override
+    async def async_step_reconfigure(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
+        """Go through the assistant again for a tablet."""
+        self._entry = self._get_reconfigure_entry()
+        if self._entry.unique_id == HOUSE_ID:
+            return self.async_abort(reason="nothing_to_do")
+        self._host = self._entry.data.get("host", "")
+        return await self.async_step_pair()
+
+    async def async_step_pair(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
+        """Ask for the address and the code the tablet shows."""
+        errors: dict[str, str] = {}
+        if user_input is not None:
+            self._host = host_of(user_input["host"])
+            code = normalize_code(user_input["code"])
+            if code is None:
+                errors["code"] = "code_form"
+            else:
+                try:
+                    return await self._pair(code)
+                except SetupError as err:
+                    errors["host" if err.key in ("cannot_connect", "not_a_tablet") else "base"] = err.key
+        schema = vol.Schema({vol.Required("host", default=self._host or vol.UNDEFINED): TEXT, vol.Required("code"): TEXT})
+        return self.async_show_form(step_id="pair", data_schema=schema, errors=errors)
+
+    async def _pair(self, code: str) -> ConfigFlowResult:
+        client = SetupClient(async_get_clientsession(self.hass), self._host)
+        device_id = await client.pair(code)
+        await self._leave()
+        self._client = client
+        self._info = await client.tablet()
+        self._status = await client.status()
+        topic = str(self._info.get("topic"))
+        if self.source == SOURCE_RECONFIGURE:
+            if self._entry is None or self._entry.data[CONF_DEVICE_ID] not in (device_id, topic):
+                return self.async_abort(reason="another_tablet")
+        else:
+            await self.async_set_unique_id(device_id, raise_on_progress=False)
+            self._entry = next(
+                (
+                    entry
+                    for entry in self.hass.config_entries.async_entries(DOMAIN)
+                    if entry.unique_id == device_id or entry.data.get(CONF_TOPIC) == topic
+                ),
+                None,
+            )
+        self._name = str(self._info.get("name") or "")
+        self._role = self._entry.options.get(CONF_ROLE, ROLE_WALL) if self._entry else ROLE_WALL
+        if self._status.get("mqtt", {}).get("state") in _CONNECTED:
+            return await self.async_step_connected()
+        return await self.async_step_place()
+
+    async def async_step_connected(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
+        """Offer to leave the connections of the tablet alone, for they work."""
+        return self.async_show_menu(
+            step_id="connected", menu_options=["keep", "place"], description_placeholders={"name": self._name}
+        )
+
+    async def async_step_keep(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
+        """Leave the connections of the tablet as they are."""
+        self._keep = True
+        return await self.async_step_place()
+
+    async def async_step_by_hand(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
+        """Take topic and key of a tablet that is set up already."""
+        errors: dict[str, str] = {}
+        if user_input is not None:
+            topic, key = user_input[CONF_TOPIC].strip().strip("/"), user_input[CONF_KEY].strip().lower()
+            if not _TOPIC.fullmatch(topic):
+                errors[CONF_TOPIC] = "topic_form"
+            elif not is_hex64(key):
+                errors[CONF_KEY] = "key_form"
+            else:
+                own = topic.removeprefix("kiolauncher/")
+                await self.async_set_unique_id(own if is_device_id(own) else topic)
+                self._abort_if_unique_id_configured()
+                self._async_abort_entries_match({CONF_TOPIC: topic})
+                return self.async_create_entry(
+                    title=own, data={CONF_DEVICE_ID: self.unique_id, CONF_TOPIC: topic, CONF_KEY: key}, options={}
+                )
+        schema = vol.Schema({vol.Required(CONF_TOPIC, default="kiolauncher/"): TEXT, vol.Required(CONF_KEY): SECRET})
+        return self.async_show_form(step_id="by_hand", data_schema=schema, errors=errors)
+
+    # What it is and where
+
+    async def async_step_place(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
+        """Ask for name, room and role."""
+        if user_input is not None:
+            self._name = user_input["name"].strip()
+            self._area = user_input.get("area")
+            self._role = user_input["role"]
+            return await (self.async_step_apply() if self._keep else self.async_step_broker())
+        area = self._area
+        if area is None and self._entry and (tablet := the_house(self.hass).by_entry(self._entry.entry_id)):
+            area = tablet.area_id
+        roles = sel.SelectSelector(sel.SelectSelectorConfig(options=ROLES, translation_key="role"))
+        schema = vol.Schema(
+            {
+                vol.Required("name", default=self._name): TEXT,
+                vol.Optional("area", description={"suggested_value": area}): sel.AreaSelector(),
+                vol.Required("role", default=self._role): roles,
+            }
+        )
+        return self.async_show_form(step_id="place", data_schema=schema)
+
+    # The broker
+
+    async def async_step_broker(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
+        """Ask for the broker and look whether it encrypts."""
+        if user_input is not None:
+            self._broker = {"host": host_of(user_input["host"]), "port": int(user_input["port"]), "tls": True}
+            self._plain.discard("mqtt")
+            return await self.async_step_look()
+        known = self._broker or {"host": places.suggest_broker(self.hass, DOMAIN), "port": broker.TLS_PORT}
+        host, port = known["host"], known["port"]
+        schema = vol.Schema({vol.Required("host", default=host): TEXT, vol.Required("port", default=port): PORT})
+        return self.async_show_form(step_id="broker", data_schema=schema)
+
+    async def async_step_look(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
+        """Look at the broker, again if somebody has changed something there."""
+        seen = await broker.look(self._broker["host"], self._broker["port"], tls=True)
+        self._seen = seen.fingerprint
+        if seen.answer is broker.Answer.UNREACHABLE:
+            return await self.async_step_unreachable()
+        if seen.fingerprint is None:
+            return await self.async_step_no_tls()
+        return await self.async_step_login()
+
+    async def async_step_unreachable(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
+        """Say that nobody answers; the tablet may still get there."""
+        return self._broker_menu("unreachable", ["broker", "look", "secure", "login"])
+
+    async def async_step_no_tls(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
+        """Say that the broker does not encrypt."""
+        return self._broker_menu("no_tls", ["secure", "broker", "look", "plain_broker"])
+
+    def _broker_menu(self, step: str, options: list[str]) -> ConfigFlowResult:
+        where = {"host": self._broker["host"], "port": str(self._broker["port"])}
+        return self.async_show_menu(step_id=step, menu_options=options, description_placeholders=where)
+
+    async def async_step_secure(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
+        """Show what the broker needs in order to encrypt."""
+        if user_input is not None:
+            self._broker["port"] = broker.TLS_PORT
+            return await self.async_step_look()
+        if self._certificate is None:
+            now = datetime.now(UTC)
+            self._certificate = await self.hass.async_add_executor_job(
+                mosquitto.make_certificate, self._broker["host"], now
+            )
+            the_house(self.hass).downloads[self.flow_id] = self._certificate
+        links = {
+            name: async_sign_path(self.hass, DOWNLOAD_URL.format(flow_id=self.flow_id, name=f"server.{name}"), timedelta(hours=1))
+            for name in ("crt", "key")
+        }
+        return self.async_show_form(
+            step_id="secure_app" if is_hassio(self.hass) else "secure",
+            data_schema=vol.Schema({}),
+            description_placeholders={
+                "certificate": links["crt"],
+                "key": links["key"],
+                "configuration": mosquitto.CONFIGURATION,
+                "compose": mosquitto.COMPOSE,
+                "options": mosquitto.APP_OPTIONS,
+            },
+        )
+
+    async def async_step_secure_app(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
+        """Do the same for the Mosquitto app of Home Assistant OS."""
+        return await self.async_step_secure(user_input)
+
+    async def async_step_plain_broker(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
+        """Make somebody confirm that the broker is to be used without encryption."""
+        errors: dict[str, str] = {}
+        if user_input is not None:
+            if user_input["confirm"]:
+                port = self._broker["port"]
+                self._broker |= {"tls": False, "port": broker.PLAIN_PORT if port == broker.TLS_PORT else port}
+                self._plain.add("mqtt")
+                self._seen = None
+                return await self.async_step_login()
+            errors["confirm"] = "not_confirmed"
+        return self.async_show_form(step_id="plain_broker", data_schema=vol.Schema(CONFIRM), errors=errors)
+
+    async def async_step_login(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
+        """Ask for a login at the broker, or offer one for this tablet alone."""
+        return self.async_show_menu(step_id="login", menu_options=["new_login", "known_login"])
+
+    async def async_step_new_login(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
+        """Show the lines that give this tablet a login of its own."""
+        if self._new_login is None:
+            user, password = f"kiolauncher-{self._info['device_id']}", mosquitto.new_password()
+            self._new_login = (user, password, mosquitto.password_line(user, password))
+        user, password, line = self._new_login
+        errors: dict[str, str] = {}
+        if user_input is not None:
+            if (error := await self._try_login(user, password)) is None:
+                return await self.async_step_home_assistant()
+            errors["base"] = error
+        topic = str(self._info["topic"])
+        return self.async_show_form(
+            step_id="new_login_app" if is_hassio(self.hass) else "new_login",
+            data_schema=vol.Schema({}),
+            errors=errors,
+            description_placeholders={
+                "line": line,
+                "access": mosquitto.access_lines(user, topic, discovery_node(topic, str(self._info["device_id"]))),
+                "login": f"- username: {user}\n  password: {password}",
+            },
+        )
+
+    async def async_step_new_login_app(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
+        """Do the same for the Mosquitto app of Home Assistant OS."""
+        return await self.async_step_new_login(user_input)
+
+    async def async_step_known_login(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
+        """Ask for a login that exists."""
+        errors: dict[str, str] = {}
+        if user_input is not None:
+            user, password = user_input["username"].strip(), user_input["password"]
+            if (error := await self._try_login(user, password)) is None:
+                return await self.async_step_home_assistant()
+            errors["base"] = error
+        schema = vol.Schema({vol.Required("username", default=self._login[0]): TEXT, vol.Required("password"): SECRET})
+        return self.async_show_form(step_id="known_login", data_schema=schema, errors=errors)
+
+    async def _try_login(self, user: str, password: str) -> str | None:
+        """Keep the login, unless the broker surely refuses it."""
+        self._login = (user, password)
+        tls = self._broker["tls"]
+        if tls and self._seen is None:
+            # Not seen from here, so nobody could say whom the password would go to. The tablet will find out.
+            return None
+        seen = await broker.look(
+            self._broker["host"], self._broker["port"], tls=tls, user=user, password=password, expected=self._seen
+        )
+        return {
+            broker.Answer.REFUSED: "login_refused",
+            broker.Answer.CHANGED: "certificate_changed",
+            broker.Answer.NO_BROKER: "no_broker",
+        }.get(seen.answer)
+
+    # Home Assistant
+
+    async def async_step_home_assistant(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
+        """Ask for the address of Home Assistant and the account for it."""
+        errors: dict[str, str] = {}
+        if user_input is not None:
+            url = user_input["url"].strip().rstrip("/")
+            self._token = user_input.get("token", "").strip()
+            self._dashboard = user_input["dashboard"]
+            try:
+                parsed = URL(url)
+            except ValueError:
+                parsed = URL()
+            if parsed.scheme not in ("http", "https") or not parsed.host or parsed.path not in ("", "/") or parsed.user:
+                errors["url"] = "url_form"
+            elif not user_input["create"] and not self._token:
+                errors["token"] = "token_missing"
+            else:
+                self._ha_url = url
+                if user_input["create"]:
+                    self._token = ""
+                self._plain.discard("home_assistant")
+                return await (self.async_step_plain_home() if parsed.scheme == "http" else self.async_step_apply())
+        dashboards = [sel.SelectOptionDict(value=path, label=title) for path, title in await pages.dashboards(self.hass)]
+        url = self._ha_url or places.suggest_home_assistant(self.hass, DOMAIN)
+        schema = vol.Schema(
+            {
+                vol.Required("url", default=url): TEXT,
+                vol.Required("dashboard", default=self._dashboard): sel.SelectSelector(
+                    sel.SelectSelectorConfig(options=dashboards, custom_value=True, mode=sel.SelectSelectorMode.DROPDOWN)
+                ),
+                vol.Required("create", default=not self._token): sel.BooleanSelector(),
+                vol.Optional("token"): SECRET,
+            }
+        )
+        return self.async_show_form(step_id="home_assistant", data_schema=schema, errors=errors)
+
+    async def async_step_plain_home(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
+        """Make somebody confirm that the token is to be sent without encryption."""
+        errors: dict[str, str] = {}
+        if user_input is not None:
+            if user_input["confirm"]:
+                self._plain.add("home_assistant")
+                return await self.async_step_apply()
+            errors["confirm"] = "not_confirmed"
+        return self.async_show_form(
+            step_id="plain_home", data_schema=vol.Schema(CONFIRM), errors=errors, description_placeholders={"url": self._ha_url}
+        )
+
+    # Doing it
+
+    async def async_step_apply(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
+        """Send everything to the tablet and wait until it works."""
+        if self._task is None:
+            self._trouble = None
+            self._task = self.hass.async_create_task(self._apply(), eager_start=False)
+        if not self._task.done():
+            return self.async_show_progress(step_id="apply", progress_action="apply", progress_task=self._task)
+        try:
+            await self._task
+        except Trouble as err:
+            self._trouble = err
+        except SetupError as err:
+            self._trouble = Trouble(err.key, ", ".join(err.fields) if isinstance(err, Refused) else "")
+        except Exception:
+            # Without this the frontend would begin again and again.
+            _LOGGER.exception("The tablet could not be set up")
+            self._trouble = Trouble("unknown")
+        finally:
+            self._task = None
+        if self._trouble is None:
+            return self.async_show_progress_done(next_step_id="finish")
+        if self._trouble.key == "certificate":
+            return self.async_show_progress_done(next_step_id="certificate")
+        return self.async_show_progress_done(next_step_id="trouble")
+
+    async def _apply(self) -> None:
+        client = self._client
+        assert client is not None
+        if not self._keep:
+            await self._send_connections(client)
+            await self._wait_for_broker(client)
+            state = await client.home_assistant()
+            if state != "ok":
+                raise Trouble(f"home_{state}")
+        role = ROLE_SETTINGS[self._role] if self._entry is None or self._entry.options.get(CONF_ROLE) != self._role else {}
+        there = await client.settings()
+        wanted = {name: value for name, value in (role | {"remote_config": True}).items() if name in there}
+        await client.change(wanted | {"device_name": self._name})
+        self._key = await client.signature()
+        await self._check_signature(client)
+        # On from the beginning, unless somebody has switched it off at the tablet.
+        await client.off()
+
+    async def _send_connections(self, client: SetupClient) -> None:
+        if not self._token:
+            if self._entry and (known := self._entry.data.get(CONF_USER)) and (token := await access.renew(self.hass, known)):
+                self._user_id, self._token = None, token
+            else:
+                self._user_id, self._token = await access.create(self.hass, f"KioLauncher {self._name}")
+        user, password = self._login
+        await client.change(
+            {
+                "mqtt_host": self._broker["host"],
+                "mqtt_port": self._broker["port"],
+                "mqtt_tls": self._broker["tls"],
+                "mqtt_user": user,
+                "mqtt_password": password,
+                "device_name": self._name,
+                "ha_url": self._ha_url,
+                "ha_token": self._token,
+                "allow_plain": bool(self._plain),
+                "dashboard_url": f"{self._ha_url}/{self._dashboard}",
+            }
+        )
+
+    async def _wait_for_broker(self, client: SetupClient) -> None:
+        state: dict[str, Any] = {}
+        for _ in range(_WAIT):
+            state = (await client.status()).get("mqtt", {})
+            if state.get("state") in ("connected", "connected_old"):
+                return
+            if shown := state.get("certificate"):
+                if shown not in (self._seen, self._accepted):
+                    self._offered = shown
+                    # Seen another one from here: that is no question to be clicked away.
+                    raise Trouble("other_certificate" if self._seen else "certificate")
+                # With another certificate the tablet forgets the password, for it was meant for another server.
+                await client.change({"mqtt_cert": shown, "mqtt_password": self._login[1]})
+            elif state.get("state") == "failed" and _ > 8:
+                break
+            await asyncio.sleep(1)
+        raise Trouble("broker_unreachable", str(state.get("reason") or ""))
+
+    async def _check_signature(self, client: SetupClient) -> None:
+        """Have the tablet try the key, over the broker and as every command later."""
+        assert self._key is not None
+        topic, key = self._key
+        command = f"{topic}/set/check_signature"
+        seen = Seen(key)
+        answered = asyncio.Event()
+
+        @callback
+        def hear(message: mqtt.ReceiveMessage) -> None:
+            fields = None if message.retain else seen.genuine(message.topic, str(message.payload))
+            if fields and fields.get("state") == "OK":
+                answered.set()
+
+        # The broker may just have been started again, as this assistant asks for, and we take a while to come back.
+        for _ in range(_WAIT):
+            if mqtt.is_connected(self.hass):
+                break
+            await asyncio.sleep(1)
+        else:
+            raise Trouble("own_mqtt")
+        stop = None
+        try:
+            stop = await mqtt.async_subscribe(self.hass, f"{topic}/state/signature", hear, 1)
+            for attempt in range(15):
+                if attempt % 5 == 0:
+                    await mqtt.async_publish(self.hass, command, Signer(key).envelope(command, "PRESS", now_ms()), 1, False)
+                await asyncio.sleep(1)
+                if answered.is_set():
+                    return
+                if (await client.status()).get("signature", {}).get("last") == "clock_off" and attempt > 1:
+                    raise Trouble("clock_off")
+        except HomeAssistantError as err:
+            raise Trouble("own_mqtt") from err
+        finally:
+            if stop:
+                stop()
+        # The tablet is at its broker, but nothing we say arrives there.
+        raise Trouble("other_broker")
+
+    async def async_step_certificate(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
+        """Show a certificate only the tablet has seen, for somebody to compare."""
+        errors: dict[str, str] = {}
+        if user_input is not None:
+            if user_input["confirm"]:
+                self._accepted = self._offered
+                return await self.async_step_apply()
+            errors["confirm"] = "not_confirmed"
+        return self.async_show_form(
+            step_id="certificate",
+            data_schema=vol.Schema(CONFIRM),
+            errors=errors,
+            description_placeholders={"fingerprint": self._offered or ""},
+        )
+
+    async def async_step_trouble(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
+        """Say what does not work, with the ways to go on."""
+        assert self._trouble is not None
+        key = self._trouble.key
+        if key in (SessionOver.key, CertificateChanged.key):
+            return self.async_abort(reason=key)
+        options = ["apply"] if self._keep else ["apply", "broker", "home_assistant"]
+        return self.async_show_menu(
+            step_id=f"trouble_{key}" if key in TROUBLES else "trouble",
+            menu_options=options,
+            description_placeholders={
+                "host": str(self._broker.get("host", "")),
+                "port": str(self._broker.get("port", "")),
+                "url": self._ha_url,
+                "detail": self._trouble.detail or key,
+            },
+        )
+
+    async def async_step_finish(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
+        """Store the tablet."""
+        assert self._key is not None and self._client is not None
+        topic, key = self._key
+        old = self._entry
+        data = dict(old.data) if old else {}
+        data |= {CONF_DEVICE_ID: self._info["device_id"], CONF_TOPIC: topic, CONF_KEY: key, "host": self._client.host}
+        if self._area:
+            data[CONF_AREA] = self._area
+        if not self._keep:
+            data |= {
+                CONF_BROKER: {"host": self._broker["host"], "port": self._broker["port"]} if self._broker["tls"] else None,
+                CONF_HA_URL: self._ha_url if "home_assistant" not in self._plain else None,
+                CONF_PLAIN: sorted(self._plain),
+            }
+            if self._user_id:
+                data[CONF_USER] = self._user_id
+        options = (dict(old.options) if old else {}) | {CONF_ROLE: self._role}
+        self._stored = True
+        ir.async_delete_issue(self.hass, DOMAIN, f"{REMOVED}{data[CONF_DEVICE_ID]}")
+        if old:
+            return self.async_update_reload_and_abort(
+                old, unique_id=self._info["device_id"], title=self._name, data=data, options=options, reason="set_up_again"
+            )
+        return self.async_create_entry(title=self._name, data=data, options=options)
+
+    # Leaving
+
+    @override
+    def async_remove(self) -> None:
+        """Switch the setup page off, however the assistant ends, and take back what nobody needs."""
+        if self._task and not self._task.done():
+            self._task.cancel()
+        the_house(self.hass).downloads.pop(self.flow_id, None)
+        self.hass.async_create_task(self._leave())
+        if self._user_id and not self._stored:
+            self.hass.async_create_task(access.remove(self.hass, self._user_id))
+
+    async def _leave(self) -> None:
+        if self._client and self._client.paired:
+            try:
+                await self._client.off()
+            except SetupError as err:
+                _LOGGER.debug("The setup page goes off by itself, it could not be told: %s", err.key)
+
+
+TROUBLES = frozenset(
+    {
+        "broker_unreachable",
+        "clock_off",
+        "home_bad_certificate",
+        "home_bad_token",
+        "home_plain",
+        "home_unreachable",
+        "other_broker",
+        "other_certificate",
+        "own_mqtt",
+        "cannot_connect",
+    }
+)
+
+
+def _trouble_steps() -> None:
+    # Each has a text of its own, so each is a step of its own; what they do is the same.
+    for key in TROUBLES:
+        setattr(KioLauncherFlow, f"async_step_trouble_{key}", KioLauncherFlow.async_step_trouble)
+
+
+_trouble_steps()

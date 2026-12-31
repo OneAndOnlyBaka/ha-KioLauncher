@@ -1,0 +1,47 @@
+name: check
+on:
+  push:
+    branches: [main, develop, "feature/**", "bugfix/**", "hotfix/**"]
+  pull_request:
+  schedule:
+    # The beta of Home Assistant, once a week: to hear of a change before everybody has it.
+    - cron: "17 5 * * 1"
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        home-assistant: ${{ github.event_name == 'schedule' && fromJSON('["beta"]') || fromJSON('["2026.11.0", "latest"]') }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.14"
+      - name: Install Home Assistant and what the integration touches
+        env:
+          WANTED: ${{ matrix.home-assistant }}
+        run: |
+          case $WANTED in
+            latest) pip install -q homeassistant ;;
+            beta) pip install -q --pre homeassistant ;;
+            *) pip install -q "homeassistant==$WANTED" ;;
+          esac
+          python dev/requirements.py > /tmp/requirements.txt
+          pip install -q -r /tmp/requirements.txt pytest pytest-asyncio ruff
+      - run: ruff check .
+      - run: pytest -q -W ignore
+  hassfest:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: home-assistant/actions/hassfest@07f46fd2e19967768b5fd3000f91f857452b767c # 2026.11.0
+  marketplace:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: hacs/action@d556e736723344f83838d08488c983a15381059a # 22.5.0
+        with:
+          category: integration

@@ -1,0 +1,394 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+"""The assistant from the first question to the last, with a tablet and a broker that only pretend."""
+
+import json
+import re
+from pathlib import Path
+from types import SimpleNamespace
+
+import pytest
+from homeassistant.data_entry_flow import FlowResultType
+from homeassistant.helpers import area_registry as ar
+from homeassistant.helpers.service_info.zeroconf import ZeroconfServiceInfo
+
+from custom_components.kiolauncher import access, config_flow
+from custom_components.kiolauncher.api import CannotConnect, Refused, SessionOver, WrongCode
+from custom_components.kiolauncher.broker import Answer, Seen
+from custom_components.kiolauncher.const import DOMAIN, HOUSE_ID
+from tests.conftest import KEY, FakeTablet
+
+CODE = "0K10-T4VN-CH3R"
+PRINT = ":".join(["AB"] * 32)
+TEXTS = json.loads((Path(__file__).parent.parent / "custom_components/kiolauncher/translations/en.json").read_text())
+
+
+class FakeClient:
+    """The setup page of a tablet."""
+
+    def __init__(self) -> None:
+        self.host = "192.0.2.10"
+        self.paired = False
+        self.is_on = True
+        self.changes: list[dict] = []
+        self.mqtt: list[dict] = [{"state": "off"}]
+        self.home = "ok"
+        self.signature_state = {}
+        self.answers = True
+        self.problem = None
+        self.has_password = False
+        self.device_id = "k3m8p2q7"
+
+    async def pair(self, code):
+        if self.problem:
+            raise self.problem
+        assert code == "0K10T4VNCH3R"
+        self.paired = True
+        return self.device_id
+
+    async def tablet(self):
+        return {"device_id": self.device_id, "topic": f"kiolauncher/{self.device_id}", "name": "Tablet", "version": "0.4.0"}
+
+    async def status(self):
+        return {"mqtt": self.mqtt.pop(0) if len(self.mqtt) > 1 else self.mqtt[0], "signature": self.signature_state}
+
+    async def settings(self):
+        return {"mode": {}, "remote_config": {}, "device_name": {}, "night_schedule": {}}
+
+    async def change(self, settings):
+        self.changes.append(settings)
+        # As the tablet does: a password was meant for the server with the certificate of before.
+        self.has_password = "mqtt_password" in settings or (self.has_password and "mqtt_cert" not in settings)
+        return []
+
+    async def home_assistant(self):
+        return self.home
+
+    async def signature(self, renew=False):
+        return f"kiolauncher/{self.device_id}", KEY
+
+    async def off(self):
+        self.is_on = self.paired = False
+
+    @property
+    def sent(self) -> dict:
+        return {name: value for change in self.changes for name, value in change.items()}
+
+
+@pytest.fixture
+async def world(hass, broker, monkeypatch):
+    made = SimpleNamespace(client=FakeClient(), seen=[Seen(Answer.REFUSED, PRINT), Seen(Answer.OK, PRINT)], looked=[], users=[])
+
+    # Answers a signed command as the tablet does; what the broker has kept and what others say does not count.
+    tablet = FakeTablet(broker, "k3m8p2q7")
+    publish = config_flow.mqtt.async_publish
+
+    async def answer(hass, topic, payload, qos=0, retain=False):
+        await publish(hass, topic, payload, qos, retain)
+        broker.say(f"{tablet.topic}/state/signature", tablet.sealed("state/signature", {"state": "OK"}), True)
+        tablet.say("state/signature", '{"state":"OK"}')
+        if made.client.answers:
+            assert tablet.heard("set/check_signature")[-1] == "PRESS"
+            tablet.report("state/signature", {"state": "OK"})
+
+    monkeypatch.setattr(config_flow.mqtt, "async_publish", answer)
+
+    async def look(host, port, **more):
+        made.looked.append((host, port, more))
+        return made.seen.pop(0) if len(made.seen) > 1 else made.seen[0]
+
+    async def create(hass, name):
+        made.users.append(name)
+        return "user-1", "made-token"
+
+    async def remove(hass, user_id):
+        made.users.append(f"-{user_id}")
+
+    async def no_wait(seconds):
+        return None
+
+    monkeypatch.setattr(config_flow, "async_get_clientsession", lambda hass: None)
+    monkeypatch.setattr(config_flow, "SetupClient", lambda session, host: made.client)
+    monkeypatch.setattr(config_flow.broker, "look", look)
+    monkeypatch.setattr(config_flow.asyncio, "sleep", no_wait)
+    monkeypatch.setattr(config_flow, "async_sign_path", lambda hass, path, expiration: path)
+    monkeypatch.setattr(access, "create", create)
+    monkeypatch.setattr(access, "remove", remove)
+    return made
+
+
+class Assistant:
+    """Goes through the steps and checks that each has its texts."""
+
+    def __init__(self, hass) -> None:
+        self.hass = hass
+        self.at: dict = {}
+
+    async def begin(self, source="user", **more):
+        context = {"source": source, **more.pop("context", {})}
+        self.at = await self.hass.config_entries.flow.async_init(DOMAIN, context=context, **more)
+        return self.check()
+
+    async def go(self, step: str | None = None, **given):
+        given = {"next_step_id": step} if step else given
+        self.at = await self.hass.config_entries.flow.async_configure(self.at["flow_id"], given)
+        for _ in range(5):
+            if self.at["type"] is not FlowResultType.SHOW_PROGRESS:
+                break
+            await self.hass.async_block_till_done()
+            self.at = self.hass.config_entries.flow.async_get(self.at["flow_id"])
+            self.at = await self.hass.config_entries.flow.async_configure(self.at["flow_id"])
+        return self.check()
+
+    def check(self):
+        texts, at = TEXTS["config"], self.at
+        if at["type"] is FlowResultType.ABORT:
+            assert at["reason"] in texts["abort"]
+        elif at["type"] in (FlowResultType.FORM, FlowResultType.MENU):
+            step = texts["step"][at["step_id"]]
+            asked = set(re.findall(r"{(\w+)}", step["title"] + step.get("description", "")))
+            assert asked <= set(at["description_placeholders"] or {}), at["step_id"]
+            if at["type"] is FlowResultType.MENU:
+                assert set(at["menu_options"]) <= set(step["menu_options"]), at["step_id"]
+            else:
+                assert {str(key) for key in at["data_schema"].schema} == set(step.get("data", {})), at["step_id"]
+                assert set((at["errors"] or {}).values()) <= set(texts["error"])
+        return at["step_id"] if "step_id" in at else at.get("reason", at["type"])
+
+
+async def to_the_broker(hass) -> Assistant:
+    flow = Assistant(hass)
+    assert await flow.begin() == "user"
+    assert await flow.go("pair") == "pair"
+    assert await flow.go(host="https://192.0.2.10:8765/", code=CODE.lower()) == "place"
+    assert await flow.go(name="Kitchen panel", role="alarm_clock") == "broker"
+    return flow
+
+
+async def to_home(hass) -> Assistant:
+    flow = await to_the_broker(hass)
+    assert await flow.go(host="broker.example", port=8883) == "login"
+    assert await flow.go("known_login") == "known_login"
+    assert await flow.go(username="kio", password="pw") == "home_assistant"
+    return flow
+
+
+async def test_all_the_way(hass, world):
+    area = ar.async_get(hass).async_create("Kitchen")
+    flow = Assistant(hass)
+    await flow.begin()
+    await flow.go("pair")
+    assert await flow.go(host="192.0.2.10", code="short") == "pair"
+    assert flow.at["errors"] == {"code": "code_form"}
+    await flow.go(host="192.0.2.10", code=CODE)
+    await flow.go(name="Kitchen panel", role="alarm_clock", area=area.id)
+    await flow.go(host="broker.example", port=8883)
+    # Its certificate is home-made: the tablet asks, and it is the one we have seen.
+    world.client.mqtt = [{"state": "failed", "certificate": PRINT}, {"state": "connecting"}, {"state": "connected"}]
+    assert await flow.go("new_login") == "new_login"
+    assert "kiolauncher-k3m8p2q7:$7$101$" in flow.at["description_placeholders"]["line"]
+    assert await flow.go() == "home_assistant"
+    assert world.looked[-1][2]["expected"] == PRINT
+    assert await flow.go(url="https://home.example.org/", dashboard="", create=True) == FlowResultType.CREATE_ENTRY
+    await hass.async_block_till_done()
+    entry = flow.at["result"]
+    assert entry.title == "Kitchen panel"
+    assert entry.unique_id == "k3m8p2q7"
+    assert entry.options == {"role": "alarm_clock"}
+    assert entry.data["user_id"] == "user-1"
+    assert "made-token" not in str(entry.data)
+    sent = world.client.sent
+    assert sent["mqtt_cert"] == PRINT
+    assert world.client.has_password
+    assert sent["mqtt_password"] not in str(entry.data)
+    assert sent["mqtt_tls"] is True
+    assert sent["allow_plain"] is False
+    assert sent["ha_url"] == "https://home.example.org"
+    assert sent["night_schedule"] is True
+    assert not world.client.is_on
+    assert world.users == ["KioLauncher Kitchen panel"]
+
+
+async def test_another_certificate_is_never_accepted(hass, world):
+    flow = await to_home(hass)
+    world.client.mqtt = [{"state": "failed", "certificate": "CD" * 32}]
+    assert await flow.go(url="https://home.example.org", dashboard="", create=True) == "trouble_other_certificate"
+    assert "mqtt_cert" not in world.client.sent
+    hass.config_entries.flow.async_abort(flow.at["flow_id"])
+    await hass.async_block_till_done()
+    assert not world.client.is_on
+    assert world.users[-1] == "-user-1"
+
+
+async def test_a_broker_only_the_tablet_reaches(hass, world):
+    world.seen = [Seen(Answer.UNREACHABLE)]
+    flow = await to_the_broker(hass)
+    assert await flow.go(host="broker.example", port=8883) == "unreachable"
+    assert await flow.go("login") == "login"
+    await flow.go("known_login")
+    assert await flow.go(username="kio", password="pw") == "home_assistant"
+    world.client.mqtt = [{"state": "failed", "certificate": PRINT}, {"state": "connected"}]
+    assert await flow.go(url="https://home.example.org", dashboard="", create=True) == "certificate"
+    assert "mqtt_cert" not in world.client.sent
+    assert await flow.go(confirm=False) == "certificate"
+    world.client.mqtt = [{"state": "failed", "certificate": PRINT}, {"state": "connected"}]
+    assert await flow.go(confirm=True) == FlowResultType.CREATE_ENTRY
+    assert world.client.sent["mqtt_cert"] == PRINT
+    # The account made at the first attempt serves the second as well.
+    assert world.users == ["KioLauncher Kitchen panel"]
+
+
+async def test_without_encryption_only_after_a_yes(hass, world):
+    world.seen = [Seen(Answer.NO_TLS)]
+    flow = await to_the_broker(hass)
+    assert await flow.go(host="broker.example", port=8883) == "no_tls"
+    assert await flow.go("secure") == "secure"
+    assert await flow.go() == "no_tls"
+    assert await flow.go("plain_broker") == "plain_broker"
+    assert await flow.go(confirm=False) == "plain_broker"
+    assert await flow.go(confirm=True) == "login"
+    world.seen = [Seen(Answer.OK)]
+    await flow.go("known_login")
+    await flow.go(username="kio", password="pw")
+    assert world.looked[-1][:2] == ("broker.example", 1883)
+    assert await flow.go(url="http://home.example.org", dashboard="", create=True) == "plain_home"
+    assert world.client.changes == []
+    world.client.mqtt = [{"state": "unprotected"}, {"state": "connected"}]
+    assert await flow.go(confirm=True) == FlowResultType.CREATE_ENTRY
+    assert world.client.sent["allow_plain"] is True
+    # The next tablet is asked again.
+    data = flow.at["result"].data
+    assert data["plain"] == ["home_assistant", "mqtt"]
+    assert data["broker"] is None
+    assert data["ha_url"] is None
+
+
+@pytest.mark.parametrize(
+    ("home", "signature", "step"),
+    [
+        ("bad_token", None, "trouble_home_bad_token"),
+        ("unreachable", None, "trouble_home_unreachable"),
+        ("bad_certificate", None, "trouble_home_bad_certificate"),
+        ("plain", None, "trouble_home_plain"),
+        ("no_token", None, "trouble"),
+        ("ok", {}, "trouble_other_broker"),
+        ("ok", {"last": "clock_off", "seconds": 90}, "trouble_clock_off"),
+    ],
+)
+async def test_what_does_not_work_is_said(hass, world, home, signature, step):
+    flow = await to_home(hass)
+    world.client.mqtt = [{"state": "connected"}]
+    world.client.home = home
+    world.client.signature_state = signature or {}
+    world.client.answers = signature is None
+    assert await flow.go(url="https://home.example.org", dashboard="", create=True) == step
+    assert world.client.is_on
+    world.client.home, world.client.signature_state, world.client.answers = "ok", {}, True
+    assert await flow.go("apply") == FlowResultType.CREATE_ENTRY
+
+
+async def test_the_page_goes_off_when_somebody_gives_up(hass, world):
+    flow = await to_the_broker(hass)
+    assert world.client.is_on
+    hass.config_entries.flow.async_abort(flow.at["flow_id"])
+    await hass.async_block_till_done()
+    assert not world.client.is_on
+
+
+@pytest.mark.parametrize(
+    ("problem", "field"), [(CannotConnect(), "host"), (WrongCode(), "base"), (SessionOver(), "base"), (Refused("busy"), "base")]
+)
+async def test_no_way_in(hass, world, problem, field):
+    flow = Assistant(hass)
+    await flow.begin()
+    await flow.go("pair")
+    world.client.problem = problem
+    assert await flow.go(host="192.0.2.10", code=CODE) == "pair"
+    assert flow.at["errors"] == {field: problem.key}
+
+
+async def test_a_tablet_that_works_keeps_its_connections(hass, world):
+    world.client.mqtt = [{"state": "connected"}]
+    flow = Assistant(hass)
+    await flow.begin()
+    await flow.go("pair")
+    assert await flow.go(host="192.0.2.10", code=CODE) == "connected"
+    assert await flow.go("keep") == "place"
+    assert await flow.go(name="Tablet", role="wall") == FlowResultType.CREATE_ENTRY
+    assert not {"mqtt_host", "ha_url", "ha_token", "allow_plain"} & set(world.client.sent)
+    assert world.users == []
+    assert not world.client.is_on
+
+
+def announced(device_id: str) -> ZeroconfServiceInfo:
+    return ZeroconfServiceInfo(
+        ip_address="192.0.2.10", ip_addresses=[], port=8765, hostname="t.local.", type="_kiolauncher._tcp.local.",
+        name="t", properties={"id": device_id, "api": "1"},
+    )
+
+
+async def test_found_by_itself(hass, world):
+    flow = Assistant(hass)
+    assert await flow.begin("zeroconf", data=announced("k3m8p2q7")) == "pair"
+    second = Assistant(hass)
+    assert await second.begin("zeroconf", data=announced("k3m8p2q7")) == "already_in_progress"
+    assert await second.begin("zeroconf", data=announced("../x")) == "not_a_tablet"
+
+
+async def test_set_up_again(hass, world, add_tablet):
+    _, tablet = await add_tablet(user_id="gone")
+    world.client.mqtt = [{"state": "connected"}]
+    flow = Assistant(hass)
+    context = {"entry_id": tablet.entry.entry_id}
+    assert await flow.begin("reconfigure", context=context) == "pair"
+    world.client.device_id = "m4n5b6v7"
+    assert await flow.go(host="192.0.2.10", code=CODE) == "another_tablet"
+    world.client.device_id = "k3m8p2q7"
+    await flow.begin("reconfigure", context=context)
+    await flow.go(host="192.0.2.10", code=CODE)
+    await flow.go("keep")
+    assert await flow.go(name="New name", role="desk") == "set_up_again"
+    assert tablet.entry.title == "New name"
+    assert tablet.entry.options["role"] == "desk"
+
+
+async def test_by_hand(hass, world):
+    flow = Assistant(hass)
+    await flow.begin()
+    await flow.go("by_hand")
+    await flow.go(topic="a b", key=KEY)
+    assert flow.at["errors"] == {"topic": "topic_form"}
+    await flow.go(topic="kiolauncher/k3m8p2q7", key="x")
+    assert flow.at["errors"] == {"key": "key_form"}
+    assert await flow.go(topic="kiolauncher/k3m8p2q7", key=KEY.upper()) == FlowResultType.CREATE_ENTRY
+    assert flow.at["result"].unique_id == "k3m8p2q7"
+
+
+async def test_the_first_tablet_makes_the_entry_for_the_house(hass, add_tablet):
+    area = ar.async_get(hass).async_create("Hall")
+    _, tablet = await add_tablet(area=None)
+    assert hass.config_entries.async_entry_for_domain_unique_id(DOMAIN, HOUSE_ID)
+    hass.config_entries.async_update_entry(tablet.entry, data={**tablet.entry.data, "area": area.id})
+    await hass.config_entries.async_reload(tablet.entry.entry_id)
+    await hass.async_block_till_done()
+    assert tablet.area_name == "Hall"
+    assert "area" not in tablet.entry.data
+    assert len(hass.config_entries.async_entries(DOMAIN)) == 2
+
+
+async def test_a_surprise_ends_the_waiting(hass, world):
+    flow = await to_home(hass)
+
+    async def broken(settings):
+        raise RuntimeError
+
+    world.client.change = broken
+    assert await flow.go(url="https://home.example.org", dashboard="", create=True) == "trouble"
+
+
+async def test_our_own_broker_is_away(hass, world, broker):
+    flow = await to_home(hass)
+    broker.is_on = False
+    world.client.mqtt = [{"state": "connected"}]
+    assert await flow.go(url="https://home.example.org", dashboard="", create=True) == "trouble_own_mqtt"
+    broker.is_on = True
+    assert await flow.go("apply") == FlowResultType.CREATE_ENTRY

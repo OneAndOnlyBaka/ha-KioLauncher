@@ -1,0 +1,30 @@
+{#- KioLauncher: signs commands to the tablets and checks their answers. The keys are secret: do not share this file. -#}
+{%- macro _kio_mac(topic, time, text) -%}
+{%- set keys = {
+@LINE@
+} -%}
+{%- for base in keys if (topic ~ '').startswith(base ~ '/') and '\n' not in (topic ~ '') and time is integer -%}
+{%- if loop.first -%}
+{{- (keys[base] ~ '\n2\n' ~ ((keys[base] ~ '\n1\n' ~ time ~ '\n' ~ topic ~ '\n' ~ text) | sha256)) | sha256 -}}
+{%- endif -%}
+{%- endfor -%}
+{%- endmacro -%}
+
+{#- What to send to a topic of a tablet instead of the plain payload. Empty if there is no key for it. -#}
+{%- macro kio_sign(topic, payload) -%}
+{%- set text = payload if payload is string else (payload | to_json if payload is mapping or payload is sequence else payload | string) -%}
+{%- set time = (now().timestamp() * 1000) | int -%}
+{%- set age = ((time / 1000) | as_datetime | time_since(precision=2) | string).split(' ') -%}
+{%- set mac = _kio_mac(topic, time, text) | string -%}
+{%- if mac and age | length == 2 and age[1] in ['second', 'seconds'] and age[0] | int(99) < 5 -%}{{- {'p': text, 't': time, 's': mac} | to_json -}}{%- endif -%}
+{%- endmacro -%}
+
+{#- "yes" if a tablet has signed this message, not longer ago than the given seconds (0: whenever), otherwise "no". -#}
+{%- macro kio_valid(topic, payload, seconds=60) -%}
+{%- set text = payload | string -%}
+{%- set data = text | from_json(default={}) -%}
+{%- set time = data.t | default(0) if data is mapping else 0 -%}
+{%- set mac = _kio_mac(topic, time, text[:-72]) | string -%}
+{%- set recent = time is number and (not seconds or ((now().timestamp() * 1000 - time) | abs) < seconds * 1000) -%}
+{{- 'yes' if mac and recent and text[-72:] == ',"s":"' ~ mac ~ '"}' else 'no' -}}
+{%- endmacro -%}

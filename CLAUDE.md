@@ -1,0 +1,45 @@
+# KioLauncher for Home Assistant – instructions for Claude
+
+Custom integration `kiolauncher`, companion of the Android launcher in the repository `KioLauncher`, whose
+`docs/homeassistant.md` (MQTT) and `docs/openapi/setup-v1.yaml` (setup page) are the contract. GPL-3.0-or-later.
+
+## Build and test
+
+```sh
+uv venv --python 3.14 .venv && uv pip install --python .venv homeassistant
+.venv/bin/python dev/requirements.py > /tmp/r.txt && uv pip install --python .venv -r /tmp/r.txt pytest pytest-asyncio ruff
+.venv/bin/ruff check . && .venv/bin/pytest -q -W ignore
+```
+
+`tests/conftest.py` starts a real Home Assistant core without a user interface and stands in for the broker and for
+tablets that sign as the launcher does. What people see is tried in a test installation with a tablet as well: say
+plainly what was checked and what was not.
+
+## Conventions
+
+- Everything in the repository is English; other languages only in `translations/`. A text goes into all eight
+  languages (en, de, es, fr, it, nl, pl, pt) in the same change.
+- Every source file starts with `# SPDX-License-Identifier: GPL-3.0-or-later`. Comments explain why.
+- Rules and arithmetic stand in modules without Home Assistant (`signing`, `pairing`, `keyfile`, `mosquitto`) and have
+  unit tests; the rest is tested through the core.
+- The version in `manifest.json` is the tag of the release. Every merge into `main` is a release.
+
+## Things that must stay true
+
+- The integration signs every command, and acts only on what the tablet signed, just now and once. Unsigned states
+  are for showing.
+- Encryption and signatures are the default. An exception is confirmed in words, never preselected, never taken over
+  for the next tablet, and stays visible.
+- Never stored here: the password for the broker, the token, telephone accounts and door codes. Never logged or in
+  diagnostics: keys, tokens, addresses, names, texts of messages, names of pictures.
+- The setup page of a tablet goes off however the assistant ends.
+- Microphone, answering a call and handing it on need a touch at the tablet. Nothing here may work around that.
+- Setting up is for administrators; showing pages, messages and music is for every user, and gives no key, number or
+  code back.
+- The integration never touches a broker, a container or a firewall by itself. It shows what to do.
+- No keys, tokens, private addresses, host names or e-mail addresses in the repository.
+
+## Git
+
+Gitflow as in the launcher's repository: `feature/*` and `bugfix/*` from `develop`, `main` by pull request only.
+`dev/hooks/pre-push` looks through every new commit (`git config core.hooksPath dev/hooks`).

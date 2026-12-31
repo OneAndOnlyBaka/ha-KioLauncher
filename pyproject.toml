@@ -1,0 +1,16 @@
+[tool.pytest.ini_options]
+asyncio_mode = "auto"
+testpaths = ["tests"]
+pythonpath = ["."]
+
+[tool.ruff]
+line-length = 130
+target-version = "py314"
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "B", "UP", "SIM", "RUF", "ASYNC", "S", "PIE", "RET", "D1"]
+ignore = ["RUF001", "RUF002", "RUF003", "S101", "D105", "D107", "S105"]
+
+[tool.ruff.lint.per-file-ignores]
+"tests/*" = ["S", "D1"]
+"dev/*" = ["S", "D1"]

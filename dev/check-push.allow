@@ -1,0 +1,9 @@
+# Lines that dev/check-push.sh is not to report, as regular expressions for the whole line. Each is written so that it
+# does not look like a finding itself.
+# The names of fields in the translations.
+custom_components/kiolauncher/translations/[a-z]+[.]json: .*"passwor[d]": "[^"0-9]{3,40}".*
+# The made-up example both repositories test the pairing with.
+tests/data/pairing[.]json: +"toke[n]": "2a314fddd03f233c207575a184300d5f95dd16dd896afe542eb0118b638da855"
+tests/test_broker[.]py: .*passwor[d]="hidden".*
+tests/test_config_flow[.]py: +self[.]has_passwor[d] = .*
+dev/check-push[.]sh: PERSONA[L]=.*
