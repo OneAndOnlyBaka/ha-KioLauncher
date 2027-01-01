@@ -10,11 +10,12 @@ from typing import TYPE_CHECKING, Any
 
 from homeassistant.core import CALLBACK_TYPE, Event, HomeAssistant, callback
 from homeassistant.exceptions import HomeAssistantError
+from homeassistant.helpers import entity_registry as er
 from homeassistant.helpers.event import async_track_state_change_event, async_track_time_interval
 from homeassistant.util import dt as dt_util
 
 from . import quiet
-from .const import OPT_VOICE
+from .const import DOMAIN, OPT_VOICE
 from .tablet import Tablet
 
 if TYPE_CHECKING:
@@ -23,6 +24,7 @@ if TYPE_CHECKING:
     from .house import House
 
 SPOKEN = "voice_"
+_HIDDEN = "hidden_from_voice"
 # Leave it as it is at the tablet.
 KEEP = "keep"
 
@@ -37,6 +39,22 @@ async def change_timer(manager: Any, what: str, timer_id: str, seconds: int | No
         await change(timer_id, *([] if seconds is None else [timedelta(seconds=seconds)]))
     else:
         getattr(manager, what)(timer_id, *([] if seconds is None else [seconds]))
+
+
+@callback
+def hide(hass: HomeAssistant, entity_id: str) -> None:
+    """Keep an entity from the voice assistants of Home Assistant, once. Whoever wants it there can expose it again.
+
+    The display is a light in its room, and alarms are switches: "turn off the lights" would leave the tablet dark, and
+    an assistant that tidies up would leave nobody woken. There are sentences for both.
+    """
+    from homeassistant.components.homeassistant.exposed_entities import async_expose_entity
+
+    registry = er.async_get(hass)
+    if (entry := registry.async_get(entity_id)) is None or entry.options.get(DOMAIN, {}).get(_HIDDEN):
+        return
+    registry.async_update_entity_options(entity_id, DOMAIN, {_HIDDEN: True})
+    async_expose_entity(hass, "conversation", entity_id, False)
 
 
 class Voice:
@@ -66,7 +84,21 @@ class Voice:
             from homeassistant.components.intent import async_register_timer_handler
 
             self._handler = async_register_timer_handler(self.hass, device.id, self._on_spoken)
+        entry.async_on_unload(self.hass.bus.async_listen(er.EVENT_ENTITY_REGISTRY_UPDATED, self._on_entity))
         self.look()
+
+    @callback
+    def _on_entity(self, event: Event[Any]) -> None:
+        if event.data["action"] == "create":
+            self._hide()
+
+    @callback
+    def _hide(self) -> None:
+        """Keep its display and its switches from being a light and switches of the room."""
+        if device := self._tablet.device:
+            for entity in er.async_entries_for_device(er.async_get(self.hass), device.id):
+                if entity.platform == "mqtt" and entity.domain in ("light", "switch"):
+                    hide(self.hass, entity.entity_id)
 
     @callback
     def _stop(self) -> None:
@@ -89,6 +121,7 @@ class Voice:
     @callback
     def look(self) -> None:
         """Set what is wanted and not so yet."""
+        self._hide()
         tablet = self._tablet
         options = tablet.entry.options.get(OPT_VOICE) or {}
         self._follow(options.get("wake") or {})

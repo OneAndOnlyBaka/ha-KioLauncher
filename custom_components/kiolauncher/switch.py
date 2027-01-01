@@ -14,6 +14,7 @@ from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
 from .entity import HouseEntity, add_for_groups
 from .house import House
 from .tablet import Tablet
+from .voice import hide
 
 PARALLEL_UPDATES = 0
 
@@ -27,6 +28,12 @@ class _Several(HouseEntity, SwitchEntity):
     """On while it is on at one of them."""
 
     topic: str
+
+    @override
+    async def async_added_to_hass(self) -> None:
+        """Keep it from the voice assistant, see `hide`."""
+        await super().async_added_to_hass()
+        hide(self.hass, self.entity_id)
 
     def _is_on(self, tablet: Tablet) -> bool | None:
         value = tablet.states.get(self.topic)

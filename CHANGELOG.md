@@ -48,6 +48,11 @@ them together.
   parts for itself. What somebody changes there later is shown as a difference and never overwritten by itself.
 - A note under Repairs when a tablet needs somebody: not heard of for an hour, battery almost empty, a wrong clock, a key
   that does not fit, no encryption or signatures, a certificate of the broker that expires.
+- Say it to the tablet, in English or German: set, list and cancel alarms, also repeating ones, "stop" for whatever rings, the
+  display and night mode, music, views and announcements. "Turn off the lights" leaves the displays of the tablets on:
+  they and the switches of alarms are no longer exposed to the voice assistant, until you expose them again.
+- A note as soon as a display cannot be switched off, because the accessibility service of the launcher is off.
+- A removed tablet can be deleted with everything it has left at the broker.
 - Backups: look, tiles and alarms of each tablet, the last ten times something changed. Put one back whenever you like.
 - A new tablet can take the place of a broken one: same name, room, entities and alarms, so automations go on working. The
   new one has a key and a token of its own, and the old token stops working if the assistant made it.

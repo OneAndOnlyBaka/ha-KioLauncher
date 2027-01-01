@@ -173,16 +173,32 @@ data:
 
 ## Voice
 
-The tablet tells Home Assistant which one it is. So "turn on the light" means its own room, and a spoken timer runs on the tablet that heard it. These
-sentences are built in, in English and German:
+Everything you say goes to the voice assistant of Home Assistant: it recognises the words, acts and answers. The tablet tells it which
+one it is. So "turn on the light" means its own room, and a spoken timer runs on the tablet that heard it. These sentences come with
+the integration, in English and German:
 
 | Say | |
 |---|---|
-| "wake me tomorrow at half past seven" | Sets an alarm |
-| "alarm off", "snooze" | For the alarm that rings |
+| "wake me tomorrow at half past seven", "set an alarm for weekdays at 6:15", "wake me in 20 minutes" | Sets an alarm: once, for a day of the week, or for several days again and again |
+| "what alarms are set", "cancel my 7 am alarm", "cancel all alarms" | An alarm made by voice is deleted, one made at the tablet only switched off. "Cancel my alarm for tomorrow" leaves the other days of a repeating one as they are |
+| "stop", "alarm off", "snooze", "ten more minutes" | For the alarm or timer that rings. While nothing rings, "stop" is for the music |
+| "turn off the display", "make the screen brighter", "screen to 50 percent", "turn on night mode" | The tablet itself. "Turn off the display in the kitchen" is for another one |
+| "cancel the timer", "cancel all timers" | The timers of this tablet, also those started by hand |
+| "play music", "play the radio", "what's playing" | Goes on, or begins with the first favourite in Music Assistant |
 | "sleep timer 30 minutes" | Music and films stop then |
-| "show the cameras in the kitchen" | A view of your dashboards by its name, here or in another room |
+| "go home", "show the cameras in the kitchen" | The tiles, or a view of your dashboards by its name, here or in another room |
 | "tell everybody dinner is ready" | An announcement everywhere but here |
+
+Lights, blinds, heating, volume, timers and the shopping list are understood by Home Assistant itself. What it does not know by itself
+at the moment, among others: "make the light brighter", in German the weather of tomorrow, what is on the shopping list, sums and general
+questions. An AI agent in the same voice assistant can answer those; switch on **Prefer handling commands locally** there. The
+sentences above work with such an agent, too.
+
+- **Displays and alarms are not lights and switches for the voice assistant**, or "turn off the lights" would leave the tablets dark. You can expose
+  them again under **Settings → Voice assistants → Expose**.
+- **If it often mishears you**, take a larger speech model. In a test with a computer voice and 25 German sentences, Whisper `base` led to the right
+  result for 15 and `small` for 20. Nobody has tried the sentences with a real voice across a room yet.
+- While an alarm rings the tablet does not listen for its wake word: start the assistant by its button, or touch the alarm.
 
 Under **Voice assistant** in the options you choose who answers, when the tablet waits for its wake word and whether it listens while locked. The
 microphone has to be allowed at the tablet.
@@ -258,7 +274,7 @@ tablet can keep parts for itself. What somebody changes at a tablet later stays 
   tablet. There are no passwords, keys, numbers, codes or photos in them.
 - **A new tablet for a broken one:** connect it as usual and choose **It replaces another one**. Name, room, entities and alarms stay, so your
   automations go on working. The old key and the token made by the assistant stop working. Switch the old tablet off first.
-- **Removing:** choose **Delete** in the menu with the three dots beside the tablet. A note under **Repairs** asks whether to delete the key and the user as well. If you keep them, the tablet goes on working over MQTT alone.
+- **Removing:** choose **Delete** in the menu with the three dots beside the tablet. A note under **Repairs** asks whether to delete the key, the user and its entities as well; switch the tablet off first, or it announces itself again. If you keep them, the tablet goes on working over MQTT alone.
   A login you entered at the broker by hand has to be deleted there by hand.
 
 ## When something does not work
@@ -271,6 +287,6 @@ Look under **Settings → System → Repairs** first. The sensor **Condition** o
 | The code is refused | It is new every time the page is switched on. After five wrong ones the page goes off |
 | The tablet does not reach the broker | The address must work from the tablet. Names such as `core-mosquitto` or that of a container do not |
 | "The clock is wrong" | Signatures need the right time. Let the tablet reach a time server |
-| A display cannot be switched off | Android has switched the launcher's accessibility service off. Switch it on again in the settings of Android |
+| A display cannot be switched off | The launcher's accessibility service is off; Android sometimes does that by itself. Switch it on in the settings of Android. A note under **Repairs** names the tablet |
 | The intercom rings twice | The old blueprint still runs beside the integration. Switch its automation off |
 | A camera has no sound | It has no WebRTC in Home Assistant, or **Two-way audio** is off |

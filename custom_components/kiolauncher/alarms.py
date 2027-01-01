@@ -106,6 +106,7 @@ class _Over:
     command: str
     at: float
     open: set[str] = field(default_factory=set)
+    minutes: int | None = None
 
 
 class Alarms:
@@ -153,7 +154,7 @@ class Alarms:
         for ident, part in self.parts().items():
             over = self._over.get(ident)
             if over and tablet.entry.entry_id in over.open and now - over.at < _LONG_OVER:
-                self._say_over(part, tablet, over.command)
+                self._say_over(part, tablet, over)
         self.look()
 
     @callback
@@ -259,7 +260,7 @@ class Alarms:
             if kind == "ringing":
                 self._rang[ident] = now
                 if over and who in over.open and now - over.at < _OVER:
-                    self._say_over(part, tablet, over.command)
+                    self._say_over(part, tablet, over)
             elif kind in ("snoozed", "dismissed"):
                 command = "snooze" if kind == "snoozed" else "dismiss"
                 if over and who in over.open:
@@ -271,12 +272,15 @@ class Alarms:
                 if not part.data.get("together", True) or fields.get("answered") is not True:
                     return
                 others = {other for other in part.data["tablets"] if other != who}
-                self._over[ident] = _Over(command, now, others)
+                minutes = fields.get("minutes") if command == "snooze" else None
+                self._over[ident] = _Over(command, now, others, minutes if isinstance(minutes, int) else None)
                 for other in self._house.pick(others):
                     if other.online:
-                        self._say_over(part, other, command)
+                        self._say_over(part, other, self._over[ident])
 
     @callback
-    def _say_over(self, part: ConfigSubentry, tablet: Tablet, command: str) -> None:
-        order = {"command": command, "id": self.id_on(part, tablet.entry.entry_id)}
+    def _say_over(self, part: ConfigSubentry, tablet: Tablet, over: _Over) -> None:
+        order: dict[str, Any] = {"command": over.command, "id": self.id_on(part, tablet.entry.entry_id)}
+        if over.minutes:
+            order["minutes"] = over.minutes
         tablet.tell("alarm/command", order)

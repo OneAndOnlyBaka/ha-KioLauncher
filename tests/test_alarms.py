@@ -136,9 +136,10 @@ async def test_getting_up_counts_for_all(hass, pair):
     b.ring(name)
     await work(hass, a, b)
     assert (a.ringing, b.ringing) == ("work", name)
+    a.minutes = 20
     a.end("snooze")
     await work(hass, a, b)
-    assert b.ringing is None
+    assert b.ringing is None and b.minutes == 20
     a.end("dismiss", "work")
     await work(hass, a, b)
     assert not a.snoozed and not b.snoozed

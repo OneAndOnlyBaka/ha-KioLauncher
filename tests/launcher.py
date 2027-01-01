@@ -25,6 +25,7 @@ class Launcher:
         self.deleted: dict[str, int] = {}
         self.ringing: str | None = None
         self.snoozed: set[str] = set()
+        self.minutes = 9
         self.timers: dict[str, dict] = {}
         self.away = False
         self.read = len(fake.broker.sent)
@@ -90,6 +91,8 @@ class Launcher:
 
     def event(self, kind: str, ident: str, answered: bool = True) -> None:
         more = {"answered": answered} if kind in ("snoozed", "dismissed") else {}
+        if kind == "snoozed":
+            more["minutes"] = self.minutes
         if not self.away:
             self.fake.report("alarm/event", {"event_type": kind, "id": ident, "name": "", **more})
 
@@ -99,6 +102,7 @@ class Launcher:
         self.event("ringing", ident)
 
     def alarm_command(self, order: dict) -> None:
+        self.minutes = order.get("minutes", 9)
         self.end(order["command"], order.get("id"))
 
     def end(self, command: str, ident: str | None = None, answered: bool = True) -> None:
