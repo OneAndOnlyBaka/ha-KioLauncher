@@ -9,6 +9,7 @@ from homeassistant.setup import async_setup_component
 
 from custom_components.kiolauncher import timers
 from custom_components.kiolauncher.timers import copy_id, seconds_left
+from custom_components.kiolauncher.voice import change_timer
 from tests.conftest import walk
 from tests.launcher import Launcher
 from tests.test_alarms import work
@@ -141,7 +142,7 @@ async def test_a_spoken_timer(hass, add_tablet, quick):
     await work(hass, a)
     name, timer = next(iter(a.timers.items()))
     assert name.startswith("voice_") and timer["name"] == "Pasta" and 298 <= a.left(timer) <= 300
-    await manager.async_pause_timer(timer_id)
+    await change_timer(manager, "pause_timer", timer_id)
     await work(hass, a)
     assert a.timers[name]["held"] is not None
     a.timer_command({"command": "resume", "id": name})
@@ -156,6 +157,6 @@ async def test_a_spoken_timer(hass, add_tablet, quick):
     timer_id = manager.start_timer(tablet.device.id, None, None, 30, language="en")
     await work(hass, a)
     assert len(a.timers) == 1
-    await manager.async_cancel_timer(timer_id)
+    await change_timer(manager, "cancel_timer", timer_id)
     await work(hass, a)
     assert not a.timers

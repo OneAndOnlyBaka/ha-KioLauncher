@@ -31,6 +31,14 @@ def _name(timer_id: str) -> str:
     return SPOKEN + sha256(timer_id.encode()).hexdigest()[:12]
 
 
+async def change_timer(manager: Any, what: str, timer_id: str, seconds: int | None = None) -> None:
+    """Change a spoken timer. Until Home Assistant 2026.11 this was not a coroutine, and had another name."""
+    if (change := getattr(manager, f"async_{what}", None)) is not None:
+        await change(timer_id, *([] if seconds is None else [timedelta(seconds=seconds)]))
+    else:
+        getattr(manager, what)(timer_id, *([] if seconds is None else [seconds]))
+
+
 class Voice:
     """Looks after the voice assistant of one tablet while its entry is loaded."""
 
@@ -183,17 +191,17 @@ class Voice:
             try:
                 if kind == "paused":
                     self._timers[name] = (timer_id, False)
-                    await manager.async_pause_timer(timer_id)
+                    await change_timer(manager, "pause_timer", timer_id)
                 elif kind == "resumed":
                     self._timers[name] = (timer_id, True)
-                    await manager.async_unpause_timer(timer_id)
+                    await change_timer(manager, "unpause_timer", timer_id)
                 elif kind in ("cancelled", "stopped"):
                     self._timers.pop(name, None)
-                    await manager.async_cancel_timer(timer_id)
+                    await change_timer(manager, "cancel_timer", timer_id)
                 elif kind == "extended" and isinstance(left, int) and (timer := manager.timers.get(timer_id)):
                     more = ceil(left / 1000) - timer.seconds_left
                     if more > 1:
-                        await manager.async_add_time(timer_id, timedelta(seconds=more))
+                        await change_timer(manager, "add_time", timer_id, more)
             except HomeAssistantError:
                 # It has run out here already.
                 return
