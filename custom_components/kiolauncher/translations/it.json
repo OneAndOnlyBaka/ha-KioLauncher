@@ -87,7 +87,7 @@
       },
       "secure": {
         "title": "Cifratura per Mosquitto",
-        "description": "1. Salva il [certificato]({certificate}) e la [chiave]({key}) in una cartella `tls` accanto a `mosquitto.conf`. Non dare la chiave a nessuno. L’utente di Mosquitto deve poter leggere entrambi.\n2. Inserisci questo in `mosquitto.conf`. Se altri dispositivi usano ancora la porta 1883, mantieni il suo `listener` e tralascia ciò che c’è già:\n```\n{configuration}\n```\n3. Pubblica la porta nel file compose:\n```\n{compose}\n```\n4. Riavvia il broker. `acl_file` limita ogni accesso a ciò che vi è elencato: se non hai ancora un file del genere, aggiungi prima le righe `user NAME` e `topic readwrite #` per l’accesso di Home Assistant.\n\nPoi prosegui: la procedura guidata controlla di nuovo."
+        "description": "1. Salva il [certificato]({certificate}) e la [chiave]({key}) in una cartella `tls` accanto a `mosquitto.conf`. Non dare la chiave a nessuno. L’utente di Mosquitto deve poter leggere entrambi.\n2. Inserisci questo in `mosquitto.conf`. Se altri dispositivi usano ancora la porta 1883, mantieni il suo `listener` e tralascia ciò che c’è già:\n```\n{configuration}\n```\n3. Pubblica la porta nel file compose:\n```\n{compose}\n```\n4. Riavvia il broker. `acl_file` limita ogni accesso a ciò che vi è elencato: se non hai ancora un file del genere, aggiungi prima le righe `user NAME` e `topic readwrite #` per l’accesso di Home Assistant. Anche ogni altro dispositivo su questo broker ha bisogno di queste righe per il suo accesso, altrimenti smette di comunicare.\n\nPoi prosegui: la procedura guidata controlla di nuovo."
       },
       "secure_app": {
         "title": "Cifratura per l’app Mosquitto",

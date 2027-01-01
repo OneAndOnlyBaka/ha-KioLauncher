@@ -87,7 +87,7 @@
       },
       "secure": {
         "title": "Szyfrowanie w Mosquitto",
-        "description": "1. Zapisz [certyfikat]({certificate}) i [klucz]({key}) w folderze `tls` obok `mosquitto.conf`. Klucza nikomu nie udostępniaj. Użytkownik Mosquitto musi mieć prawo odczytu obu plików.\n2. Dodaj to do `mosquitto.conf`. Jeśli inne urządzenia nadal używają portu 1883, zostaw jego `listener` i pomiń to, co już tam jest:\n```\n{configuration}\n```\n3. Opublikuj port w pliku compose:\n```\n{compose}\n```\n4. Uruchom brokera ponownie. `acl_file` ogranicza każde logowanie do tego, co jest tam wymienione: jeśli nie masz jeszcze takiego pliku, najpierw dodaj wiersze `user NAME` i `topic readwrite #` dla logowania Home Assistant.\n\nPotem przejdź dalej: asystent sprawdzi ponownie."
+        "description": "1. Zapisz [certyfikat]({certificate}) i [klucz]({key}) w folderze `tls` obok `mosquitto.conf`. Klucza nikomu nie udostępniaj. Użytkownik Mosquitto musi mieć prawo odczytu obu plików.\n2. Dodaj to do `mosquitto.conf`. Jeśli inne urządzenia nadal używają portu 1883, zostaw jego `listener` i pomiń to, co już tam jest:\n```\n{configuration}\n```\n3. Opublikuj port w pliku compose:\n```\n{compose}\n```\n4. Uruchom brokera ponownie. `acl_file` ogranicza każde logowanie do tego, co jest tam wymienione: jeśli nie masz jeszcze takiego pliku, najpierw dodaj wiersze `user NAME` i `topic readwrite #` dla logowania Home Assistant. Każde inne urządzenie korzystające z tego brokera także potrzebuje takich wierszy dla swojego logowania, inaczej zamilknie.\n\nPotem przejdź dalej: asystent sprawdzi ponownie."
       },
       "secure_app": {
         "title": "Szyfrowanie w aplikacji Mosquitto",

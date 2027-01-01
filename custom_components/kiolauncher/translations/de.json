@@ -87,7 +87,7 @@
       },
       "secure": {
         "title": "Verschlüsselung für Mosquitto",
-        "description": "1. Speichere das [Zertifikat]({certificate}) und den [Schlüssel]({key}) in einem Ordner `tls` neben `mosquitto.conf`. Gib den Schlüssel nicht weiter. Der Benutzer von Mosquitto muss beide lesen können.\n2. Trage Folgendes in `mosquitto.conf` ein. Nutzen andere Geräte noch Port 1883, behalte dessen `listener` und lass weg, was schon da ist:\n```\n{configuration}\n```\n3. Gib den Port in der Compose-Datei frei:\n```\n{compose}\n```\n4. Starte den Broker neu. `acl_file` beschränkt jede Anmeldung auf das, was dort steht: Hast du noch keine solche Datei, füge zuerst die Zeilen `user NAME` und `topic readwrite #` für die Anmeldung von Home Assistant ein.\n\nDann mach weiter: Der Assistent prüft noch einmal."
+        "description": "1. Speichere das [Zertifikat]({certificate}) und den [Schlüssel]({key}) in einem Ordner `tls` neben `mosquitto.conf`. Gib den Schlüssel nicht weiter. Der Benutzer von Mosquitto muss beide lesen können.\n2. Trage Folgendes in `mosquitto.conf` ein. Nutzen andere Geräte noch Port 1883, behalte dessen `listener` und lass weg, was schon da ist:\n```\n{configuration}\n```\n3. Gib den Port in der Compose-Datei frei:\n```\n{compose}\n```\n4. Starte den Broker neu. `acl_file` beschränkt jede Anmeldung auf das, was dort steht: Hast du noch keine solche Datei, füge zuerst die Zeilen `user NAME` und `topic readwrite #` für die Anmeldung von Home Assistant ein. Auch jedes andere Gerät an diesem Broker braucht solche Zeilen für seine Anmeldung, sonst verstummt es.\n\nDann mach weiter: Der Assistent prüft noch einmal."
       },
       "secure_app": {
         "title": "Verschlüsselung für die Mosquitto-App",

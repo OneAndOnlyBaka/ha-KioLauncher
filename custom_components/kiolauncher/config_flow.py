@@ -19,10 +19,11 @@ from homeassistant.config_entries import (
     ConfigSubentryFlow,
     OptionsFlow,
 )
-from homeassistant.core import callback
+from homeassistant.core import CALLBACK_TYPE, callback
 from homeassistant.exceptions import HomeAssistantError
 from homeassistant.helpers import selector as sel
 from homeassistant.helpers.aiohttp_client import async_get_clientsession
+from homeassistant.helpers.event import async_track_time_interval
 from homeassistant.helpers.hassio import is_hassio
 from homeassistant.helpers.service_info.zeroconf import ZeroconfServiceInfo
 from homeassistant.setup import async_setup_component
@@ -69,6 +70,8 @@ from .talk_steps import TalkSteps
 
 _LOGGER = logging.getLogger(__name__)
 
+# The page goes off after ten minutes without use.
+_STAY = timedelta(minutes=3)
 _WAIT = 40
 _CONNECTED = ("connected", "connected_old")
 
@@ -108,6 +111,7 @@ class KioLauncherFlow(TalkSteps, domain=DOMAIN):
         """Begin with nothing known."""
         super().__init__()
         self._client: SetupClient | None = None
+        self._let_go: CALLBACK_TYPE | None = None
         self._host = ""
         self._info: dict[str, Any] = {}
         self._status: dict[str, Any] = {}
@@ -229,6 +233,7 @@ class KioLauncherFlow(TalkSteps, domain=DOMAIN):
         device_id = await client.pair(code)
         await self._leave()
         self._client = client
+        self._let_go = async_track_time_interval(self.hass, self._stay, _STAY)
         self._info = await client.tablet()
         self._status = await client.status()
         topic = str(self._info.get("topic"))
@@ -860,7 +865,18 @@ class KioLauncherFlow(TalkSteps, domain=DOMAIN):
         if self._user_id and not self._stored:
             self.hass.async_create_task(access.remove(self.hass, self._user_id))
 
+    async def _stay(self, _: datetime) -> None:
+        """Keep the setup page on while somebody works at the broker. The tablet ends it after half an hour all the same."""
+        if self._client and self._client.paired:
+            try:
+                await self._client.status()
+            except SetupError as err:
+                _LOGGER.debug("The setup page did not answer: %s", err.key)
+
     async def _leave(self) -> None:
+        if self._let_go:
+            self._let_go()
+            self._let_go = None
         if self._client and self._client.paired:
             try:
                 await self._client.off()

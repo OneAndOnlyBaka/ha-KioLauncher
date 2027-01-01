@@ -87,7 +87,7 @@
       },
       "secure": {
         "title": "Cifra para o Mosquitto",
-        "description": "1. Guarde o [certificado]({certificate}) e a [chave]({key}) numa pasta `tls` ao lado de `mosquitto.conf`. Não partilhe a chave. O utilizador do Mosquitto tem de conseguir ler ambos.\n2. Coloque isto em `mosquitto.conf`. Se outros dispositivos ainda usam a porta 1883, mantenha o respetivo `listener` e omita o que já lá estiver:\n```\n{configuration}\n```\n3. Publique a porta no ficheiro compose:\n```\n{compose}\n```\n4. Volte a iniciar o broker. `acl_file` limita cada início de sessão ao que lá estiver indicado: se ainda não tiver esse ficheiro, acrescente primeiro as linhas `user NAME` e `topic readwrite #` para o início de sessão do Home Assistant.\n\nDepois continue: o assistente verifica de novo."
+        "description": "1. Guarde o [certificado]({certificate}) e a [chave]({key}) numa pasta `tls` ao lado de `mosquitto.conf`. Não partilhe a chave. O utilizador do Mosquitto tem de conseguir ler ambos.\n2. Coloque isto em `mosquitto.conf`. Se outros dispositivos ainda usam a porta 1883, mantenha o respetivo `listener` e omita o que já lá estiver:\n```\n{configuration}\n```\n3. Publique a porta no ficheiro compose:\n```\n{compose}\n```\n4. Volte a iniciar o broker. `acl_file` limita cada início de sessão ao que lá estiver indicado: se ainda não tiver esse ficheiro, acrescente primeiro as linhas `user NAME` e `topic readwrite #` para o início de sessão do Home Assistant. Todos os outros dispositivos neste broker também precisam de linhas assim para o seu início de sessão; caso contrário, deixam de comunicar.\n\nDepois continue: o assistente verifica de novo."
       },
       "secure_app": {
         "title": "Cifra para a aplicação Mosquitto",

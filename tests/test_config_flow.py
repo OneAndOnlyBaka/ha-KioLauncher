@@ -731,3 +731,27 @@ async def test_no_user_is_the_login_without_encryption(hass, world, home_assista
     assert await flow.go(confirm=True) == "login_app"
     assert await flow.go("new_login") == "new_login_app"
     assert logins(hass) == []
+
+
+async def test_the_page_stays_on_while_somebody_works_at_the_broker(hass, world):
+    clocks, asked = [], []
+
+    def track(hass, action, interval):
+        clocks.append(action)
+        return lambda: clocks.remove(action)
+
+    status = world.client.status
+
+    async def count():
+        asked.append(1)
+        return await status()
+
+    world.patch.setattr(config_flow, "async_track_time_interval", track)
+    flow = await to_the_broker(hass)
+    world.client.status = count
+    (stay,) = clocks
+    await stay(None)
+    assert asked == [1]
+    hass.config_entries.flow.async_abort(flow.at["flow_id"])
+    await hass.async_block_till_done()
+    assert clocks == []

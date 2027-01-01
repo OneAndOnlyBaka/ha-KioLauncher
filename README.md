@@ -13,10 +13,12 @@ integration as well. With it, nobody has to type addresses, copy key files or wr
 
 ## Set up in three steps
 
+First [install the launcher](https://github.com/OneAndOnlyBaka/KioLauncher/blob/main/docs/quickstart.md#1-get-the-app) on the tablet and [this integration](#install-it) in Home Assistant. Then:
+
 | | |
 |---|---|
 | **1. At the tablet**, touch **Connect with Home Assistant**. It shows an address and a code. | ![Address and code on the tablet](docs/img/connect.png) |
-| **2. In Home Assistant**, add **KioLauncher** and enter the two. In the same network the tablet is found by itself. | ![The assistant asks for address and code](docs/img/wizard-code.png) |
+| **2. In Home Assistant**, add **KioLauncher** and enter the two. In the same network the tablet is usually found by itself. | ![The assistant asks for address and code](docs/img/wizard-code.png) |
 | **3. Choose** name, room and role. The assistant does the rest, tries every connection and switches the setup page on the tablet off again. | ![Name, room and role of the tablet](docs/img/wizard-room.png) |
 
 Encryption and signed commands are set up with it. If your broker does not encrypt yet, the assistant makes the certificate and shows

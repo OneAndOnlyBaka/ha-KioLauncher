@@ -18,7 +18,7 @@
 - [When something does not work](#when-something-does-not-work)
 
 What concerns one tablet is set with the gear beside it under **Settings → Devices & services → KioLauncher**. What concerns several is in
-the entry **All tablets**, which the first tablet brings along. Setting up needs an administrator. Every signed-in user may send messages, show
+the entry **All tablets**, which the first tablet brings along. "The options" below always means that gear. Setting up needs an administrator. Every signed-in user may send messages, show
 pages and play music.
 
 In the examples, replace the entity of a tablet with yours. Areas, floors and labels work as targets as well.
@@ -26,13 +26,15 @@ In the examples, replace the entity of a tablet with yours. Areas, floors and la
 ## Setting a tablet up
 
 1. At the tablet, touch **Connect with Home Assistant**: on the first screen, later under **Settings → Connection**. It shows an address and a code of
-   twelve characters, for ten minutes at most.
-2. In Home Assistant choose the tablet that was found, or **Add integration → KioLauncher** and type in the address. Across networks only the
-   second way works, see [Network and firewall](https://github.com/OneAndOnlyBaka/KioLauncher/blob/main/docs/network.md).
+   twelve characters, for ten minutes at most. Once the code is entered you have half an hour for the rest. If it shows two addresses, take the one in the
+   same network as Home Assistant. If the tablet asks whether the launcher may reach devices in the local network, allow it.
+2. In Home Assistant choose the tablet if it was found, or **Add integration → KioLauncher** and type in the address. Across networks, and with Home
+   Assistant in a container without the network of the host, only the second way works, see [Network and firewall](https://github.com/OneAndOnlyBaka/KioLauncher/blob/main/docs/network.md).
 3. Enter the code. It proves to both sides who the other one is, and is never sent itself.
 4. Name, room and **role**: panel on the wall, on a desk, or alarm clock. The role sets good values to begin with; an alarm clock takes no intercom calls.
    Everything can be changed later.
-5. Broker, login and address of Home Assistant. From the second tablet on, broker and addresses are filled in. Login and key are always its own.
+5. Broker, login and address of Home Assistant. From the second tablet on, broker and addresses are filled in. Login and key are always its own: with a broker in a
+   container you add the lines for the new login and start the broker again, for every tablet.
 6. Intercom, telephone, music and photos. All of them can be skipped and set up later.
 
 At the end the assistant tries everything from the tablet: broker, Home Assistant and signature. What fails is said in plain words. Then it
@@ -49,15 +51,18 @@ and enter topic and key from its settings, without the setup page.
 The assistant looks whether your broker encrypts. If it does not, choose **Set up encryption**:
 
 - **Mosquitto in a container or elsewhere:** download certificate and key, and copy the lines shown into `mosquitto.conf`, your compose file,
-  the password file and the access rights. Then choose **Check again**.
+  the password file and the file with the access rights (`acl`), which says who may read and write what. **If you had no such file yet, every other device
+  at this broker needs lines there as well**, or it falls silent. Then go on, and the assistant checks again.
 - **The app Mosquitto broker** of Home Assistant OS: put the two files into the folder `ssl`, for example with the app Samba share, and enter what is
-  shown in the configuration of the app. The login for each tablet is made by the assistant, as a user of Home Assistant without rights to administer.
+  shown in the configuration of the app. The login for each tablet is made by the assistant, as a user of Home Assistant without rights to administer; only if the
+  broker refuses that, it shows what to add under **Logins**.
 
 The integration shows what to do and never touches your broker. If a certificate comes from somewhere else and nobody vouches for it, you compare
 its fingerprint once.
 
 You can go on **without encryption**, after reading what can happen. Then a note under **Repairs** stays, and the next tablet asks anew. The same goes
-for a Home Assistant address that begins with `http`.
+for a Home Assistant address that begins with `http`: the token, with which the tablet signs in, can then be read in your network. Home Assistant describes how to
+[encrypt it](https://www.home-assistant.io/integrations/http/).
 
 ## Rooms and groups
 
@@ -106,7 +111,7 @@ data:
 
 ## Announcements
 
-Write into the text field **Announcement** of **All tablets**, say "tell everybody dinner is ready" at a tablet, or:
+Write into the text field **Announcement** on the device page of **All tablets**, say "tell everybody dinner is ready" at a tablet, or:
 
 ```yaml
 action: kiolauncher.announce
@@ -120,7 +125,8 @@ response_variable: result
 ```
 
 `result.heard` lists the tablets that played it, `result.not_heard` the others with the reason, such as `quiet` or `offline`. During a call an announcement waits up to a
-minute. With **until confirmed** it is repeated until somebody touches OK.
+minute. Home Assistant needs a speech engine for this, such as Piper.
+With **Repeat until confirmed** it is repeated until somebody touches OK.
 
 ## Pages
 
@@ -135,7 +141,7 @@ data:
   duration: "00:02:00"
 ```
 
-After the two minutes the tablet goes back, unless somebody has gone on to something else. Only views on the server of the dashboard set at the
+Write the page as the choice **Page** shows it: the name of the dashboard, a colon, and the name of the view. After the two minutes the tablet goes back, unless somebody has gone on to something else. Only views on the server of the dashboard set at the
 tablet can be shown.
 
 ## Quiet times
@@ -188,7 +194,8 @@ and when doors ring there: always, never, between two times, or while something 
 
 **Add door:** name, camera, more cameras, up to four buttons, and the tablets. The assistant says whether the camera has sound and can be spoken with.
 If not, **Two-way audio** under **Settings → System → Labs** is often what is missing. Then import the blueprint **Doorbell** from the
-[README](../README.md#blueprints) and choose your bell and what the buttons do. The button **Ring for a try** at the door tries it.
+[README](../README.md#blueprints) and choose your bell and the door. The buttons have their names from the door, "Open" for instance; what each of them does is chosen
+in the blueprint. The button **Ring for a try** at the door tries it. Doors ring only at tablets with the intercom switched on; the role "alarm clock" leaves it off.
 
 With a lock or contact chosen, the tablet says after the first button whether the door has really opened.
 
@@ -251,7 +258,8 @@ tablet can keep parts for itself. What somebody changes at a tablet later stays 
   tablet. There are no passwords, keys, numbers, codes or photos in them.
 - **A new tablet for a broken one:** connect it as usual and choose **It replaces another one**. Name, room, entities and alarms stay, so your
   automations go on working. The old key and the token made by the assistant stop working. Switch the old tablet off first.
-- **Removing:** a note under **Repairs** asks whether to delete the key and the user as well. If you keep them, the tablet goes on working over MQTT alone.
+- **Removing:** choose **Delete** in the menu with the three dots beside the tablet. A note under **Repairs** asks whether to delete the key and the user as well. If you keep them, the tablet goes on working over MQTT alone.
+  A login you entered at the broker by hand has to be deleted there by hand.
 
 ## When something does not work
 

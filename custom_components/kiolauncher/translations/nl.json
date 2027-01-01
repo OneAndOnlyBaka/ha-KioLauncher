@@ -87,7 +87,7 @@
       },
       "secure": {
         "title": "Versleuteling voor Mosquitto",
-        "description": "1. Bewaar het [certificaat]({certificate}) en de [sleutel]({key}) in een map `tls` naast `mosquitto.conf`. Houd de sleutel voor jezelf. De gebruiker van Mosquitto moet beide kunnen lezen.\n2. Zet dit in `mosquitto.conf`. Gebruiken andere apparaten nog poort 1883, houd dan de bijbehorende `listener` en laat weg wat er al staat:\n```\n{configuration}\n```\n3. Publiceer de poort in het compose-bestand:\n```\n{compose}\n```\n4. Start de broker opnieuw. `acl_file` beperkt elke login tot wat daar staat: heb je zo'n bestand nog niet, voeg dan eerst de regels `user NAME` en `topic readwrite #` toe voor de login van Home Assistant.\n\nGa daarna door: de assistent controleert opnieuw."
+        "description": "1. Bewaar het [certificaat]({certificate}) en de [sleutel]({key}) in een map `tls` naast `mosquitto.conf`. Houd de sleutel voor jezelf. De gebruiker van Mosquitto moet beide kunnen lezen.\n2. Zet dit in `mosquitto.conf`. Gebruiken andere apparaten nog poort 1883, houd dan de bijbehorende `listener` en laat weg wat er al staat:\n```\n{configuration}\n```\n3. Publiceer de poort in het compose-bestand:\n```\n{compose}\n```\n4. Start de broker opnieuw. `acl_file` beperkt elke login tot wat daar staat: heb je zo'n bestand nog niet, voeg dan eerst de regels `user NAME` en `topic readwrite #` toe voor de login van Home Assistant. Elk ander apparaat bij deze broker heeft zulke regels ook nodig voor zijn login, anders valt het stil.\n\nGa daarna door: de assistent controleert opnieuw."
       },
       "secure_app": {
         "title": "Versleuteling voor de Mosquitto-app",

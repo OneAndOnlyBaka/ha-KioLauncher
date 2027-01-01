@@ -87,7 +87,7 @@
       },
       "secure": {
         "title": "Encryption for Mosquitto",
-        "description": "1. Save the [certificate]({certificate}) and the [key]({key}) in a folder `tls` beside `mosquitto.conf`. Keep the key to yourself. Mosquitto's user must be able to read both.\n2. Put this into `mosquitto.conf`. If other devices still use port 1883, keep its `listener` and leave out what is there already:\n```\n{configuration}\n```\n3. Publish the port in the compose file:\n```\n{compose}\n```\n4. Start the broker again. `acl_file` limits every login to what is listed there: if you have no such file yet, first add the lines `user NAME` and `topic readwrite #` for the login of Home Assistant.\n\nThen go on: the assistant checks again."
+        "description": "1. Save the [certificate]({certificate}) and the [key]({key}) in a folder `tls` beside `mosquitto.conf`. Keep the key to yourself. Mosquitto's user must be able to read both.\n2. Put this into `mosquitto.conf`. If other devices still use port 1883, keep its `listener` and leave out what is there already:\n```\n{configuration}\n```\n3. Publish the port in the compose file:\n```\n{compose}\n```\n4. Start the broker again. `acl_file` limits every login to what is listed there: if you have no such file yet, first add the lines `user NAME` and `topic readwrite #` for the login of Home Assistant. Every other device at this broker needs such lines for its login, too, or it falls silent.\n\nThen go on: the assistant checks again."
       },
       "secure_app": {
         "title": "Encryption for the Mosquitto app",
