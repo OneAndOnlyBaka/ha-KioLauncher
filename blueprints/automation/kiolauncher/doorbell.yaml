@@ -13,7 +13,7 @@ blueprint:
   input:
     bell:
       name: When it rings
-      description: "The bell of the door: a button, an event or a sensor that goes on."
+      description: "The bell at your door: a button, an event or a sensor that goes on. Not the Bell of the door in this integration, which only says that it rings at the tablets."
       selector:
         trigger:
     door:

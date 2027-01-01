@@ -288,8 +288,9 @@ class Courier:
         said, _, number = rest.rpartition("|")
         if prefix != _PHONE_PREFIX:
             return
-        known = (sending for sending in self._open.values() if sending.on_phones and compare_digest(sending.secret, said))
-        if (sending := next(known, None)) is None:
+        there = (sending for sending in self._open.values() if sending.on_phones)
+        sending = next((one for one in there if compare_digest(one.secret.encode(), said.encode())), None)
+        if sending is None:
             return
         choices = [button["id"] for button in sending.payload.get("actions", [])]
         if number.isdecimal() and int(number) < len(choices):
@@ -303,7 +304,8 @@ class Courier:
         return dict(outcome)
 
     async def _announce(self, tablet: Tablet, payload: dict[str, Any], urgent: bool) -> tuple[str, str]:
-        if not tablet.online:
+        # Whether it is there is not signed, and nobody is to silence a warning by saying that it is not.
+        if not tablet.online and not urgent:
             return tablet.name, "offline"
         if not urgent and self.is_quiet(tablet):
             return tablet.name, "quiet"
@@ -313,6 +315,8 @@ class Courier:
         result = self._results[tablet, ident] = self.hass.loop.create_future()
         try:
             await tablet.send("announce", payload | own | {"id": ident})
+            if not tablet.online:
+                return tablet.name, "offline"
             async with asyncio.timeout(_HEARD_WITHIN):
                 return tablet.name, await result
         except TimeoutError:

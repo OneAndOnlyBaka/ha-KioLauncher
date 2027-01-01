@@ -171,6 +171,7 @@ async def _announce(call: ServiceCall) -> ServiceResponse:
         show=call.data["show_text"],
         speakers=call.data.get("speakers", ()),
         until_confirmed=call.data["until_confirmed"],
+        ident=call.data.get("message_id"),
     )
     return {"heard": [name for name, came in outcome.items() if came == "heard"],
             "not_heard": {name: came for name, came in outcome.items() if came != "heard"}}
@@ -329,6 +330,7 @@ _ACTIONS: dict[str, tuple[Handler, dict[Any, Any], SupportsResponse]] = {
             vol.Optional("urgent", default=False): cv.boolean,
             vol.Optional("show_text", default=False): cv.boolean,
             vol.Optional("until_confirmed", default=False): cv.boolean,
+            vol.Optional("message_id"): cv.string,
             vol.Optional("speakers"): cv.entity_ids,
         },
         SupportsResponse.OPTIONAL,

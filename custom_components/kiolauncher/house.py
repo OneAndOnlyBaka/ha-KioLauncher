@@ -13,12 +13,13 @@ from typing import Any
 from homeassistant.config_entries import ConfigEntry, ConfigSubentry
 from homeassistant.core import CALLBACK_TYPE, HomeAssistant, callback
 from homeassistant.helpers import issue_registry as ir
+from homeassistant.helpers.storage import Store
 
 from . import keyfile, speech
 from .alarms import Alarms
 from .albums import Albums
 from .archive import Archive
-from .const import CONF_KEY, CONF_TOPIC, DOMAIN, HOUSE, HOUSE_ID, OPT_SOUND, SUB_GROUP, SUB_TEMPLATE
+from .const import CONF_DEVICE_ID, CONF_KEY, CONF_TOPIC, DOMAIN, HOUSE, HOUSE_ID, OPT_SOUND, SUB_GROUP, SUB_TEMPLATE
 from .courier import Courier, Sending
 from .downloads import DownloadView
 from .health import Health
@@ -74,6 +75,9 @@ class House:
         self.profiles = Profiles(self)
         self.health = Health(self)
         self.leftovers = Leftovers(hass)
+        # Which events of a tablet have counted already, by its id.
+        self._used: Store[dict[str, dict[str, int]]] = Store(hass, 1, f"{DOMAIN}.events", private=True)
+        self._events: dict[str, dict[str, int]] | None = None
         self.sentences = Sentences(self)
         # Launcher that is offered on GitHub, once somebody has looked.
         self.newest: str | None = None
@@ -128,6 +132,7 @@ class House:
         show: bool = False,
         speakers: Iterable[str] = (),
         until_confirmed: bool = False,
+        ident: str | None = None,
     ) -> dict[str, str]:
         """Speak on tablets, and on other speakers if wanted; say where it was to be heard."""
         text = str(payload.get("message") or "")
@@ -138,7 +143,7 @@ class House:
             card = {"title": "", "message": shorten(text, MAX_TEXT), "wake": payload.get("wake", True), "timeout": _CARD_SECONDS}
             if until_confirmed:
                 card["actions"] = [{"id": "ok", "label": "OK"}]
-            sending = await self.courier.send(tablets, card, urgent=urgent, wait=until_confirmed)
+            sending = await self.courier.send(tablets, card, ident=ident, urgent=urgent, wait=until_confirmed)
         if text:
             await speech.on_speakers(self.hass, speakers, text, payload.get("language"), payload.get("engine"))
         outcome = await self.courier.announce(tablets, payload, urgent=urgent)
@@ -156,6 +161,19 @@ class House:
             if done:
                 return
             await self.courier.announce(tablets, payload, urgent=urgent)
+
+    async def tablet_of(self, entry: ConfigEntry) -> Tablet:
+        """Return the tablet of an entry, which remembers what it has reported before."""
+        if self._events is None:
+            read = await self._used.async_load()
+            self._events = self._events or read or {}
+        events = self._events
+
+        @callback
+        def keep() -> None:
+            self._used.async_delay_save(lambda: events, 1)
+
+        return Tablet(self.hass, entry, used=events.setdefault(entry.data[CONF_DEVICE_ID], {}), on_used=keep)
 
     async def add(self, tablet: Tablet) -> None:
         """Take up a tablet whose entry is being loaded."""

@@ -80,3 +80,16 @@ async def test_the_house_hears_of_all_tablets(hass, add_tablet):
     stop()
     one.report("notify/response", {"id": "3"})
     assert len(heard) == 2
+
+
+async def test_an_event_does_not_count_again_after_a_reload(hass, add_tablet):
+    fake, tablet = await add_tablet()
+    heard = []
+    hass.data[HOUSE].listen("answer", lambda of, fields: heard.append(fields["id"]))
+    sealed = fake.sealed("notify/response", {"event_type": "action", "id": "door", "action": "open"})
+    fake.say("notify/response", sealed)
+    await hass.config_entries.async_reload(tablet.entry.entry_id)
+    await hass.async_block_till_done()
+    fake.say("notify/response", sealed)
+    fake.report("notify/response", {"event_type": "action", "id": "other", "action": "open"})
+    assert heard == ["door", "other"]

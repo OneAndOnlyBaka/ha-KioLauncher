@@ -2,7 +2,8 @@
 blueprint:
   name: "KioLauncher: light before the alarm"
   description: >-
-    Makes the light in the bedroom slowly brighter before the next alarm of a tablet rings.
+    Makes the light in the bedroom slowly brighter before the next alarm of a tablet rings. The
+    tablet reports that time without a signature: whoever has a login at your broker could have the light go on at another time.
   domain: automation
   author: KioLauncher
   source_url: https://github.com/OneAndOnlyBaka/ha-KioLauncher/blob/main/blueprints/automation/kiolauncher/light_before_alarm.yaml

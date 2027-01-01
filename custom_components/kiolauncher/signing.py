@@ -49,10 +49,10 @@ class Signer:
 class Seen:
     """Reads what a tablet signed, and lets every event through once."""
 
-    def __init__(self, key: str) -> None:
-        """Take the key of a tablet."""
+    def __init__(self, key: str, used: dict[str, int] | None = None) -> None:
+        """Take the key of a tablet, and the signatures of its latest events, which are kept there."""
         self._key = key
-        self._macs: dict[str, int] = {}
+        self.used = {} if used is None else used
 
     def genuine(self, topic: str, payload: str) -> dict[str, Any] | None:
         """Return the fields if the tablet signed them for this topic, whenever that was."""
@@ -74,8 +74,9 @@ class Seen:
     def event(self, topic: str, payload: str, now: int, window: int = WINDOW_MS) -> dict[str, Any] | None:
         """Return the fields of something that happened just now, and only the first time."""
         fields = self.fresh(topic, payload, now, window)
-        if fields is None or fields["s"] in self._macs:
+        if fields is None or fields["s"] in self.used:
             return None
-        self._macs = {known: time for known, time in self._macs.items() if abs(now - time) <= 2 * WINDOW_MS}
-        self._macs[fields["s"]] = fields["t"]
+        for known in [known for known, time in self.used.items() if abs(now - time) > 2 * WINDOW_MS]:
+            del self.used[known]
+        self.used[fields["s"]] = fields["t"]
         return fields

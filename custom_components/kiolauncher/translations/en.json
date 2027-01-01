@@ -932,6 +932,10 @@
           "name": "Repeat until confirmed",
           "description": "Speaks again every 45 seconds, ten times at most, until somebody touches OK."
         },
+        "message_id": {
+          "name": "Id",
+          "description": "Of the message with the text. Removing that message ends the repeating."
+        },
         "speakers": {
           "name": "Other speakers",
           "description": "Speak as well."

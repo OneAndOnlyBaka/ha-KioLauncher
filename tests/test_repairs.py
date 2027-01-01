@@ -4,7 +4,7 @@ from pathlib import Path
 import pytest
 from homeassistant.helpers import issue_registry as ir
 
-from custom_components.kiolauncher import access, keyfile, repairs
+from custom_components.kiolauncher import access, config_flow, keyfile, repairs
 from custom_components.kiolauncher.const import DOMAIN
 from custom_components.kiolauncher.leftovers import Leftovers
 
@@ -45,3 +45,20 @@ async def test_only_an_account_we_made_is_removed(hass):
     second = await access.renew(hass, user_id)
     assert hass.auth.async_validate_access_token(first) is None
     assert hass.auth.async_validate_access_token(second).user.id == user_id
+
+
+@pytest.mark.parametrize("known", [True, False])
+async def test_a_tablet_that_comes_back_takes_up_its_user(hass, add_tablet, known):
+    await hass.auth.async_create_user("The first one is the owner")
+    user_id, _ = await access.create(hass, "KioLauncher Kitchen")
+    fake, tablet = await add_tablet(user_id=user_id)
+    await hass.config_entries.async_remove(tablet.entry.entry_id)
+    await hass.async_block_till_done()
+    flow = config_flow.KioLauncherFlow()
+    flow.hass = hass
+    data = {"device_id": "k3m8p2q7", "topic": fake.topic}
+    await flow._take_up(data, goes_on=known)
+    # With a new account the one of before would stay good for years, and nobody would know of it.
+    assert data.get("user_id") == (user_id if known else None)
+    assert (await hass.auth.async_get_user(user_id) is not None) is known
+    assert not [one for one in ir.async_get(hass).issues.values() if one.translation_key == "removed"]

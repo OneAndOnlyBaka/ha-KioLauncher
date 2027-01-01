@@ -21,6 +21,11 @@ def test_a_file_is_made_with_the_first_tablet(tmp_path: Path):
     assert "@LINE@" not in path.read_text()
     assert path.stat().st_mode & 0o077 == 0
     assert not keyfile.update(tmp_path, {"kiolauncher/abcd": A}, set())
+    # Nobody else's file, so there is nothing to keep a copy of; and no key that was deleted stays in one.
+    keyfile.update(tmp_path, {"kiolauncher/abcd": A, "kiolauncher/efgh": B}, set())
+    keyfile.update(tmp_path, {"kiolauncher/efgh": B}, {"kiolauncher/abcd"})
+    keyfile.update(tmp_path, {}, {"kiolauncher/efgh"})
+    assert keyfile.keys(path.read_text()) == {}
     assert not (tmp_path / FOLDER / keyfile.COPY).exists()
 
 

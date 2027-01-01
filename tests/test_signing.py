@@ -42,6 +42,9 @@ def test_an_event_counts_once():
     seen = Seen(KEY)
     assert seen.event(TOPIC, sealed, time) is not None
     assert seen.event(TOPIC, sealed, time + 1) is None
+    # Nor after a start, if what has counted is kept.
+    assert Seen(KEY, dict(seen.used)).event(TOPIC, sealed, time + 2) is None
+    assert Seen(KEY).event(TOPIC, sealed, time + 2) is not None
     # Not either after a clock that was set back and forth.
     assert seen.event(TOPIC, sealed, time - 59_000) is None
 

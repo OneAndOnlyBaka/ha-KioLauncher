@@ -317,9 +317,9 @@ class KioLauncherFlow(TalkSteps, domain=DOMAIN):
                 await self.async_set_unique_id(own if is_device_id(own) else topic)
                 self._abort_if_unique_id_configured()
                 self._async_abort_entries_match({CONF_TOPIC: topic})
-                return self.async_create_entry(
-                    title=own, data={CONF_DEVICE_ID: self.unique_id, CONF_TOPIC: topic, CONF_KEY: key}, options={}
-                )
+                data: dict[str, Any] = {CONF_DEVICE_ID: self.unique_id, CONF_TOPIC: topic, CONF_KEY: key}
+                await self._take_up(data, goes_on=True)
+                return self.async_create_entry(title=own, data=data, options={})
         schema = vol.Schema({vol.Required(CONF_TOPIC, default="kiolauncher/"): TEXT, vol.Required(CONF_KEY): SECRET})
         return self.async_show_form(step_id="by_hand", data_schema=schema, errors=errors)
 
@@ -789,12 +789,20 @@ class KioLauncherFlow(TalkSteps, domain=DOMAIN):
         data[CONF_PLAIN] = sorted(self._plain)
         options = self.old_options() | {CONF_ROLE: self._role} | self.sound_options()
         self._stored = True
-        await the_house(self.hass).leftovers.settle(device_id=data[CONF_DEVICE_ID])
+        await self._take_up(data, goes_on=self._keep)
         if old:
             return self.async_update_reload_and_abort(
                 old, unique_id=self._info["device_id"], title=self._name, data=data, options=options, reason="set_up_again"
             )
         return self.async_create_entry(title=self._name, data=data, options=options)
+
+    async def _take_up(self, data: dict[str, Any], *, goes_on: bool) -> None:
+        """Take up again what this tablet has left when it was removed: its user is still in use, or nobody's."""
+        for user_id in await the_house(self.hass).leftovers.settle(device_id=data[CONF_DEVICE_ID]):
+            if goes_on and CONF_USER not in data:
+                data[CONF_USER] = user_id
+            elif user_id != data.get(CONF_USER):
+                await access.remove(self.hass, user_id)
 
     def _broker_for_others(self) -> dict[str, Any] | None:
         """Return what the next tablet can take over. An exception is not among it."""

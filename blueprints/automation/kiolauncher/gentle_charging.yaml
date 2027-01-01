@@ -4,6 +4,7 @@ blueprint:
   description: >-
     Keeps the battery of a tablet between two levels with a switchable socket. A battery that is always full ages faster and can
     swell. If Home Assistant no longer hears of the tablet, the socket is switched on.
+    The tablet reports its battery without a signature: whoever has a login at your broker could keep the socket off.
   domain: automation
   author: KioLauncher
   source_url: https://github.com/OneAndOnlyBaka/ha-KioLauncher/blob/main/blueprints/automation/kiolauncher/gentle_charging.yaml

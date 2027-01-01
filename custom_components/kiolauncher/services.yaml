@@ -211,6 +211,9 @@ announce:
     until_confirmed:
       selector:
         boolean:
+    message_id:
+      selector:
+        text:
     speakers:
       selector:
         entity:

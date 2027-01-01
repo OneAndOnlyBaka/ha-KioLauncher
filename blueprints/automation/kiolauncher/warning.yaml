@@ -85,9 +85,14 @@ actions:
                   message: "{{ words }}"
                   urgent: true
                   until_confirmed: true
+                  message_id: "{{ message_id }}_spoken"
       - conditions: "{{ expand(sensors) | selectattr('state', 'eq', 'on') | list | length == 0 }}"
         sequence:
           - action: kiolauncher.remove_message
             target: !input tablets
             data:
               message_id: "{{ message_id }}"
+          - action: kiolauncher.remove_message
+            target: !input tablets
+            data:
+              message_id: "{{ message_id }}_spoken"

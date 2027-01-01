@@ -8,6 +8,7 @@ lines of its tablets up to date and leaves everything else in the file alone.
 from __future__ import annotations
 
 import re
+from collections.abc import Iterable
 from pathlib import Path
 
 NAME = "kiolauncher.jinja"
@@ -48,6 +49,12 @@ def without_key(text: str, base: str) -> str:
     return re.sub(_LINE.pattern + r"\n?", lambda found: "" if found[1] == base else found[0], text, flags=re.MULTILINE)
 
 
+def _without(text: str, bases: Iterable[str]) -> str:
+    for base in bases:
+        text = without_key(text, base)
+    return text
+
+
 def _template() -> str:
     return (Path(__file__).parent / NAME).read_text().replace("@LINE@\n", "")
 
@@ -57,24 +64,24 @@ def update(config: Path, wanted: dict[str, str], gone: set[str]) -> bool:
     path = config / "custom_templates" / NAME
     # The key of a tablet that is gone is not to live on in the copy.
     if gone and (copy := path.with_name(COPY)).exists():
-        old = text = copy.read_text()
-        for base in gone:
-            text = without_key(text, base)
-        if text != old:
+        old = copy.read_text()
+        if (text := _without(old, gone)) != old:
             _write(copy, text)
     before = path.read_text() if path.exists() else None
     if before is None and not wanted:
         return False
     text = _template() if before is None else before
-    for base in gone:
-        text = without_key(text, base)
+    text = _without(text, gone)
     for base, key in wanted.items():
         text = with_key(text, base, key)
     if text == before:
         return False
     path.parent.mkdir(exist_ok=True)
     if before is not None and not (copy := path.with_name(COPY)).exists():
-        _write(copy, before)
+        kept = _without(before, gone)
+        # A file with nothing but our own lines was made here, and needs no copy.
+        if _without(kept, wanted) != _template():
+            _write(copy, kept)
     _write(path, text)
     return True
 

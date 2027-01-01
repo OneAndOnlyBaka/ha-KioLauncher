@@ -88,13 +88,16 @@ class Tablet:
     refusal: str | None = None
     # How far its clock is ahead of ours, in milliseconds.
     clock_gap: int | None = None
+    # Events that have counted, kept over a start: somebody at the broker could repeat one until we are back.
+    used: dict[str, int] = field(default_factory=dict)
+    on_used: CALLBACK_TYPE | None = None
 
     def __post_init__(self) -> None:
         """Take what the entry holds."""
         self.id: str = self.entry.data[CONF_DEVICE_ID]
         self.topic: str = self.entry.data[CONF_TOPIC]
         self._signer = Signer(self.entry.data[CONF_KEY])
-        self._seen = Seen(self.entry.data[CONF_KEY])
+        self._seen = Seen(self.entry.data[CONF_KEY], self.used)
         self._ears: dict[str, list[Heard]] = {}
         self._changed: list[CALLBACK_TYPE] = []
         self._signed_at: dict[str, int] = {}
@@ -287,4 +290,6 @@ class Tablet:
         if fields is None:
             _LOGGER.debug("%s: something on %s was not signed by the tablet just now", self.id, what)
             return
+        if self.on_used:
+            self.on_used()
         self._tell(_EVENTS[what], {name: value for name, value in fields.items() if name not in ("t", "s")})

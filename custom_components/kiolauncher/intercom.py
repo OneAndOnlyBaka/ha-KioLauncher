@@ -7,6 +7,7 @@ from collections.abc import Callable, Iterable
 from dataclasses import dataclass, field
 from datetime import datetime, timedelta
 from hashlib import sha256
+from time import monotonic
 from typing import TYPE_CHECKING, Any
 
 from homeassistant.config_entries import ConfigEntry, ConfigSubentry
@@ -32,6 +33,8 @@ _CONFIRM_WITHIN = 10
 _OPEN = ("on", "open", "opening", "unlocked")
 # The longest conversation, and a little more.
 _KEEP = 3700
+# Seconds within which a door that rings again is the same ring.
+_SAME_RING = 3
 
 
 @dataclass(eq=False)
@@ -46,6 +49,7 @@ class Ring:
     answered: bool = False
     # Other tablets are still to ring.
     more_due: bool = False
+    begun: float = field(default_factory=monotonic)
     stops: list[CALLBACK_TYPE] = field(default_factory=list)
 
 
@@ -210,6 +214,10 @@ class Intercom:
     async def ring(self, door: ConfigSubentry, tablets: Iterable[Tablet] | None = None) -> list[Tablet]:
         """Ring at the tablets of a door, or at these. Returns where it rings."""
         data = door.data
+        # An automation that rings when the bell of this very door says so would never end.
+        rings = (ring for ring in self._rings.values() if ring.door.subentry_id == door.subentry_id)
+        if tablets is None and (again := next((ring for ring in rings if monotonic() - ring.begun < _SAME_RING), None)):
+            return list(again.where)
         wanted = chosen(self._house, data.get("tablets", ())) if tablets is None else tablets
         where = [tablet for tablet in wanted if self._may_ring(tablet)]
         timeout = int(data.get("ring_time", RING_TIME))

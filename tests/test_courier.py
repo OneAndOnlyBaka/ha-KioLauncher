@@ -177,7 +177,7 @@ async def test_the_phone_helps_out(hass, two, monkeypatch):
     assert secret != "q"
     heard = []
     courier.on_answer(lambda tablet, fields: heard.append((tablet, fields["action"])))
-    for action in (f"KIO|{secret}|9", "KIO|q|1", "KIO|x|1", f"OTHER|{secret}|1", f"KIO|{secret}|1", f"KIO|{secret}|0"):
+    for action in (f"KIO|{secret}|9", "KIO|ü|0", "KIO|q|1", "KIO|x|1", f"OTHER|{secret}|1", f"KIO|{secret}|1", f"KIO|{secret}|0"):
         hass.bus.async_fire("mobile_app_notification_action", {"action": action})
     await hass.async_block_till_done()
     assert heard == [(None, "yes")]

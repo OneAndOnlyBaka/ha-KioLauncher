@@ -18,6 +18,7 @@ from homeassistant.helpers import device_registry as dr
 from homeassistant.util import dt as dt_util
 
 from . import messages, spoken
+from .acting import acting_for
 from .const import PAGE_CLOCK, PAGE_TILES
 from .tablet import Tablet
 from .words import reply
@@ -182,13 +183,15 @@ class Sentences:
         here = tablet if tablet and tablet.device and tablet.device.id == given.device_id else None
         text = slots.get("message", "")
         others = [other for other in self._house.tablets.values() if other is not here]
-        outcome = await self._house.announce(others, messages.announcement({"message": text}), show=True) if others else {}
+        with acting_for(given.context):
+            outcome = await self._house.announce(others, messages.announcement({"message": text}), show=True) if others else {}
         satellites = [
             state.entity_id for state in self.hass.states.async_all("assist_satellite") if state.entity_id != given.satellite_id
         ]
         # Home Assistant would have told them, had the sentence reached it.
         if satellites:
-            await self.hass.services.async_call("assist_satellite", "announce", {"entity_id": satellites, "message": text})
+            fields = {"entity_id": satellites, "message": text}
+            await self.hass.services.async_call("assist_satellite", "announce", fields, context=given.context)
         return reply(given.language, "told_all" if satellites or "heard" in outcome.values() else "told_nobody")
 
     @callback

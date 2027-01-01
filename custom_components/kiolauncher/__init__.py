@@ -43,7 +43,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
         return True
     if not await mqtt.async_wait_for_mqtt_client(hass):
         raise ConfigEntryNotReady(translation_domain=DOMAIN, translation_key="no_mqtt")
-    tablet = Tablet(hass, entry)
+    tablet = await the_house(hass).tablet_of(entry)
     # Its entities go to the device the MQTT integration makes of what the tablet announces.
     if tablet.device is None:
         raise ConfigEntryNotReady(translation_domain=DOMAIN, translation_key="not_announced")
