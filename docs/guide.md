@@ -1,0 +1,267 @@
+# Guide
+
+- [Setting a tablet up](#setting-a-tablet-up)
+- [Encryption](#encryption)
+- [Rooms and groups](#rooms-and-groups)
+- [Messages](#messages)
+- [Announcements](#announcements)
+- [Pages](#pages)
+- [Quiet times](#quiet-times)
+- [Alarms and timers](#alarms-and-timers)
+- [Voice](#voice)
+- [Intercom and doors](#intercom-and-doors)
+- [Telephone](#telephone)
+- [Music](#music)
+- [Photos for the clock](#photos-for-the-clock)
+- [Profiles](#profiles)
+- [Backups, a new tablet, removing one](#backups-a-new-tablet-removing-one)
+- [When something does not work](#when-something-does-not-work)
+
+What concerns one tablet is set with the gear beside it under **Settings → Devices & services → KioLauncher**. What concerns several is in
+the entry **All tablets**, which the first tablet brings along. Setting up needs an administrator. Every signed-in user may send messages, show
+pages and play music.
+
+In the examples, replace the entity of a tablet with yours. Areas, floors and labels work as targets as well.
+
+## Setting a tablet up
+
+1. At the tablet, touch **Connect with Home Assistant**: on the first screen, later under **Settings → Connection**. It shows an address and a code of
+   twelve characters, for ten minutes at most.
+2. In Home Assistant choose the tablet that was found, or **Add integration → KioLauncher** and type in the address. Across networks only the
+   second way works, see [Network and firewall](https://github.com/OneAndOnlyBaka/KioLauncher/blob/main/docs/network.md).
+3. Enter the code. It proves to both sides who the other one is, and is never sent itself.
+4. Name, room and **role**: panel on the wall, on a desk, or alarm clock. The role sets good values to begin with; an alarm clock takes no intercom calls.
+   Everything can be changed later.
+5. Broker, login and address of Home Assistant. From the second tablet on, broker and addresses are filled in. Login and key are always its own.
+6. Intercom, telephone, music and photos. All of them can be skipped and set up later.
+
+At the end the assistant tries everything from the tablet: broker, Home Assistant and signature. What fails is said in plain words. Then it
+switches the setup page on the tablet off, also if you give up halfway.
+
+**Is the tablet connected already?** Choose **Keep the connections**, and only the key is fetched. Or choose **The tablet is set up already: enter its key**
+and enter topic and key from its settings, without the setup page.
+
+**The file `custom_templates/kiolauncher.jinja`** is kept up to date by the integration, because the entities over MQTT and your own automations with
+`kio_sign` need it. Lines that are not its own stay, and a copy is made before the first change.
+
+## Encryption
+
+The assistant looks whether your broker encrypts. If it does not, choose **Set up encryption**:
+
+- **Mosquitto in a container or elsewhere:** download certificate and key, and copy the lines shown into `mosquitto.conf`, your compose file,
+  the password file and the access rights. Then choose **Check again**.
+- **The app Mosquitto broker** of Home Assistant OS: put the two files into the folder `ssl` and enter what is shown in the configuration of the app.
+
+The integration shows what to do and never touches your broker. If a certificate comes from somewhere else and nobody vouches for it, you compare
+its fingerprint once.
+
+You can go on **without encryption**, after reading what can happen. Then a note under **Repairs** stays, and the next tablet asks anew. The same goes
+for a Home Assistant address that begins with `http`.
+
+## Rooms and groups
+
+The room of a tablet is its area in Home Assistant. Change it at the device and everything follows: messages to the room, "turn on the light"
+spoken there, and its name in the intercom.
+
+**Add group** makes a group such as "Upstairs" with its own switches for display, night mode, page and announcements. **All tablets** has the same for
+everybody.
+
+In the examples below, `select.kitchen_tablet_page` stands for the choice **Page** of a tablet. Home Assistant may have named yours differently; the
+editor for automations offers tablets, rooms and groups to choose.
+
+## Messages
+
+```yaml
+action: kiolauncher.send_message
+target:
+  area_id: kitchen
+data:
+  title: Front door
+  message: Somebody rang the bell.
+  cameras:
+    - camera.front_door
+  buttons:
+    - Open
+    - Ignore
+  wait_for_answer: true
+  timeout: "00:02:00"
+response_variable: answer
+```
+
+`answer.button` is then the button that was touched, in small letters such as `open`, and `answer.tablet` the tablet. Without `wait_for_answer`, another automation can
+use the trigger **Message answered**. The first answer counts, and the message goes from all tablets.
+
+- **Only where somebody is** goes by the motion and presence sensors in the room of each tablet. If they see nobody, it goes to all.
+- **Phones after** sends it to the phones chosen in the options of **All tablets** if nobody has answered by then, or at once if no tablet can be reached.
+
+**Messages you use again** are written once with **Add message**. There are seven to begin with, such as the washing machine, an open window or a
+parcel. Choose an entity and the message comes and goes by itself, as a card or as a line on the clock. Or send it yourself:
+
+```yaml
+action: kiolauncher.send_template
+data:
+  template: Parcel
+```
+
+## Announcements
+
+Write into the text field **Announcement** of **All tablets**, say "tell everybody dinner is ready" at a tablet, or:
+
+```yaml
+action: kiolauncher.announce
+target:
+  entity_id: select.all_tablets_page
+data:
+  message: Dinner is ready.
+  speakers:
+    - media_player.bathroom
+response_variable: result
+```
+
+`result.heard` lists the tablets that played it, `result.not_heard` the others with the reason, such as `quiet` or `offline`. During a call an announcement waits up to a
+minute. With **until confirmed** it is repeated until somebody touches OK.
+
+## Pages
+
+Every tablet has the choice **Page** with the clock, the tiles and the views of your dashboards by name. It also shows what is open.
+
+```yaml
+action: kiolauncher.show_page
+target:
+  entity_id: select.kitchen_tablet_page
+data:
+  page: "Home: Cameras"
+  duration: "00:02:00"
+```
+
+After the two minutes the tablet goes back, unless somebody has gone on to something else. Only views on the server of the dashboard set at the
+tablet can be shown.
+
+## Quiet times
+
+Under **Messages and announcements** in the options of a tablet: between two times, while something such as a schedule is on, or always. Messages
+then wait or come without switching the display on, and announcements are left out. **Urgent** ones come through. Alarms and timers always ring.
+
+## Alarms and timers
+
+Every tablet has its own alarms. With **Share an alarm** you choose one and the tablets it is for: changed on one, it changes on all. You decide whether
+ending it on one tablet ends it everywhere. Each tablet rings by itself, also without a network. If a tablet was away, it catches up
+later; the last change counts.
+
+Timers can be shown on other tablets too, under **Timers** in the options of a tablet.
+
+Alarms can be made and changed from here only if **Allow Home Assistant to change settings** is on at the tablet. The assistant switches it on.
+
+```yaml
+action: kiolauncher.set_alarm
+target:
+  entity_id: select.bedroom_tablet_page
+data:
+  name: Work
+  time: "06:45"
+  days: [mon, tue, wed, thu, fri]
+```
+
+`kiolauncher.set_vacation` keeps repeating alarms of several tablets silent from a first to a last day.
+
+## Voice
+
+The tablet tells Home Assistant which one it is. So "turn on the light" means its own room, and a spoken timer runs on the tablet that heard it. These
+sentences are built in, in English and German:
+
+| Say | |
+|---|---|
+| "wake me tomorrow at half past seven" | Sets an alarm |
+| "alarm off", "snooze" | For the alarm that rings |
+| "sleep timer 30 minutes" | Music and films stop then |
+| "show the cameras in the kitchen" | A view of your dashboards by its name, here or in another room |
+| "tell everybody dinner is ready" | An announcement everywhere but here |
+
+Under **Voice assistant** in the options you choose who answers, when the tablet waits for its wake word and whether it listens while locked. The
+microphone has to be allowed at the tablet.
+
+## Intercom and doors
+
+Tablets with the intercom switched on find each other under **Call**. In the options of each you choose whom it can call, when others can call it
+and when doors ring there: always, never, between two times, or while something is on. A tablet that cannot be reached is not offered.
+
+**Add door:** name, camera, more cameras, up to four buttons, and the tablets. The assistant says whether the camera has sound and can be spoken with.
+If not, **Two-way audio** under **Settings → System → Labs** is often what is missing. Then import the blueprint **Doorbell** from the
+[README](../README.md#blueprints) and choose your bell and what the buttons do. The button **Ring for a try** at the door tries it.
+
+With a lock or contact chosen, the tablet says after the first button whether the door has really opened.
+
+The microphone of a tablet opens only when somebody touches it. Nothing in Home Assistant can answer a call.
+
+## Telephone
+
+With the app KioLauncher Phone the assistant also sets up the account at your telephone system: server, name, password, encryption, and up to six doors with
+their buttons and key codes. Everything goes straight to the tablet; Home Assistant does not keep the password or the codes.
+
+- Every tablet needs an account of its own at the telephone system.
+- The key codes that open your door are in the settings of the door station.
+- If nobody answers, a ring group or call forwarding of the telephone system helps.
+- **Add telephone** and the option **Telephone directory** give every tablet the same list of numbers. The tablet shows new ones first, and
+  somebody there accepts them.
+- If one of the numbers of a **door** calls, its cameras appear beside the call.
+
+Calls by telephone do not keep to the times of the intercom: they come straight from the telephone system.
+
+**Asterisk and FreePBX:** use an account (PJSIP) with a password per tablet, transport TLS, and `media_encryption=sdes` for encrypted sound.
+**FRITZ!Box:** make an IP telephone per tablet under Telephony → Telephony Devices. Only Asterisk was tried.
+
+## Music
+
+Install Squeezelite on the tablet, enter the address of Music Assistant and the name of the tablet there, and start it. The assistant finds the new
+player. Every tablet then has the choice **Music** with your stations and playlists, favourites first.
+
+```yaml
+action: kiolauncher.play_music
+target:
+  entity_id:
+    - select.kitchen_tablet_page
+    - select.bedroom_tablet_page
+data:
+  music: Morning
+  volume: 30
+```
+
+The action **Fetch music** takes what plays on one tablet along to another. An alarm can wake with music on several tablets; if none comes, the tone rings.
+
+## Photos for the clock
+
+**Add album**, choose the tablets, or all of them, and where the photos are: a folder you upload to in the browser (Home Assistant allows
+20 MB a picture), other folders and network drives, or albums of services among your media. New and deleted photos follow within ten minutes.
+
+- Home Assistant may only show folders it was allowed to, `media_dirs` in `configuration.yaml`. The assistant says what to add.
+- Photos in a folder are never moved or deleted.
+- They are seen **while the tablet is locked** as well.
+
+Photo services have not been tried.
+
+## Profiles
+
+Set one tablet up as you like it, then **Add profile**: choose what belongs to it, such as tiles, colours, clock, night or display, and who gets it. A
+tablet can keep parts for itself. What somebody changes at a tablet later stays and is shown as a difference; **Apply profiles** brings the look back.
+
+## Backups, a new tablet, removing one
+
+- **Backups** of look, tiles and alarms are made once a day if something changed, the last ten times. **Put a backup back** is in the options of the
+  tablet. There are no passwords, keys, numbers, codes or photos in them.
+- **A new tablet for a broken one:** connect it as usual and choose **It replaces another one**. Name, room, entities and alarms stay, so your
+  automations go on working. The old key and the token made by the assistant stop working. Switch the old tablet off first.
+- **Removing:** a note under **Repairs** asks whether to delete the key and the user as well. If you keep them, the tablet goes on working over MQTT alone.
+
+## When something does not work
+
+Look under **Settings → System → Repairs** first. The sensor **Condition** of each tablet says in a word what is the matter.
+
+| | |
+|---|---|
+| The assistant does not reach the tablet | Is the page still on? It goes off after ten minutes. A firewall needs to let Home Assistant reach the tablet at TCP 8765 |
+| The code is refused | It is new every time the page is switched on. After five wrong ones the page goes off |
+| The tablet does not reach the broker | The address must work from the tablet. Names such as `core-mosquitto` or that of a container do not |
+| "The clock is wrong" | Signatures need the right time. Let the tablet reach a time server |
+| A display cannot be switched off | Android has switched the launcher's accessibility service off. Switch it on again in the settings of Android |
+| The intercom rings twice | The old blueprint still runs beside the integration. Switch its automation off |
+| A camera has no sound | It has no WebRTC in Home Assistant, or **Two-way audio** is off |

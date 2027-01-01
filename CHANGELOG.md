@@ -55,6 +55,22 @@ them together.
   before the alarm, and warnings everywhere.
 - An overview of the state of each tablet, and a note when there is a new launcher.
 
+### Before you update
+
+Nothing is to be done for a first installation. If your tablets work over MQTT already:
+
+- Update the launcher to 0.4.0 first, then add each tablet. Entities, names and automations stay as they are.
+- The file `kiolauncher.jinja` is kept up by the integration from then on. Lines of other tablets stay, and a copy is made before
+  the first change.
+- If the older blueprint for the intercom still runs, a note under Repairs says so. Switch it off, or tablets ring twice.
+
 ### Works with
 
 KioLauncher 0.4.0 or later, Home Assistant 2026.11 or later.
+
+### Known limits
+
+- Tried in a test installation only, with one tablet (Fire HD 10) and one in an emulator.
+- Not tried: real doorbells and door stations, FRITZ!Box and FreePBX, photo services, and tablets in a network that is
+  really separated.
+- Spoken sentences exist in English and German. The texts in six other languages are machine translations nobody has checked.

@@ -15,3 +15,6 @@ git config core.hooksPath dev/hooks        # looks for private data before every
 ```
 
 GitHub runs the same tests, hassfest and the check of the Marketplace for every push.
+
+Work on a branch from `develop` and open the pull request against `develop`. A change that people notice also gets a line in
+`CHANGELOG.md` and its place in `docs/guide.md`; a new text goes into all eight files in `translations/`.

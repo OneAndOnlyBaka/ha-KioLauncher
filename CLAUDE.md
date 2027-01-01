@@ -47,7 +47,17 @@ plainly what was checked and what was not.
 - The integration never touches a broker, a container or a firewall by itself. It shows what to do.
 - No keys, tokens, private addresses, host names or e-mail addresses in the repository.
 
+## Documentation
+
+In the same change that makes it wrong: `README.md` (what it is, and "What it cannot do yet", honestly), `docs/guide.md` (using it),
+`docs/security.md` (what is stored and sent, what is a problem now), `CHANGELOG.md` (what is new for the people who use it; the
+text of a release is made from it). Names stand there as in `translations/en.json`. `tests/test_docs.py` checks every example of an
+action in the guide. Claim no test that was not run. Pictures show no real names, addresses or codes that still work.
+
 ## Git
 
 Gitflow as in the launcher's repository: `feature/*` and `bugfix/*` from `develop`, `main` by pull request only.
 `dev/hooks/pre-push` looks through every new commit (`git config core.hooksPath dev/hooks`).
+
+A release is a merge into `main`, with the version of `manifest.json` and a section for it in `CHANGELOG.md`. A build to try out is a tag such
+as `v1.0.0-feature.1` on a commit that is pushed and green, with a section of its own. Both only when the user says so.

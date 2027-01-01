@@ -1,0 +1,45 @@
+# Security and privacy
+
+## How it is protected
+
+- **Pairing:** the code from the tablet proves to both sides who the other one is, and that nobody sits between them. It is never sent, and
+  after five wrong tries the page on the tablet goes off.
+- **Signatures:** every command is signed with a key only this tablet and Home Assistant have. The integration acts only on what the
+  tablet signed, just now and once.
+- **Encryption** is the default for the broker and Home Assistant. Every exception is confirmed in words and stays under Repairs.
+- **Touch only:** no command answers a call, opens a microphone or hands a call on.
+- **Accounts:** each tablet gets a user without administrator rights and a login at the broker for its own topics only.
+
+## What is stored in Home Assistant
+
+| | Where |
+|---|---|
+| The signing key of each tablet | In the entry of the tablet and in `custom_templates/kiolauncher.jinja` |
+| Names, rooms, doors, telephone numbers, messages, albums | In the entries |
+| Look, tiles and alarms of each tablet, the last ten times | In `.storage` |
+| When a tablet was last heard of, and which signed reports were used | In `.storage` |
+
+**Not stored:** the password at the broker, the access token, the telephone account and the codes of doors. They go straight to the tablet.
+
+Everything of this is in the backups of Home Assistant as well. Keep those safe: **whoever has the keys can command the tablets.**
+
+## Who learns what
+
+- Nothing is sent to the developer.
+- Once a day the integration asks GitHub for the latest version of the launcher. This can be switched off in the options of **All tablets**.
+- Messages to your phones go through the Home Assistant app, and with it through the push services of Google or Apple.
+- The report for help contains no keys, tokens, addresses, names, numbers or texts.
+
+## What to know
+
+- **Every signed-in user of Home Assistant** can send messages, speak, show pages and play music on the tablets, and ring at doors. Only administrators can
+  set up.
+- **Administrators and other integrations** can read the keys. That is the same as with every password in Home Assistant.
+- **Without encryption**, anybody in your network can read the broker's password, or with an `http` address the token, and with it use Home Assistant.
+- **Who may write to the discovery topics** of Home Assistant at the broker can have a command signed through an entity of their own. Give
+  every device at the broker only its own topics. The lines the assistant shows do that for the tablets.
+- **Battery and alarm time** in the blueprints "Charge gently" and "Light before the alarm" are not signed. Somebody with a login for the topics of that
+  tablet could switch the socket or the lamp at the wrong time.
+- **Photos** are seen on locked tablets.
+
+Found a problem? Please [report it privately](https://github.com/OneAndOnlyBaka/ha-KioLauncher/security/advisories/new).
