@@ -56,6 +56,8 @@ OPT_DIRECTORY = "directory"
 OPT_TIMERS_ON = "timers_on"
 # What answers when somebody speaks to it, and when it waits for its wake word.
 OPT_VOICE = "voice"
+# Whether the player of a tablet is kept in the room of the tablet.
+OPT_PLAYER_ROOM = "player_room"
 
 # Chosen for the house.
 OPT_EVERYBODY = "everybody"

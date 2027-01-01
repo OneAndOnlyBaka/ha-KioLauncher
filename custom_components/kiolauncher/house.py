@@ -22,6 +22,7 @@ from .downloads import DownloadView
 from .intercom import Intercom
 from .messages import MAX_TEXT, shorten
 from .mosquitto import Certificate
+from .music import Music
 from .numbers import Directory
 from .pages import Showing
 from .sentences import Sentences
@@ -62,6 +63,7 @@ class House:
         self.directory = Directory(self)
         self.alarms = Alarms(self)
         self.timers = Timers(self)
+        self.music = Music(self)
         self.sentences = Sentences(self)
         # Launcher that is offered on GitHub, once somebody has looked.
         self.newest: str | None = None

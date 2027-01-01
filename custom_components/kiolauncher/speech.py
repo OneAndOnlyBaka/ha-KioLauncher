@@ -48,15 +48,17 @@ def settle(hass: HomeAssistant, payload: dict[str, Any]) -> dict[str, Any]:
 
 async def on_speakers(
     hass: HomeAssistant, speakers: Iterable[str], text: str, language: str | None = None, engine: str | None = None
-) -> None:
-    """Speak on media players."""
+) -> bool:
+    """Speak on media players; return whether there was a voice for it."""
     if not (speakers := list(speakers)):
-        return
+        return False
     if "tts" not in hass.config.components or (engine := engine or _voice(hass)) is None:
         _LOGGER.warning("There is no voice in Home Assistant, so nothing was spoken on other speakers")
-        return
+        return False
     from homeassistant.components import tts
 
+    with suppress(Unfit):
+        language = settle(hass, {"language": language, "engine": engine}).get("language")
     data = {
         "entity_id": speakers,
         "media_content_id": tts.generate_media_source_id(hass, text, engine=engine, language=language),
@@ -64,3 +66,4 @@ async def on_speakers(
         "announce": True,
     }
     await hass.services.async_call("media_player", "play_media", data)
+    return True

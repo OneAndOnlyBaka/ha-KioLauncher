@@ -35,6 +35,9 @@ them together.
   tablet whether the door has really opened. The cameras also appear when the door calls by telephone.
 - The telephone is set up by the assistant as well, if KioLauncher Phone is installed: account, encryption and up to six doors.
 - One list of telephone numbers and doors for the whole house. Each tablet shows what changed and asks before it takes it.
+- Music with Music Assistant: each tablet has a choice of stations and playlists by name, favourites first. Play the same
+  in several rooms in time, take the music along to another tablet, and wake up with it on every tablet. The assistant
+  starts the player app and finds the player by itself.
 - An overview of the state of each tablet, and a note when there is a new launcher.
 
 ### Works with

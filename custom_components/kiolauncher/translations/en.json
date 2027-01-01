@@ -345,6 +345,19 @@
           "phone_account": "Change the account",
           "no_phone": "Go on without the telephone"
         }
+      },
+      "music": {
+        "title": "Music",
+        "description": "Music comes from Music Assistant and plays through the app Squeezelite on the tablet. In that app enter:\n\n- Server: {server}\n- Name: {name}\n\nThen start it, and the tablet appears below as a player. This can be done later as well, in the options of the tablet.",
+        "data": {
+          "player": "Player of this tablet",
+          "autostart": "Start the app with the tablet",
+          "player_room": "Keep the player in the room of the tablet"
+        },
+        "data_description": {
+          "player": "Empty: no music on this tablet. Alarms then ring with their tone.",
+          "player_room": "So that \"play the radio\" spoken at the tablet is heard there."
+        }
       }
     },
     "progress": {
@@ -582,6 +595,15 @@
     },
     "no_last_day": {
       "message": "A vacation needs a last day, and not one before the first."
+    },
+    "no_music": {
+      "message": "Music Assistant has no station or playlist called {name}."
+    },
+    "no_player": {
+      "message": "None of these tablets has a player that can be reached."
+    },
+    "which_player": {
+      "message": "Say from where: music plays nowhere else, or in several places."
     }
   },
   "issues": {
@@ -602,6 +624,10 @@
     "key_file": {
       "title": "The file for signing cannot be written",
       "description": "The entities of the tablets sign their commands with `{path}`. This file could not be brought up to date, because it is not writable or not the one the launcher made. Move it away and load the integration again."
+    },
+    "no_player": {
+      "title": "The music player of {name} is gone",
+      "description": "The tablet plays through `{player}`, which Home Assistant does not know. Alarms with music ring with their tone until that is put right.\n\nIf Music Assistant was removed or the player has another name now, choose it in the options of the tablet under Music."
     }
   },
   "services": {
@@ -932,6 +958,10 @@
         "skip_next": {
           "name": "Leave out the next time",
           "description": "For an alarm that repeats."
+        },
+        "music": {
+          "name": "Music",
+          "description": "The name of a station or playlist of Music Assistant to wake with. \"off\" takes it away again. If no music comes, the tone rings."
         }
       }
     },
@@ -976,6 +1006,42 @@
         "last_day": {
           "name": "Last day",
           "description": "The alarms ring again on the day after."
+        }
+      }
+    },
+    "play_music": {
+      "name": "Play music",
+      "description": "Plays a radio station or a playlist of Music Assistant on tablets, in time with each other where the players can do that.",
+      "fields": {
+        "music": {
+          "name": "Music",
+          "description": "The name of a station or playlist as in the choice of the tablet, or its address in Music Assistant."
+        },
+        "volume": {
+          "name": "Volume",
+          "description": "Otherwise it stays as it is."
+        },
+        "shuffle": {
+          "name": "Shuffle",
+          "description": "Otherwise it stays as it is."
+        },
+        "together": {
+          "name": "In time with each other",
+          "description": "Switched off, each tablet plays for itself."
+        }
+      }
+    },
+    "stop_music": {
+      "name": "Stop music",
+      "description": "Stops the players of tablets."
+    },
+    "fetch_music": {
+      "name": "Fetch music",
+      "description": "Goes on here with what plays elsewhere, which then falls silent.",
+      "fields": {
+        "source": {
+          "name": "From",
+          "description": "A tablet or a player. Not needed if music plays in one place only."
         }
       }
     }
@@ -1037,6 +1103,12 @@
         "state": {
           "clock": "Clock",
           "apps": "Tiles"
+        }
+      },
+      "music": {
+        "name": "Music",
+        "state": {
+          "off": "Nothing"
         }
       }
     },
@@ -1154,7 +1226,8 @@
           "voice": "Voice assistant",
           "timers": "Timers",
           "intercom": "Intercom",
-          "directory": "Telephone directory"
+          "directory": "Telephone directory",
+          "music": "Music"
         }
       },
       "times": {
@@ -1238,10 +1311,29 @@
         "data": {
           "timers_on": "Show its timers also on"
         }
+      },
+      "music": {
+        "title": "Music",
+        "description": "Music comes from Music Assistant and plays through the app Squeezelite on the tablet. In that app enter:\n\n- Server: {server}\n- Name: {name}\n\nThen start it, and the tablet appears below as a player.",
+        "data": {
+          "player": "Player of this tablet",
+          "autostart": "Start the app with the tablet",
+          "player_room": "Keep the player in the room of the tablet",
+          "try": "Say the name of the tablet there"
+        },
+        "data_description": {
+          "player": "Empty: no music on this tablet. Alarms then ring with their tone.",
+          "player_room": "So that \"play the radio\" spoken at the tablet is heard there.",
+          "try": "To hear whether it is the right one. This page then comes back."
+        }
       }
     },
     "error": {
-      "number_form": "This is not a number that can be called."
+      "number_form": "This is not a number that can be called.",
+      "no_voice": "Home Assistant has no voice to try it with. Play something in Music Assistant instead."
+    },
+    "abort": {
+      "not_online": "The tablet cannot be reached at the moment."
     }
   },
   "config_subentries": {

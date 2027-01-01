@@ -3,13 +3,14 @@
 
 from __future__ import annotations
 
+import asyncio
 from typing import Any, override
 
 import probatio as vol
 from homeassistant.config_entries import ConfigFlowResult, OptionsFlow
 from homeassistant.helpers import selector as sel
 
-from . import quiet
+from . import quiet, speech
 from .const import (
     CONF_ROLE,
     OPT_ANNOUNCE_VOLUME,
@@ -17,6 +18,7 @@ from .const import (
     OPT_EVERYBODY,
     OPT_INTERCOM,
     OPT_PHONES,
+    OPT_PLAYER_ROOM,
     OPT_QUIET,
     OPT_RING_TIME,
     OPT_SIP_NUMBER,
@@ -28,12 +30,16 @@ from .const import (
 )
 from .house import the_house
 from .intercom import RING_TIME
+from .music import MUSIC_ASSISTANT
 from .numbers import is_number
+from .tablet import Tablet
 from .voice import KEEP
-from .words import word
+from .words import reply, word
 
 WAIT = "wait"
 SILENT = "silent"
+# Seconds until the player app of a tablet has reached Music Assistant, and that Home Assistant.
+_APPEARS = 8
 
 
 def choice(options: list[str], key: str) -> sel.SelectSelector:
@@ -63,6 +69,16 @@ def entity_schema(rule: dict[str, Any]) -> vol.Schema:
     return vol.Schema({entity: sel.EntitySelector(sel.EntitySelectorConfig(domain=domains))})
 
 
+def player_fields(given: dict[str, Any]) -> dict[Any, Any]:
+    """Ask for the player of a tablet."""
+    players = sel.EntitySelector(sel.EntitySelectorConfig(integration=MUSIC_ASSISTANT, domain="media_player"))
+    return {
+        vol.Optional("player", description=suggested(given.get("player"))): players,
+        vol.Required("autostart", default=given.get("autostart", True)): sel.BooleanSelector(),
+        vol.Required(OPT_PLAYER_ROOM, default=given.get(OPT_PLAYER_ROOM, True)): sel.BooleanSelector(),
+    }
+
+
 RULES = ("reachable", "calls", "doors")
 
 
@@ -82,8 +98,9 @@ class TabletOptions(OptionsFlow):
     async def async_step_init(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
         """Ask what it is about."""
         tablet = the_house(self.hass).by_entry(self.config_entry.entry_id)
+        music = ["music"] if tablet and the_house(self.hass).music.source() else []
         telephone = ["directory"] if tablet and "sip_targets" in tablet.config else []
-        return self.async_show_menu(step_id="init", menu_options=["messages", "voice", "timers", "intercom", *telephone])
+        return self.async_show_menu(step_id="init", menu_options=["messages", "voice", "timers", *music, "intercom", *telephone])
 
     async def async_step_messages(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
         """Ask when the tablet is to be left alone."""
@@ -168,6 +185,45 @@ class TabletOptions(OptionsFlow):
         old = [ident for ident in options.get(OPT_TIMERS_ON, []) if ident in known]
         field = sel.SelectSelector(sel.SelectSelectorConfig(options=others, multiple=True))
         return self.async_show_form(step_id="timers", data_schema=vol.Schema({vol.Required(OPT_TIMERS_ON, default=old): field}))
+
+    async def async_step_music(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
+        """Ask which player of Music Assistant is this tablet."""
+        house = the_house(self.hass)
+        if (tablet := house.by_entry(self.config_entry.entry_id)) is None or not tablet.online:
+            return self.async_abort(reason="not_online")
+        music, heard = house.music, False
+        if user_input is not None:
+            player = user_input.get("player", "")
+            await tablet.send("config/set", {"player_entity": player, "player_autostart": user_input["autostart"]})
+            if not (user_input["try"] and player):
+                return self.async_create_entry(data={**self.config_entry.options, OPT_PLAYER_ROOM: user_input[OPT_PLAYER_ROOM]})
+            language = self.hass.config.language
+            heard = await speech.on_speakers(self.hass, [player], reply(language, "here_is", name=tablet.name), language)
+            given = user_input
+        else:
+            player = music.player_of(tablet) or await self._find_player(tablet)
+            given = {
+                "player": player, "autostart": tablet.config.get("player_autostart", True) or not music.player_of(tablet),
+                OPT_PLAYER_ROOM: self.config_entry.options.get(OPT_PLAYER_ROOM, True),
+            }
+        schema = player_fields(given) | {vol.Required("try", default=False): sel.BooleanSelector()}
+        # Without a voice there is nothing to hear, and that must not look like the wrong tablet.
+        errors = {"try": "no_voice"} if user_input is not None and not heard else {}
+        return self.async_show_form(
+            step_id="music", data_schema=vol.Schema(schema), errors=errors,
+            description_placeholders={"name": tablet.name, "server": music.server()},
+        )
+
+    async def _find_player(self, tablet: Tablet) -> str | None:
+        """Start the player app, and see which player appears."""
+        music = the_house(self.hass).music
+        before = set(music.players())
+        await tablet.send("set/player_start", "PRESS")
+        for _ in range(_APPEARS):
+            if player := music.guess(tablet.name, tablet.area_name, before):
+                return player
+            await asyncio.sleep(1)
+        return None
 
     async def async_step_directory(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
         """Ask for its number, and whose numbers it is to have."""

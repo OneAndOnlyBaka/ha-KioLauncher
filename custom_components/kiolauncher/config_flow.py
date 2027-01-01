@@ -657,7 +657,7 @@ class KioLauncherFlow(TalkSteps, domain=DOMAIN):
                 data[CONF_USER] = self._user_id
         elif "phone" in self._plain:
             data[CONF_PLAIN] = sorted({*(data.get(CONF_PLAIN) or []), "phone"})
-        options = self.old_options() | {CONF_ROLE: self._role} | self.intercom_options()
+        options = self.old_options() | {CONF_ROLE: self._role} | self.sound_options()
         self._stored = True
         ir.async_delete_issue(self.hass, DOMAIN, f"{REMOVED}{data[CONF_DEVICE_ID]}")
         if old:

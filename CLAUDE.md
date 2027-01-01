@@ -5,10 +5,12 @@ Custom integration `kiolauncher`, companion of the Android launcher in the repos
 
 ## Build and test
 
+`CONTRIBUTING.md` says how to set up the two environments: `.venv` with the latest Home Assistant, `.venv-min` with the
+oldest supported.
+
 ```sh
-uv venv --python 3.14 .venv && uv pip install --python .venv homeassistant
-.venv/bin/python dev/requirements.py > /tmp/r.txt && uv pip install --python .venv -r /tmp/r.txt pytest pytest-asyncio ruff
-.venv/bin/ruff check . && .venv/bin/pytest -q -W ignore
+dev/test.sh        # ruff, then the tests with both at the same time
+podman run --rm -v $PWD:/github/workspace:ro,z ghcr.io/home-assistant/hassfest
 ```
 
 `tests/conftest.py` starts a real Home Assistant core without a user interface and stands in for the broker and for

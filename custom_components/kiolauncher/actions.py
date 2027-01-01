@@ -211,6 +211,8 @@ async def _control_timer(call: ServiceCall) -> None:
 async def _set_alarm(call: ServiceCall) -> None:
     fields = {("id" if name == "alarm_id" else name): value for name, value in call.data.items()}
     payload = _fits(lambda: messages.alarm(fields))
+    if "music" in call.data:
+        payload["music"] = await the_house(call.hass).music.for_alarm(call.data["music"])
     for tablet in _need_tablets(call):
         await tablet.send("alarm/set", payload)
 
@@ -237,6 +239,28 @@ async def _set_vacation(call: ServiceCall) -> None:
             raise ServiceValidationError(translation_domain=DOMAIN, translation_key="no_last_day")
     for tablet in _need_tablets(call):
         await tablet.send("alarm/vacation", payload)
+
+
+async def _play_music(call: ServiceCall) -> None:
+    await the_house(call.hass).music.play(
+        _need_tablets(call), call.data["music"],
+        volume=call.data.get("volume"), shuffle=call.data.get("shuffle"), together=call.data["together"],
+    )
+
+
+async def _stop_music(call: ServiceCall) -> None:
+    await the_house(call.hass).music.stop(_need_tablets(call))
+
+
+async def _fetch_music(call: ServiceCall) -> None:
+    house, source = the_house(call.hass), call.data.get("source")
+    if source and not source.startswith("media_player."):
+        # An entity of a tablet, and not its player.
+        players = [house.music.player_of(tablet) for tablet in tablets_of(call.hass, {"entity_id": [source]})]
+        if not players or players[0] is None:
+            raise ServiceValidationError(translation_domain=DOMAIN, translation_key="no_player")
+        source = players[0]
+    await house.music.fetch(_need_tablets(call), source)
 
 
 type Handler = Callable[[ServiceCall], Awaitable[Any]]
@@ -314,6 +338,18 @@ _ACTIONS: dict[str, tuple[Handler, dict[Any, Any], SupportsResponse]] = {
         SupportsResponse.NONE,
     ),
     "ring": (_ring, _TARGET | {vol.Required("door"): cv.string}, SupportsResponse.OPTIONAL),
+    "play_music": (
+        _play_music,
+        _TARGET | {
+            vol.Required("music"): cv.string,
+            vol.Optional("volume"): _PERCENT,
+            vol.Optional("shuffle"): cv.boolean,
+            vol.Optional("together", default=True): cv.boolean,
+        },
+        SupportsResponse.NONE,
+    ),
+    "stop_music": (_stop_music, _TARGET, SupportsResponse.NONE),
+    "fetch_music": (_fetch_music, _TARGET | {vol.Optional("source"): cv.entity_id}, SupportsResponse.NONE),
     "start_timer": (
         _start_timer,
         _TARGET | {
@@ -344,6 +380,7 @@ _ACTIONS: dict[str, tuple[Handler, dict[Any, Any], SupportsResponse]] = {
             vol.Optional("date"): cv.date,
             vol.Optional("snooze_minutes"): vol.All(vol.Coerce(int), vol.Range(min=1, max=60)),
             vol.Optional("insist"): cv.boolean,
+            vol.Optional("music"): cv.string,
             vol.Optional("skip_next"): cv.boolean,
         },
         SupportsResponse.NONE,

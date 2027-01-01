@@ -163,7 +163,9 @@
       "told_nobody": "Nobody could be told.",
       "no_page": "There is no such page.",
       "failed": "That did not work.",
-      "wake": "It waits for its wake word"
+      "wake": "It waits for its wake word",
+      "here_is": "This is {name}.",
+      "music_server": "the address of the computer Music Assistant runs on"
     },
     "de": {
       "all_tablets": "Alle Tablets",
@@ -186,7 +188,9 @@
       "told_nobody": "Ich konnte es niemandem sagen.",
       "no_page": "Diese Seite gibt es nicht.",
       "failed": "Das hat nicht geklappt.",
-      "wake": "Es wartet auf sein Aktivierungswort"
+      "wake": "Es wartet auf sein Aktivierungswort",
+      "here_is": "Hier ist {name}.",
+      "music_server": "die Adresse des Rechners, auf dem Music Assistant läuft"
     }
   }
 }

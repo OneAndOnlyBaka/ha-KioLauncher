@@ -12,6 +12,7 @@ from homeassistant.core import Event, HomeAssistant
 from homeassistant.exceptions import ConfigEntryNotReady, HomeAssistantError
 from homeassistant.helpers import config_validation as cv
 from homeassistant.helpers import device_registry as dr
+from homeassistant.helpers import issue_registry as ir
 from homeassistant.helpers.typing import ConfigType
 
 from . import actions, releases, templates, words
@@ -67,6 +68,7 @@ async def _on_options(hass: HomeAssistant, entry: ConfigEntry) -> None:
     house.changed()
     house.directory.look()
     house.timers.look()
+    house.music.look()
     if (tablet := house.by_entry(entry.entry_id)) and tablet.voice:
         tablet.voice.look()
 
@@ -83,6 +85,7 @@ async def _load_house(hass: HomeAssistant, entry: ConfigEntry) -> None:
     house.directory.look()
     house.alarms.look()
     entry.async_on_unload(house.sentences.start())
+    house.music.start(entry)
     if entry.options.get(OPT_UPDATES, True):
         releases.watch(hass, entry, house)
     for part in entry.subentries.values():
@@ -120,4 +123,5 @@ async def async_unload_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
 async def async_remove_entry(hass: HomeAssistant, entry: ConfigEntry) -> None:
     """Ask what is to become of the key and the user of a tablet that is gone."""
     if entry.unique_id != HOUSE_ID:
+        ir.async_delete_issue(hass, DOMAIN, f"no_player_{entry.data[CONF_DEVICE_ID]}")
         ask_after_removal(hass, entry.data[CONF_DEVICE_ID], entry.data[CONF_TOPIC], entry.title, entry.data.get(CONF_USER))

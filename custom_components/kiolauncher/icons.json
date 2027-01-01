@@ -44,6 +44,15 @@
     },
     "ring": {
       "service": "mdi:doorbell"
+    },
+    "play_music": {
+      "service": "mdi:music"
+    },
+    "stop_music": {
+      "service": "mdi:music-off"
+    },
+    "fetch_music": {
+      "service": "mdi:cast-audio-variant"
     }
   },
   "triggers": {
@@ -64,6 +73,9 @@
     "select": {
       "display_page": {
         "default": "mdi:monitor-dashboard"
+      },
+      "music": {
+        "default": "mdi:music"
       }
     },
     "switch": {

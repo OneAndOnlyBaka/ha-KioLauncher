@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
-"""The part of the assistant about speaking: the intercom and the telephone. Everything goes to the tablet directly."""
+"""The part of the assistant about sound: intercom, telephone and music. Everything goes to the tablet directly."""
 
 from __future__ import annotations
 
@@ -13,8 +13,9 @@ from homeassistant.helpers import selector as sel
 
 from . import quiet
 from .api import SetupClient
-from .const import OPT_INTERCOM, OPT_SIP_NUMBER, ROLE_ALARM_CLOCK
-from .options import choice, suggested
+from .const import OPT_INTERCOM, OPT_PLAYER_ROOM, OPT_SIP_NUMBER, ROLE_ALARM_CLOCK
+from .house import the_house
+from .options import choice, player_fields, suggested
 
 _TEXT = sel.TextSelector()
 _SECRET = sel.TextSelector(sel.TextSelectorConfig(type=sel.TextSelectorType.PASSWORD))
@@ -39,6 +40,7 @@ class TalkSteps(ConfigFlow):
 
     _client: SetupClient | None
     _info: dict[str, Any]
+    _name: str
     _plain: set[str]
     _role: str
 
@@ -53,6 +55,7 @@ class TalkSteps(ConfigFlow):
         self._phone_cert_accepted: str | None = None
         self._number: str | None = None
         self._slot = 0
+        self._player_room: bool | None = None
 
     def old_options(self) -> dict[str, Any]:
         """Return what was chosen for this tablet before."""
@@ -95,9 +98,9 @@ class TalkSteps(ConfigFlow):
         """Go on; who calls is heard all the same."""
         return await self._ask_for_phone()
 
-    def intercom_options(self) -> dict[str, Any]:
-        """Return what the integration keeps about it."""
-        made: dict[str, Any] = {}
+    def sound_options(self) -> dict[str, Any]:
+        """Return what the integration keeps about all this."""
+        made: dict[str, Any] = {} if self._player_room is None else {OPT_PLAYER_ROOM: self._player_room}
         if self._number is not None:
             made[OPT_SIP_NUMBER] = self._number
         if self._intercom is not None:
@@ -112,7 +115,7 @@ class TalkSteps(ConfigFlow):
 
     async def _ask_for_phone(self) -> ConfigFlowResult:
         if "sip_server" not in self._there:
-            return await self.async_step_apply()
+            return await self.async_step_music()
         return self.async_show_menu(step_id="phone", menu_options=["phone_account", "no_phone"])
 
     async def async_step_phone(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
@@ -126,7 +129,7 @@ class TalkSteps(ConfigFlow):
         # An account that works without encryption goes on working, and stays visible as the exception it is.
         if self._value("sip_enabled", False) and self._value("sip_transport") in ("tcp", "udp"):
             self._plain.add("phone")
-        return await self.async_step_apply()
+        return await self.async_step_music()
 
     async def async_step_phone_account(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
         """Ask for the account at the telephone system."""
@@ -223,7 +226,29 @@ class TalkSteps(ConfigFlow):
 
     async def async_step_doors_done(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
         """Go on."""
-        return await self.async_step_apply()
+        return await self.async_step_music()
+
+    # Music
+
+    async def async_step_music(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
+        """Ask which player of Music Assistant is this tablet, if there is a Music Assistant."""
+        music = the_house(self.hass).music
+        if "player_entity" not in self._there or music.source() is None:
+            return await self.async_step_apply()
+        if user_input is not None:
+            self._player_room = user_input[OPT_PLAYER_ROOM]
+            self._talk |= {"player_entity": user_input.get("player", ""), "player_autostart": user_input["autostart"]}
+            return await self.async_step_apply()
+        known = self._value("player_entity")
+        given = {
+            "player": known or music.guess(self._name, None),
+            "autostart": self._value("player_autostart", True) if known else True,
+            OPT_PLAYER_ROOM: self.old_options().get(OPT_PLAYER_ROOM, True),
+        }
+        return self.async_show_form(
+            step_id="music", data_schema=vol.Schema(player_fields(given)),
+            description_placeholders={"name": self._name, "server": music.server()},
+        )
 
     async def async_step_phone_certificate(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
         """Show the certificate of the telephone system for somebody to compare."""

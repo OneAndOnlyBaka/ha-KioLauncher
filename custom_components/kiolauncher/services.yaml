@@ -240,6 +240,46 @@ show_page:
     duration:
       selector:
         duration:
+play_music:
+  target:
+    entity:
+      integration: kiolauncher
+  fields:
+    music:
+      required: true
+      example: "My station"
+      selector:
+        text:
+    volume:
+      selector:
+        number:
+          min: 0
+          max: 100
+          unit_of_measurement: "%"
+    shuffle:
+      selector:
+        boolean:
+    together:
+      default: true
+      selector:
+        boolean:
+stop_music:
+  target:
+    entity:
+      integration: kiolauncher
+fetch_music:
+  target:
+    entity:
+      integration: kiolauncher
+  fields:
+    source:
+      selector:
+        entity:
+          filter:
+            - integration: kiolauncher
+              domain: select
+            - integration: music_assistant
+              domain: media_player
 start_timer:
   target:
     entity:
@@ -326,6 +366,10 @@ set_alarm:
           min: 1
           max: 60
           unit_of_measurement: min
+    music:
+      example: "My station"
+      selector:
+        text:
     insist:
       selector:
         boolean:
