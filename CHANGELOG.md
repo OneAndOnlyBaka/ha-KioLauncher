@@ -2,6 +2,41 @@
 
 What is new for the people who use it. The text of a release is made from the section of its version.
 
+## 1.0.0-feature.1
+
+The first build to try out. It is complete, but so far it has run in a test installation only. Please try it beside your
+everyday setup first, and make a backup of Home Assistant before.
+
+### What to try
+
+- **Connect a tablet:** touch **Connect with Home Assistant** in the launcher and enter address and code in Home Assistant.
+- **A second tablet:** it takes over most answers from the first. Then a message, an announcement and a page on both.
+- **Alarms, timers and the intercom** between two tablets, and quiet times.
+- **Your own doorbell, cameras, telephone system and photo services.** None of these has been tried with real devices.
+- **By voice**, in English or German: "make the light brighter", "will it rain tomorrow", "what's on my shopping list", "what's on my
+  calendar today". Expose your weather service to the voice assistant first. Nobody has tried it with a real voice yet.
+
+All functions are in the [guide](docs/guide.md), and everything new is listed [under 1.0.0](CHANGELOG.md#100).
+
+### Install it
+
+1. Update the launcher to **0.4.0-feature.1** first, and KioLauncher Phone with it if you use it.
+2. Download `kiolauncher.zip` below and unpack it into the folder `config/custom_components/kiolauncher` of Home Assistant.
+3. Start Home Assistant again and add **KioLauncher** under Settings → Devices & services.
+
+If your tablets work over MQTT already, entities, names and automations stay as they are. To go back, delete the
+tablet's entry and do not let the note under Repairs delete its key and user: then everything goes on over MQTT as before.
+
+### Works with
+
+KioLauncher 0.4.0-feature.1, Home Assistant 2026.11 or later.
+
+### Known limits
+
+- Tried with one tablet (Fire HD 10) and emulators only, and with the local calendar of Home Assistant.
+- Not tried: real door stations, FRITZ!Box and FreePBX, photo services, and tablets in a network that is really separated.
+- The texts in languages other than English and German are machine translations.
+
 ## 1.0.0
 
 Sets up tablets with [KioLauncher](https://github.com/OneAndOnlyBaka/KioLauncher) from Home Assistant and manages
