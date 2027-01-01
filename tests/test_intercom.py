@@ -10,6 +10,7 @@ from homeassistant.util import dt as dt_util
 
 from custom_components.kiolauncher.const import DOMAIN
 from custom_components.kiolauncher.exchange import party_id
+from custom_components.kiolauncher.tablet import now_ms
 from tests.conftest import add_part, walk
 
 ALWAYS = {"reachable": "always", "calls": "always", "doors": "always"}
@@ -91,6 +92,19 @@ async def test_a_call(hass, both):
     other.report("intercom/signal", {"id": ring["id"], "type": "offer", "sdp": "v=0"})
     await hass.async_block_till_done()
     assert told(one, "signal")[-1]["id"] == "c1"
+
+
+async def test_who_is_put_on_hold_hears_of_it(hass, both):
+    _, one, other, first, second = both
+    a, b = party_id(first.topic), party_id(second.topic)
+    before = now_ms()
+    for kind, on in (("held", True), ("resumed", False)):
+        one.report("intercom/event", {"event_type": kind, "id": "c1", "target": b, "peer": b})
+        await hass.async_block_till_done()
+        hold = told(other, "hold")[-1]
+        # Without a time the launcher does not take it.
+        assert before <= hold.pop("at") <= now_ms()
+        assert hold == {"command": "hold", "on": on, "from": a, "id": f"c1.{a}.{b}"}
 
 
 async def test_a_door_rings_until_somebody_answers(hass, both):

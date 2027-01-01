@@ -31,13 +31,20 @@ class Broker:
         self.is_on = True
         self.sent: list[tuple[str, str, bool]] = []
         self.ears: list[tuple[str, object]] = []
+        # What it keeps for whoever asks later.
+        self.kept: dict[str, str] = {}
 
     async def subscribe(self, hass, topic, ear, qos=0, encoding="utf-8"):
         self.ears.append((topic, ear))
+        for known, payload in list(self.kept.items()):
+            if matches(topic, known):
+                ear(SimpleNamespace(topic=known, payload=payload, retain=True))
         return lambda: self.ears.remove((topic, ear))
 
     async def publish(self, hass, topic, payload, qos=0, retain=False, encoding="utf-8", **more):
         self.sent.append((topic, payload, retain))
+        if retain and not payload:
+            self.kept.pop(topic, None)
 
     @callback
     def say(self, topic: str, payload: str, retain: bool = False) -> None:

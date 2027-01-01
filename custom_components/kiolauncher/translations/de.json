@@ -670,9 +670,9 @@
         "step": {
           "confirm": {
             "title": "{name} wurde entfernt",
-            "description": "Das Tablet hat hier noch einen Schlüssel für signierte Befehle und einen Benutzer, falls der Assistent einen angelegt hat. Solange beides vorhanden ist, funktionieren seine Entitäten und Automatisierungen über MQTT weiter.\n\nLösche beides, wenn das Tablet nicht mehr genutzt wird, verloren ging oder verkauft wurde. Die Anmeldung am Broker musst du dort löschen.",
+            "description": "Das Tablet hat hier noch einen Schlüssel für signierte Befehle und einen Benutzer, falls der Assistent einen angelegt hat. Solange beides vorhanden ist, funktionieren seine Entitäten und Automatisierungen über MQTT weiter.\n\nLösche alles, wenn das Tablet nicht mehr genutzt wird, verloren ging oder verkauft wurde. Die Anmeldung am Broker musst du dort löschen.",
             "data": {
-              "delete": "Schlüssel und Benutzer löschen"
+              "delete": "Schlüssel, Benutzer und Entitäten löschen"
             }
           }
         }
@@ -695,8 +695,8 @@
       "description": "Noch {level} % und er wird nicht geladen. Sieh nach Stecker und Kabel."
     },
     "accessibility": {
-      "title": "{name} kann sein Display nicht mehr ausschalten",
-      "description": "Android hat die Bedienungshilfe von KioLauncher abgeschaltet. Das passiert, nachdem die App beendet wurde, oder durch manche Aufräum-Apps. Öffne am Tablet die Einstellungen des Launchers unter „Gerät“ und schalte sie wieder ein."
+      "title": "{name} kann sein Display nicht ausschalten",
+      "description": "Die Bedienungshilfe von KioLauncher ist ausgeschaltet. Android macht das auch von selbst, nachdem die App beendet wurde, oder durch manche Aufräum-Apps. Öffne am Tablet die Einstellungen des Launchers unter „Gerät“ und schalte sie ein."
     },
     "clock": {
       "title": "Die Uhr von {name} geht falsch",

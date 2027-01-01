@@ -670,9 +670,9 @@
         "step": {
           "confirm": {
             "title": "Usunięto: {name}",
-            "description": "Tablet nadal ma tu klucz do podpisanych poleceń, a także użytkownika, jeśli utworzył go asystent. Dopóki jedno i drugie istnieje, jego encje i automatyzacje przez MQTT nadal działają.\n\nUsuń je, jeśli tablet nie jest już używany, zaginął lub został sprzedany. Logowanie do brokera trzeba usunąć w brokerze.",
+            "description": "Tablet nadal ma tu klucz do podpisanych poleceń, a także użytkownika, jeśli utworzył go asystent. Dopóki jedno i drugie istnieje, jego encje i automatyzacje przez MQTT nadal działają.\n\nUsuń wszystko, jeśli tablet nie jest już używany, zaginął lub został sprzedany. Logowanie do brokera trzeba usunąć w brokerze.",
             "data": {
-              "delete": "Usuń klucz i użytkownika"
+              "delete": "Usuń klucz, użytkownika i encje"
             }
           }
         }
@@ -695,8 +695,8 @@
       "description": "Pozostało {level} % i bateria się nie ładuje. Sprawdź wtyczkę i kabel."
     },
     "accessibility": {
-      "title": "{name} nie może już wyłączać ekranu",
-      "description": "Android wyłączył usługę ułatwień dostępu KioLauncher. Dzieje się tak po zatrzymaniu aplikacji lub przez niektóre aplikacje czyszczące. Na tablecie otwórz ustawienia launchera w sekcji Urządzenie i włącz ją ponownie."
+      "title": "{name} nie może wyłączyć ekranu",
+      "description": "Usługa ułatwień dostępu KioLauncher jest wyłączona. Android wyłącza ją też sam po zatrzymaniu aplikacji lub przez niektóre aplikacje czyszczące. Na tablecie otwórz ustawienia launchera w sekcji Urządzenie i włącz ją."
     },
     "clock": {
       "title": "Zły czas na zegarze: {name}",

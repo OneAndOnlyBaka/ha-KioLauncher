@@ -74,7 +74,7 @@ class Exchange:
         """Return whom to tell what after something has happened at a tablet."""
         kind, way = said.get("event_type"), str(said.get("id", "")).split(".")
         if kind in ("held", "resumed"):
-            hold = {"command": "hold", "on": kind == "held", "from": me, "at": said.get("t")}
+            hold = {"command": "hold", "on": kind == "held", "from": me, "at": said.get("at")}
             sides = self._sides(me, [(said.get("id"), said.get("peer"), said.get("target"))])
             return [(peer, hold | {"id": ident}) for peer, ident in sides]
         if kind == "join":

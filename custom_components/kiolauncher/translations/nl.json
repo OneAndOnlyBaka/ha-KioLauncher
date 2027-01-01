@@ -670,9 +670,9 @@
         "step": {
           "confirm": {
             "title": "{name} is verwijderd",
-            "description": "De tablet heeft hier nog een sleutel voor ondertekende opdrachten, en een gebruiker als de assistent er een heeft gemaakt. Zolang beide bestaan, blijven zijn entiteiten en automatiseringen via MQTT werken.\n\nVerwijder ze als de tablet niet meer wordt gebruikt, kwijt is of is verkocht. De login bij de broker moet je daar verwijderen.",
+            "description": "De tablet heeft hier nog een sleutel voor ondertekende opdrachten, en een gebruiker als de assistent er een heeft gemaakt. Zolang beide bestaan, blijven zijn entiteiten en automatiseringen via MQTT werken.\n\nVerwijder alles als de tablet niet meer wordt gebruikt, kwijt is of is verkocht. De login bij de broker moet je daar verwijderen.",
             "data": {
-              "delete": "Sleutel en gebruiker verwijderen"
+              "delete": "Sleutel, gebruiker en entiteiten verwijderen"
             }
           }
         }
@@ -695,8 +695,8 @@
       "description": "Er is nog {level} % over en hij wordt niet opgeladen. Controleer de stekker en de kabel."
     },
     "accessibility": {
-      "title": "{name} kan zijn scherm niet meer uitschakelen",
-      "description": "Android heeft de toegankelijkheidsservice van KioLauncher uitgeschakeld. Dat gebeurt nadat de app is gestopt of door sommige opschoon-apps. Open op de tablet de instellingen van de launcher onder Apparaat en zet de service weer aan."
+      "title": "{name} kan zijn scherm niet uitschakelen",
+      "description": "De toegankelijkheidsservice van KioLauncher staat uit. Android doet dat ook vanzelf nadat de app is gestopt of door sommige opschoon-apps. Open op de tablet de instellingen van de launcher onder Apparaat en zet de service aan."
     },
     "clock": {
       "title": "De klok van {name} loopt verkeerd",

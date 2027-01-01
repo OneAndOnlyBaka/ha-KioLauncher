@@ -670,9 +670,9 @@
         "step": {
           "confirm": {
             "title": "{name} : tablette supprimée",
-            "description": "La tablette a encore ici une clé pour les commandes signées, et un utilisateur si l'assistant en a créé un. Tant que les deux existent, ses entités et ses automatisations via MQTT continuent de fonctionner.\n\nSupprimez-les si la tablette n'est plus utilisée, a été perdue ou vendue. Les identifiants du broker doivent être supprimés sur le broker.",
+            "description": "La tablette a encore ici une clé pour les commandes signées, et un utilisateur si l'assistant en a créé un. Tant que les deux existent, ses entités et ses automatisations via MQTT continuent de fonctionner.\n\nSupprimez le tout si la tablette n'est plus utilisée, a été perdue ou vendue. Les identifiants du broker doivent être supprimés sur le broker.",
             "data": {
-              "delete": "Supprimer la clé et l'utilisateur"
+              "delete": "Supprimer la clé, l'utilisateur et les entités"
             }
           }
         }
@@ -695,8 +695,8 @@
       "description": "Il reste {level} % et l'appareil ne charge pas. Vérifiez la prise et le câble."
     },
     "accessibility": {
-      "title": "{name} ne peut plus éteindre son écran",
-      "description": "Android a désactivé le service d'accessibilité de KioLauncher. Cela arrive après un arrêt forcé de l'appli ou à cause de certaines applis de nettoyage. Sur la tablette, ouvrez les paramètres du lanceur sous « Appareil » et réactivez-le."
+      "title": "{name} ne peut pas éteindre son écran",
+      "description": "Le service d'accessibilité de KioLauncher est désactivé. Android le fait aussi de lui-même après un arrêt forcé de l'appli ou à cause de certaines applis de nettoyage. Sur la tablette, ouvrez les paramètres du lanceur sous « Appareil » et activez-le."
     },
     "clock": {
       "title": "{name} : l'horloge n'est pas à l'heure",

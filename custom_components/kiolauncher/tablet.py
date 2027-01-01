@@ -292,4 +292,6 @@ class Tablet:
             return
         if self.on_used:
             self.on_used()
-        self._tell(_EVENTS[what], {name: value for name, value in fields.items() if name not in ("t", "s")})
+        # When it was by the clock of the tablet: of two that contradict each other the later one counts at the other end.
+        at = {"at": fields["t"]} if what == "intercom/event" else {}
+        self._tell(_EVENTS[what], {name: value for name, value in fields.items() if name not in ("t", "s")} | at)

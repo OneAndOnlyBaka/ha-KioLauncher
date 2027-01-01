@@ -670,9 +670,9 @@
         "step": {
           "confirm": {
             "title": "{name} was removed",
-            "description": "The tablet still has a key for signed commands here, and a user if the assistant made one. As long as both are there, its entities and automations over MQTT go on working.\n\nDelete them if the tablet is no longer used, was lost or was sold. The login at the broker has to be deleted there.",
+            "description": "The tablet still has a key for signed commands here, and a user if the assistant made one. As long as both are there, its entities and automations over MQTT go on working.\n\nDelete all of it if the tablet is no longer used, was lost or was sold. The login at the broker has to be deleted there.",
             "data": {
-              "delete": "Delete key and user"
+              "delete": "Delete key, user and entities"
             }
           }
         }
@@ -695,8 +695,8 @@
       "description": "{level} % are left and it is not charging. Look at the plug and the cable."
     },
     "accessibility": {
-      "title": "{name} cannot switch its display off any more",
-      "description": "Android has switched the accessibility service of KioLauncher off. That happens after the app was stopped or by some cleaning apps. At the tablet, open the settings of the launcher under Device and switch it on again."
+      "title": "{name} cannot switch its display off",
+      "description": "The accessibility service of KioLauncher is switched off. Android also does that by itself after the app was stopped or by some cleaning apps. At the tablet, open the settings of the launcher under Device and switch it on."
     },
     "clock": {
       "title": "The clock of {name} is wrong",

@@ -61,6 +61,24 @@ async def test_only_what_lasts_is_said(hass, house, clock):
     assert issues(hass) == set()
 
 
+async def test_says_at_once_why_a_display_stays_on(hass, house, clock):
+    made, one, *_ = house
+    await well(hass, house)
+    why = "set/display: the accessibility service of the launcher is off, without it the display cannot be switched off"
+    one.say("command/error", why)
+    assert issues(hass) == set()
+    one.say("state/accessibility", "OFF")
+    for other in ("set/night_mode: expected ON or OFF", "set/display: not signed"):
+        one.say("command/error", other)
+    one.say("command/error", "set/display: the launcher is not allowed to change the brightness")
+    assert issues(hass) == set()
+    one.say("command/error", why)
+    assert issues(hass) == {f"accessibility_{one.id}"}
+    one.say("state/accessibility", "ON")
+    made.health.look()
+    assert issues(hass) == set()
+
+
 async def test_what_can_be_wrong(hass, house, clock):
     made, one, *_ = house
     await well(hass, house)

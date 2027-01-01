@@ -670,9 +670,9 @@
         "step": {
           "confirm": {
             "title": "{name}: rimozione effettuata",
-            "description": "Qui il tablet ha ancora una chiave per i comandi firmati, e un utente se la procedura guidata ne ha creato uno. Finché esistono entrambi, le sue entità e automazioni via MQTT continuano a funzionare.\n\nEliminali se il tablet non si usa più, è stato perso o venduto. L’accesso al broker va eliminato nel broker.",
+            "description": "Qui il tablet ha ancora una chiave per i comandi firmati, e un utente se la procedura guidata ne ha creato uno. Finché esistono entrambi, le sue entità e automazioni via MQTT continuano a funzionare.\n\nElimina tutto se il tablet non si usa più, è stato perso o venduto. L’accesso al broker va eliminato nel broker.",
             "data": {
-              "delete": "Elimina chiave e utente"
+              "delete": "Elimina chiave, utente ed entità"
             }
           }
         }
@@ -695,8 +695,8 @@
       "description": "Carica rimasta: {level} %, e non è in ricarica. Controlla la spina e il cavo."
     },
     "accessibility": {
-      "title": "{name} non riesce più a spegnere il display",
-      "description": "Android ha disattivato il servizio di accessibilità di KioLauncher. Succede dopo un arresto forzato dell’app o a causa di certe app di pulizia. Sul tablet, apri le impostazioni del launcher alla voce Dispositivo e riattivalo."
+      "title": "{name} non riesce a spegnere il display",
+      "description": "Il servizio di accessibilità di KioLauncher è disattivato. Android lo disattiva anche da solo dopo un arresto forzato dell’app o a causa di certe app di pulizia. Sul tablet, apri le impostazioni del launcher alla voce Dispositivo e attivalo."
     },
     "clock": {
       "title": "L’orologio di {name} è sbagliato",

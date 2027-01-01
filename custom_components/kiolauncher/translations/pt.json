@@ -670,9 +670,9 @@
         "step": {
           "confirm": {
             "title": "Tablet removido: {name}",
-            "description": "O tablet ainda tem aqui uma chave para comandos assinados e um utilizador, se o assistente o tiver criado. Enquanto ambos existirem, as suas entidades e automatizações por MQTT continuam a funcionar.\n\nElimine-os se o tablet já não for usado, se se perdeu ou foi vendido. O início de sessão no broker tem de ser eliminado no próprio broker.",
+            "description": "O tablet ainda tem aqui uma chave para comandos assinados e um utilizador, se o assistente o tiver criado. Enquanto ambos existirem, as suas entidades e automatizações por MQTT continuam a funcionar.\n\nElimine tudo se o tablet já não for usado, se se perdeu ou foi vendido. O início de sessão no broker tem de ser eliminado no próprio broker.",
             "data": {
-              "delete": "Eliminar a chave e o utilizador"
+              "delete": "Eliminar a chave, o utilizador e as entidades"
             }
           }
         }
@@ -695,8 +695,8 @@
       "description": "Bateria restante: {level} %, e não está a carregar. Verifique a tomada e o cabo."
     },
     "accessibility": {
-      "title": "{name} já não consegue desligar o ecrã",
-      "description": "O Android desativou o serviço de acessibilidade do KioLauncher. Isso acontece depois de a app ter sido parada ou devido a algumas apps de limpeza. No tablet, abra as definições do launcher, em Dispositivo, e ative-o novamente."
+      "title": "{name} não consegue desligar o ecrã",
+      "description": "O serviço de acessibilidade do KioLauncher está desativado. O Android também o desativa sozinho depois de a app ter sido parada ou devido a algumas apps de limpeza. No tablet, abra as definições do launcher, em Dispositivo, e ative-o."
     },
     "clock": {
       "title": "O relógio de {name} está errado",

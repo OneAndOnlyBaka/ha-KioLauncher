@@ -68,6 +68,7 @@ class Health:
         entry.async_on_unload(async_track_time_interval(self.hass, self._look_at_certificates, _EVERY_DAY))
         entry.async_create_background_task(self.hass, self._look_at_certificates(), "kiolauncher certificates")
         entry.async_on_unload(self._house.on_change(self._note_accessibility))
+        entry.async_on_unload(self._house.listen("refused", self._on_refused))
 
     @callback
     def _tick(self, now: datetime) -> None:
@@ -80,6 +81,17 @@ class Health:
             if tablet.states.get("accessibility") == "ON" and not tablet.entry.data.get(CONF_HAD_ACCESSIBILITY):
                 data = {**tablet.entry.data, CONF_HAD_ACCESSIBILITY: True}
                 self.hass.config_entries.async_update_entry(tablet.entry, data=data)
+
+    @callback
+    def _on_refused(self, tablet: Tablet, fields: dict[str, str]) -> None:
+        """Say at once why a display stays on, and not after a while: somebody has just tried to switch it off."""
+        needs_it = fields["reason"].startswith("set/display: the accessibility service")
+        if not needs_it or tablet.states.get("accessibility") != "OFF":
+            return
+        data = {**tablet.entry.data, CONF_HAD_ACCESSIBILITY: True}
+        self.hass.config_entries.async_update_entry(tablet.entry, data=data)
+        self._since[f"accessibility_{tablet.id}"] = monotonic() - PROBLEMS["accessibility"][0]
+        self.look()
 
     def _found(self) -> Iterator[tuple[str, float, str, dict[str, str]]]:
         """Return each problem: its id, how long it has to last, its text, and what stands in that."""

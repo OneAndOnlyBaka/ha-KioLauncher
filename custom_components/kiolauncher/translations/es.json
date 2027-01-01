@@ -670,9 +670,9 @@
         "step": {
           "confirm": {
             "title": "Se ha eliminado {name}",
-            "description": "La tableta sigue teniendo aquí una clave para órdenes firmadas, y un usuario si el asistente creó uno. Mientras existan, sus entidades y automatizaciones por MQTT siguen funcionando.\n\nElimínalos si la tableta ya no se usa, se ha perdido o se ha vendido. El acceso al broker hay que eliminarlo en el broker.",
+            "description": "La tableta sigue teniendo aquí una clave para órdenes firmadas, y un usuario si el asistente creó uno. Mientras existan, sus entidades y automatizaciones por MQTT siguen funcionando.\n\nElimínalo todo si la tableta ya no se usa, se ha perdido o se ha vendido. El acceso al broker hay que eliminarlo en el broker.",
             "data": {
-              "delete": "Eliminar clave y usuario"
+              "delete": "Eliminar clave, usuario y entidades"
             }
           }
         }
@@ -695,8 +695,8 @@
       "description": "Queda un {level} % y no se está cargando. Revisa el enchufe y el cable."
     },
     "accessibility": {
-      "title": "{name} ya no puede apagar su pantalla",
-      "description": "Android ha desactivado el servicio de accesibilidad de KioLauncher. Ocurre después de forzar la detención de la aplicación o por algunas aplicaciones de limpieza. En la tableta, abre los ajustes del launcher, en Dispositivo, y vuelve a activarlo."
+      "title": "{name} no puede apagar su pantalla",
+      "description": "El servicio de accesibilidad de KioLauncher está desactivado. Android también lo desactiva por sí solo después de forzar la detención de la aplicación o por algunas aplicaciones de limpieza. En la tableta, abre los ajustes del launcher, en Dispositivo, y actívalo."
     },
     "clock": {
       "title": "El reloj de {name} va mal",
