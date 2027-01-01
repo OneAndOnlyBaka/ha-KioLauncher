@@ -38,6 +38,9 @@ them together.
 - Music with Music Assistant: each tablet has a choice of stations and playlists by name, favourites first. Play the same
   in several rooms in time, take the music along to another tablet, and wake up with it on every tablet. The assistant
   starts the player app and finds the player by itself.
+- Photos for the clock: albums for one tablet, several or all, made of a folder you upload to, other folders and network
+  drives, or albums of services that Home Assistant shows among its media. Added and deleted photos follow by themselves,
+  within ten minutes. Nobody can change them over the broker.
 - An overview of the state of each tablet, and a note when there is a new launcher.
 
 ### Works with

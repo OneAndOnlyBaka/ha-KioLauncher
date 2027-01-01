@@ -23,7 +23,7 @@ TEXT = sel.TextSelector()
 LONG_TEMPLATE = sel.TemplateSelector()
 
 
-class _Part(ConfigSubentryFlow):
+class Part(ConfigSubentryFlow):
     """What the assistants for the parts have in common."""
 
     def _tablets(self, groups: bool) -> sel.SelectSelector:
@@ -52,7 +52,7 @@ class _Part(ConfigSubentryFlow):
         return self.async_create_entry(title=name, data=data)
 
 
-class GroupFlow(_Part):
+class GroupFlow(Part):
     """Several tablets under one name."""
 
     async def async_step_user(self, user_input: dict[str, Any] | None = None) -> SubentryFlowResult:
@@ -86,7 +86,7 @@ class GroupFlow(_Part):
         return self.async_show_form(step_id=step, data_schema=schema, errors=errors)
 
 
-class PhoneFlow(_Part):
+class PhoneFlow(Part):
     """An ordinary telephone, for the directory."""
 
     async def async_step_user(self, user_input: dict[str, Any] | None = None) -> SubentryFlowResult:
@@ -114,7 +114,7 @@ class PhoneFlow(_Part):
         return self.async_show_form(step_id=step, data_schema=schema, errors=errors)
 
 
-class TemplateFlow(_Part):
+class TemplateFlow(Part):
     """A message written once."""
 
     def __init__(self) -> None:
@@ -263,7 +263,7 @@ class TemplateFlow(_Part):
 
 
 
-class DoorFlow(_Part):
+class DoorFlow(Part):
     """A door with a bell."""
 
     def __init__(self) -> None:
@@ -393,7 +393,7 @@ def _camera_steps() -> None:
 _camera_steps()
 
 
-class AlarmFlow(_Part):
+class AlarmFlow(Part):
     """An alarm that is the same on several tablets."""
 
     async def async_step_user(self, user_input: dict[str, Any] | None = None) -> SubentryFlowResult:

@@ -26,6 +26,7 @@ CONF_BROKER = "broker"
 CONF_DEVICE_ID = "device_id"
 CONF_HA_URL = "ha_url"
 CONF_KEY = "key"
+CONF_PHOTOS = "photos"
 CONF_PLAIN = "plain"
 CONF_ROLE = "role"
 CONF_TOPIC = "topic"
@@ -72,6 +73,7 @@ PAGE_TILES = "apps"
 
 # What the entry for the house holds.
 SUB_ALARM = "alarm"
+SUB_ALBUM = "album"
 SUB_DOOR = "door"
 # What the actions and the blueprints choose a door by.
 DOOR_MODEL = "Door"

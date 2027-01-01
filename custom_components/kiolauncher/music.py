@@ -22,7 +22,7 @@ from homeassistant.helpers.event import async_call_later, async_track_state_chan
 from yarl import URL
 
 from .const import DOMAIN, OPT_PLAYER_ROOM
-from .places import usable
+from .places import inside_container, usable
 from .words import word
 
 if TYPE_CHECKING:
@@ -117,7 +117,7 @@ class Music:
         """Return the address of Music Assistant, if a tablet can do something with it."""
         entry = self.source()
         host = URL(str(entry.data.get("url") or "")).host if entry else None
-        return host if host and usable(host) else word(self.hass, "music_server")
+        return host if host and usable(host) and not inside_container(host) else word(self.hass, "music_server")
 
     @callback
     def player_of(self, tablet: Tablet) -> str | None:

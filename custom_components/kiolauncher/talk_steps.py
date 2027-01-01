@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
-"""The part of the assistant about sound: intercom, telephone and music. Everything goes to the tablet directly."""
+"""The part of the assistant about intercom, telephone, music and photos. Everything goes to the tablet directly."""
 
 from __future__ import annotations
 
@@ -56,6 +56,12 @@ class TalkSteps(ConfigFlow):
         self._number: str | None = None
         self._slot = 0
         self._player_room: bool | None = None
+        self._photos: bool | None = None
+
+    @property
+    def _had_photos(self) -> bool:
+        """Whether the tablet was told before to take its photos from here."""
+        raise NotImplementedError
 
     def old_options(self) -> dict[str, Any]:
         """Return what was chosen for this tablet before."""
@@ -234,11 +240,11 @@ class TalkSteps(ConfigFlow):
         """Ask which player of Music Assistant is this tablet, if there is a Music Assistant."""
         music = the_house(self.hass).music
         if "player_entity" not in self._there or music.source() is None:
-            return await self.async_step_apply()
+            return await self.async_step_photos()
         if user_input is not None:
             self._player_room = user_input[OPT_PLAYER_ROOM]
             self._talk |= {"player_entity": user_input.get("player", ""), "player_autostart": user_input["autostart"]}
-            return await self.async_step_apply()
+            return await self.async_step_photos()
         known = self._value("player_entity")
         given = {
             "player": known or music.guess(self._name, None),
@@ -249,6 +255,25 @@ class TalkSteps(ConfigFlow):
             step_id="music", data_schema=vol.Schema(player_fields(given)),
             description_placeholders={"name": self._name, "server": music.server()},
         )
+
+    # Photos
+
+    async def async_step_photos(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
+        """Ask whether the clock with the photos takes them from here."""
+        if "photos" not in self._info or "media_source" not in self.hass.config.components:
+            return await self.async_step_apply()
+        if user_input is not None:
+            self._photos = user_input["photos"]
+            return await self.async_step_apply()
+        # Photos somebody has chosen at the tablet are not replaced without being asked to.
+        wanted = self._had_photos or self._info["photos"] == "none"
+        schema = vol.Schema({vol.Required("photos", default=wanted): sel.BooleanSelector()})
+        return self.async_show_form(step_id="photos", data_schema=schema)
+
+    async def async_step_no_photos(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
+        """Leave the photos as they are."""
+        self._photos = None
+        return await self.async_step_apply()
 
     async def async_step_phone_certificate(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
         """Show the certificate of the telephone system for somebody to compare."""

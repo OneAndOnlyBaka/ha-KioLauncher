@@ -41,6 +41,10 @@ class FakeClient:
         self.more: dict = {}
         self.phone: list[dict] = [{"state": "ready"}]
         self.microphone = True
+        # Where its photos come from; a launcher that says nothing about it cannot be told.
+        self.photo_state: str | None = None
+        self.photo_sources: list[str] = []
+        self.photos_open = True
 
     async def pair(self, code):
         if self.problem:
@@ -50,7 +54,9 @@ class FakeClient:
         return self.device_id
 
     async def tablet(self):
-        return {"device_id": self.device_id, "topic": f"kiolauncher/{self.device_id}", "name": "Tablet", "version": "0.4.0"}
+        return {"device_id": self.device_id, "topic": f"kiolauncher/{self.device_id}", "name": "Tablet", "version": "0.4.0"} | (
+            {"photos": self.photo_state} if self.photo_state else {}
+        )
 
     async def status(self):
         return {
@@ -73,6 +79,11 @@ class FakeClient:
 
     async def home_assistant(self):
         return self.home
+
+    async def photos(self, source):
+        if not self.photos_open:
+            raise Refused("cannot open")
+        self.photo_sources.append(source)
 
     async def signature(self, renew=False):
         return f"kiolauncher/{self.device_id}", KEY
@@ -473,3 +484,36 @@ async def test_a_telephone_that_works_is_left_alone(hass, world):
     assert world.client.sent["allow_plain"] is True
     assert "sip_server" not in world.client.sent
     assert flow.at["data"]["plain"] == ["phone"]
+
+
+async def to_photos(hass, world, state="none") -> Assistant:
+    world.client.photo_state = state
+    hass.config.components.add("media_source")
+    flow = await to_home(hass)
+    world.client.mqtt = [{"state": "connected"}]
+    assert await flow.go(url="https://home.example.org", dashboard="", create=True) == "photos"
+    return flow
+
+
+async def test_photos_from_here(hass, world):
+    flow = await to_photos(hass, world)
+    assert flow.at["data_schema"]({}) == {"photos": True}
+    assert await flow.go(photos=True) == FlowResultType.CREATE_ENTRY
+    assert world.client.photo_sources == ["media-source://kiolauncher/tablet/k3m8p2q7"]
+    assert flow.at["result"].data["photos"] is True
+    assert not world.client.is_on
+
+
+async def test_photos_chosen_at_the_tablet_stay(hass, world):
+    flow = await to_photos(hass, world, "folder")
+    assert flow.at["data_schema"]({}) == {"photos": False}
+    assert await flow.go(photos=False) == FlowResultType.CREATE_ENTRY
+    assert world.client.photo_sources == []
+
+
+async def test_the_rest_works_without_photos(hass, world):
+    flow = await to_photos(hass, world)
+    world.client.photos_open = False
+    assert await flow.go(photos=True) == "trouble_photos_failed"
+    assert await flow.go("no_photos") == FlowResultType.CREATE_ENTRY
+    assert "photos" not in flow.at["result"].data

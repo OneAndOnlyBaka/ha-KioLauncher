@@ -358,6 +358,24 @@
           "player": "Empty: no music on this tablet. Alarms then ring with their tone.",
           "player_room": "So that \"play the radio\" spoken at the tablet is heard there."
         }
+      },
+      "photos": {
+        "title": "Photos",
+        "description": "The clock with the photos can take them from Home Assistant. Which ones you choose there, in the entry for all tablets under \"Album\", and change whenever you like. Until then the clock shows none.",
+        "data": {
+          "photos": "Take the photos from Home Assistant"
+        },
+        "data_description": {
+          "photos": "The photos are also seen while the tablet is locked. Off: the tablet keeps what was chosen there."
+        }
+      },
+      "trouble_photos_failed": {
+        "title": "The tablet cannot open its album",
+        "description": "Everything else works. The tablet says: {detail}",
+        "menu_options": {
+          "apply": "Try again",
+          "no_photos": "Go on without photos"
+        }
       }
     },
     "progress": {
@@ -1227,7 +1245,8 @@
           "timers": "Timers",
           "intercom": "Intercom",
           "directory": "Telephone directory",
-          "music": "Music"
+          "music": "Music",
+          "photos": "Photos"
         }
       },
       "times": {
@@ -1325,6 +1344,18 @@
           "player": "Empty: no music on this tablet. Alarms then ring with their tone.",
           "player_room": "So that \"play the radio\" spoken at the tablet is heard there.",
           "try": "To hear whether it is the right one. This page then comes back."
+        }
+      },
+      "photos": {
+        "title": "Photos",
+        "description": "Album of this tablet: **{album}**. Albums are made and changed in the entry for all tablets.",
+        "data": {
+          "show": "Show the clock with the photos",
+          "seconds": "Each photo stays for",
+          "captions": "Show place and date"
+        },
+        "data_description": {
+          "show": "The photos are also seen while the tablet is locked."
         }
       }
     },
@@ -1615,6 +1646,87 @@
       },
       "abort": {
         "reconfigure_successful": "The telephone was changed."
+      }
+    },
+    "album": {
+      "entry_type": "Album",
+      "initiate_flow": {
+        "user": "Add album",
+        "reconfigure": "Change album"
+      },
+      "step": {
+        "user": {
+          "title": "Photos for the clock",
+          "description": "An album is shown by all tablets you choose here. What you add to it or delete appears on all of them by itself, within ten minutes.",
+          "data": {
+            "name": "Name",
+            "tablets": "Tablets",
+            "later": "Also for tablets that are added later"
+          },
+          "data_description": {
+            "tablets": "Each tablet shows one album. It is taken out of the one it has now."
+          }
+        },
+        "reconfigure": {
+          "title": "Photos for the clock",
+          "description": "A tablet you take out shows no photos until it gets another album.",
+          "data": {
+            "name": "Name",
+            "tablets": "Tablets",
+            "later": "Also for tablets that are added later"
+          },
+          "data_description": {
+            "tablets": "Each tablet shows one album. It is taken out of the one it has now."
+          }
+        },
+        "sources": {
+          "title": "Where the photos are",
+          "description": "So far:\n\n{sources}",
+          "menu_options": {
+            "preview": "Look at it and save",
+            "folder": "Add a folder to upload to",
+            "media": "Add a folder or album that is there already",
+            "leave_out": "Take something out"
+          }
+        },
+        "folder": {
+          "title": "A folder for photos",
+          "description": "It is made if it is not there. Photos that are in it already are shown, and never moved or deleted.\n\nHome Assistant may show media from: {allowed}. For another place, such as a network drive, add it to `configuration.yaml` and restart Home Assistant:\n\n```\n{lines}\n```",
+          "data": {
+            "path": "Folder on the computer of Home Assistant"
+          }
+        },
+        "media": {
+          "title": "Choose a folder or album",
+          "description": "You are here: **{where}**\n\nWhat is inside a folder belongs to it. Services such as Immich appear here once they are set up in Home Assistant.",
+          "data": {
+            "folder": "Folder"
+          }
+        },
+        "leave_out": {
+          "title": "Take something out",
+          "description": "The photos stay where they are, the album just does not show them.",
+          "data": {
+            "folders": "Take out"
+          }
+        },
+        "preview": {
+          "title": "What the tablets show",
+          "description": "{notes}\n\n{pictures}\n\nThe photos are also seen while a tablet is locked."
+        }
+      },
+      "error": {
+        "no_name": "It needs a name.",
+        "name_taken": "There is an album with this name already.",
+        "path_form": "Give the whole path, beginning with a slash and without `..`.",
+        "path_outside": "Home Assistant may not show media from there. See above for what to add.",
+        "path_missing": "The place this folder is in is not there. Is the drive connected?",
+        "path_closed": "Home Assistant may not read or make this folder.",
+        "not_opened": "This could not be opened."
+      },
+      "abort": {
+        "no_media": "Home Assistant shows no media. Add `media_source:` to `configuration.yaml` and restart it.",
+        "reconfigure_successful": "The album was changed."
       }
     }
   }

@@ -12,3 +12,4 @@ tests/test_[a-z_]+[.]py: .*"passwor[d]": "no_password".*
 # Where Docker and Podman put networks between containers, and two made-up addresses there.
 custom_components/kiolauncher/places[.]py: BETWEEN_CONTAINERS = .*
 tests/test_places[.]py: +[(](True|False), "http://(10[.]89[.]3[.]11|172[.]18[.]0[.]4):8123", .*
+tests/test_music[.]py: @pytest[.]mark[.]parametrize[(]"host", [[]"10[.]89[.]3[.]11", "musicassistant", "127[.]0[.]0[.]1"[]][)]

@@ -36,6 +36,8 @@ plainly what was checked and what was not.
   diagnostics: keys, tokens, addresses, names, texts of messages, names of pictures.
 - The setup page of a tablet goes off however the assistant ends.
 - Microphone, answering a call and handing it on need a touch at the tablet. Nothing here may work around that.
+- Which photos a tablet shows is decided in the albums, by administrators. It is never part of a command, a profile or a
+  backup. Folders only within `media_dirs`; what is in them is never moved or deleted.
 - Setting up is for administrators; showing pages, messages and music is for every user, and gives no key, number or
   code back.
 - The integration never touches a broker, a container or a firewall by itself. It shows what to do.

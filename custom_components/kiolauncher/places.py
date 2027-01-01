@@ -31,7 +31,7 @@ def usable(host: str | None) -> bool:
     return not (address.is_loopback or address.is_unspecified)
 
 
-def _inside_container(host: str | None) -> bool:
+def inside_container(host: str | None) -> bool:
     """Return whether this is most likely the address of the container, which nobody outside can use."""
     try:
         address = ipaddress.ip_address(host or "")
@@ -56,7 +56,7 @@ def _seen_here(hass: HomeAssistant) -> list[URL]:
         # Its own guess. With a network of its own, a container guesses an address that holds only inside.
         with suppress(NoURLAvailableError):
             url = URL(get_url(hass, allow_external=False, allow_cloud=False))
-            urls = [url] if usable(url.host) and not _inside_container(url.host) else []
+            urls = [url] if usable(url.host) and not inside_container(url.host) else []
     return urls
 
 

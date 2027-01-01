@@ -26,9 +26,12 @@ from homeassistant.helpers import selector as sel
 from homeassistant.helpers.aiohttp_client import async_get_clientsession
 from homeassistant.helpers.hassio import is_hassio
 from homeassistant.helpers.service_info.zeroconf import ZeroconfServiceInfo
+from homeassistant.setup import async_setup_component
 from yarl import URL
 
 from . import access, broker, mosquitto, pages, places
+from .album_steps import AlbumFlow
+from .albums import TABLET
 from .api import CertificateChanged, Refused, SessionOver, SetupClient, SetupError
 from .const import (
     CONF_AREA,
@@ -36,6 +39,7 @@ from .const import (
     CONF_DEVICE_ID,
     CONF_HA_URL,
     CONF_KEY,
+    CONF_PHOTOS,
     CONF_PLAIN,
     CONF_ROLE,
     CONF_TOPIC,
@@ -46,6 +50,7 @@ from .const import (
     ROLE_WALL,
     ROLES,
     SUB_ALARM,
+    SUB_ALBUM,
     SUB_DOOR,
     SUB_GROUP,
     SUB_PHONE,
@@ -143,7 +148,14 @@ class KioLauncherFlow(TalkSteps, domain=DOMAIN):
         """Return what can be added to the entry for all tablets."""
         if config_entry.unique_id != HOUSE_ID:
             return {}
-        return {SUB_ALARM: AlarmFlow, SUB_DOOR: DoorFlow, SUB_GROUP: GroupFlow, SUB_PHONE: PhoneFlow, SUB_TEMPLATE: TemplateFlow}
+        return {
+            SUB_ALARM: AlarmFlow, SUB_ALBUM: AlbumFlow, SUB_DOOR: DoorFlow, SUB_GROUP: GroupFlow, SUB_PHONE: PhoneFlow,
+            SUB_TEMPLATE: TemplateFlow,
+        }
+
+    @property
+    def _had_photos(self) -> bool:
+        return bool(self._entry and self._entry.data.get(CONF_PHOTOS))
 
     @override
     def old_options(self) -> dict[str, Any]:
@@ -520,8 +532,25 @@ class KioLauncherFlow(TalkSteps, domain=DOMAIN):
         await self._check_signature(client)
         if problem := await self.send_phone(client):
             raise Trouble(*problem)
+        await self._send_photos(client)
         # On from the beginning, unless somebody has switched it off at the tablet.
         await client.off()
+
+    async def _send_photos(self, client: SetupClient) -> None:
+        """Tell the tablet where its album is, or that it has none here any more."""
+        if self._photos is None or (not self._photos and not self._had_photos):
+            return
+        # The tablet opens the album at once. Before the first tablet is stored nobody would answer.
+        await async_setup_component(self.hass, DOMAIN, {})
+        for attempt in range(3):
+            try:
+                await client.photos(f"{TABLET}{self._info['device_id']}" if self._photos else "")
+            except Refused as err:
+                if attempt == 2:
+                    raise Trouble("photos_failed", err.error) from err
+                await asyncio.sleep(1)
+            else:
+                return
 
     async def _send_connections(self, client: SetupClient) -> None:
         if not self._token:
@@ -627,6 +656,8 @@ class KioLauncherFlow(TalkSteps, domain=DOMAIN):
         options = ["apply"] if self._keep else ["apply", "broker", "home_assistant"]
         if key == "phone_failed":
             options = ["apply", "phone_account", "no_phone"]
+        elif key == "photos_failed":
+            options = ["apply", "no_photos"]
         return self.async_show_menu(
             step_id=f"trouble_{key}" if key in TROUBLES else "trouble",
             menu_options=options,
@@ -647,6 +678,8 @@ class KioLauncherFlow(TalkSteps, domain=DOMAIN):
         data |= {CONF_DEVICE_ID: self._info["device_id"], CONF_TOPIC: topic, CONF_KEY: key, "host": self._client.host}
         if self._area:
             data[CONF_AREA] = self._area
+        if self._photos is not None:
+            data[CONF_PHOTOS] = self._photos
         if not self._keep:
             data |= {
                 CONF_BROKER: {"host": self._broker["host"], "port": self._broker["port"]} if self._broker["tls"] else None,
@@ -698,6 +731,7 @@ TROUBLES = frozenset(
         "other_certificate",
         "own_mqtt",
         "phone_failed",
+        "photos_failed",
         "cannot_connect",
     }
 )

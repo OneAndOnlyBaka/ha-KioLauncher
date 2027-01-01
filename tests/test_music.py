@@ -256,3 +256,12 @@ async def test_an_alarm_with_music_by_its_name(hass, music, house):
     ]
     with pytest.raises(ServiceValidationError, match="no station"):
         await call(hass, "set_alarm", first, name="Work", music="library://track/1")
+
+
+@pytest.mark.parametrize("host", ["10.89.3.11", "musicassistant", "127.0.0.1"])
+async def test_a_server_only_containers_reach_is_not_named(hass, house, monkeypatch, host):
+    made, *_ = house
+    fake = FakeMusic(hass)
+    hass.config_entries.async_update_entry(fake.entry, data={"url": f"http://{host}:8095"})
+    monkeypatch.setattr("custom_components.kiolauncher.places.is_docker_env", lambda: True)
+    assert "Music Assistant" in made.music.server()

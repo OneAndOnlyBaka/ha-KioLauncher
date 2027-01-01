@@ -40,6 +40,9 @@ WAIT = "wait"
 SILENT = "silent"
 # Seconds until the player app of a tablet has reached Music Assistant, and that Home Assistant.
 _APPEARS = 8
+# The clock with the photos, and the one instead if somebody does not want it any more.
+PHOTOS = "photos"
+_OTHER_CLOCK = "forest"
 
 
 def choice(options: list[str], key: str) -> sel.SelectSelector:
@@ -99,8 +102,10 @@ class TabletOptions(OptionsFlow):
         """Ask what it is about."""
         tablet = the_house(self.hass).by_entry(self.config_entry.entry_id)
         music = ["music"] if tablet and the_house(self.hass).music.source() else []
+        photos = ["photos"] if tablet and "photo_seconds" in tablet.config else []
         telephone = ["directory"] if tablet and "sip_targets" in tablet.config else []
-        return self.async_show_menu(step_id="init", menu_options=["messages", "voice", "timers", *music, "intercom", *telephone])
+        options = ["messages", "voice", "timers", *music, *photos, "intercom", *telephone]
+        return self.async_show_menu(step_id="init", menu_options=options)
 
     async def async_step_messages(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
         """Ask when the tablet is to be left alone."""
@@ -224,6 +229,31 @@ class TabletOptions(OptionsFlow):
                 return player
             await asyncio.sleep(1)
         return None
+
+    async def async_step_photos(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
+        """Ask how the photos are shown. Which ones is a matter of the album."""
+        house = the_house(self.hass)
+        if (tablet := house.by_entry(self.config_entry.entry_id)) is None or not tablet.online:
+            return self.async_abort(reason="not_online")
+        shown = tablet.config.get("clock_style") == PHOTOS
+        if user_input is not None:
+            wanted = {"photo_seconds": int(user_input["seconds"]), "photo_captions": user_input["captions"]}
+            if user_input["show"] != shown:
+                wanted["clock_style"] = PHOTOS if user_input["show"] else _OTHER_CLOCK
+            await tablet.send("config/set", wanted)
+            return self.async_create_entry(data=dict(self.config_entry.options))
+        seconds = sel.NumberSelector(sel.NumberSelectorConfig(min=10, max=3600, step=1, unit_of_measurement="s", mode="box"))
+        schema = vol.Schema(
+            {
+                vol.Required("show", default=shown): sel.BooleanSelector(),
+                vol.Required("seconds", default=tablet.config["photo_seconds"]): seconds,
+                vol.Required("captions", default=tablet.config.get("photo_captions", True)): sel.BooleanSelector(),
+            }
+        )
+        album = house.albums.of(self.config_entry.entry_id)
+        return self.async_show_form(
+            step_id="photos", data_schema=schema, description_placeholders={"album": album.title if album else "–"}
+        )
 
     async def async_step_directory(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
         """Ask for its number, and whose numbers it is to have."""

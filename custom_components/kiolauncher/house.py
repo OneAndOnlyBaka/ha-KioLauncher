@@ -16,6 +16,7 @@ from homeassistant.helpers import issue_registry as ir
 
 from . import keyfile, speech
 from .alarms import Alarms
+from .albums import Albums
 from .const import CONF_KEY, CONF_TOPIC, DOMAIN, HOUSE, HOUSE_ID, OPT_SOUND, SUB_GROUP, SUB_TEMPLATE
 from .courier import Courier, Sending
 from .downloads import DownloadView
@@ -64,6 +65,7 @@ class House:
         self.alarms = Alarms(self)
         self.timers = Timers(self)
         self.music = Music(self)
+        self.albums = Albums(self)
         self.sentences = Sentences(self)
         # Launcher that is offered on GitHub, once somebody has looked.
         self.newest: str | None = None
