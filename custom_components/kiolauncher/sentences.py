@@ -22,6 +22,7 @@ from homeassistant.util import dt as dt_util
 
 from . import messages, spoken
 from .acting import acting_for
+from .calendar_talk import CalendarTalk
 from .const import PAGE_CLOCK, PAGE_TILES
 from .tablet import Tablet
 from .words import reply
@@ -155,7 +156,7 @@ _REFUSAL = 1.0
 # How long it has to report an alarm that was set.
 _REPORT = 4.0
 
-type _Act = Callable[[ConversationInput, dict[str, str], Tablet | None], Awaitable[str | None]]
+type Act = Callable[[ConversationInput, dict[str, str], Tablet | None], Awaitable[str | None]]
 
 
 # What speech recognition often hears instead of the word at the beginning.
@@ -185,6 +186,7 @@ class Sentences:
         self._house = house
         self._stops: list[CALLBACK_TYPE] = []
         self._pages: CALLBACK_TYPE | None = None
+        self._calendar = CalendarTalk(house, self)
         # The alarms that ring or are snoozed, by tablet.
         self._rings: dict[str, tuple[str, Any]] = {}
 
@@ -212,12 +214,15 @@ class Sentences:
             (_PLAYING, self._playing),
             (_TELL, self._tell),
         ):
-            self._stops.append(self._register(_every(texts), act))
+            self._stops.append(self.register(texts, act))
         self._stops.append(self._house.listen("alarm", self._on_alarm))
         self._stops.append(self._house.listen("alarms", self._on_alarms))
         self._stops.append(self._house.listen("offline", self._on_offline))
         self._stops.append(self._house.showing.on_change(self._on_pages))
         self._on_pages()
+        self._stops.append(self._house.on_change(self._calendar.look))
+        self._stops.append(self._calendar.stop)
+        self._calendar.look()
         return self.stop
 
     @callback
@@ -228,14 +233,20 @@ class Sentences:
         self._stops, self._pages = [], None
 
     @callback
-    def _register(self, sentences: list[str], act: _Act) -> CALLBACK_TYPE:
+    def register(self, texts: dict[str, list[str]], act: Act) -> CALLBACK_TYPE:
+        """Listen for sentences, by language, and for what is often heard instead of them."""
+        return self._register_plain(_every(texts), act)
+
+    @callback
+    def _register_plain(self, sentences: list[str], act: Act) -> CALLBACK_TYPE:
         from homeassistant.components.conversation import get_agent_manager
 
         async def heard(given: ConversationInput, result: Any) -> str | None:
             slots = {name: str(entity.text or entity.value).strip() for name, entity in result.entities.items()}
             try:
                 return await act(given, slots, self._tablet(given))
-            except HomeAssistantError:
+            except (HomeAssistantError, ValueError, OverflowError):
+                # Numbers and dates can be said that do not exist, and texts that are too long.
                 return reply(given.language, "failed")
 
         return get_agent_manager(self.hass).register_trigger(sentences, heard)
@@ -282,7 +293,7 @@ class Sentences:
             stop()
 
     @callback
-    def _own(self, given: ConversationInput, tablet: Tablet | None) -> Tablet | None:
+    def own(self, given: ConversationInput, tablet: Tablet | None) -> Tablet | None:
         """Return the tablet if it was spoken to itself, and not a loudspeaker beside it or somewhere else."""
         return tablet if tablet and (not given.device_id or (tablet.device and tablet.device.id == given.device_id)) else None
 
@@ -300,7 +311,8 @@ class Sentences:
             return None
         return str(done.speech.get("plain", {}).get("speech", ""))
 
-    async def _pass_or(self, given: ConversationInput, key: str, *, errors: bool = True) -> str:
+    async def pass_or(self, given: ConversationInput, key: str, *, errors: bool = True) -> str:
+        """Have Home Assistant answer, or else say this."""
         return said if (said := await self._pass(given, errors=errors)) is not None else reply(given.language, key)
 
     # Alarms and what rings
@@ -337,7 +349,7 @@ class Sentences:
     async def _stop_ringing(self, given: ConversationInput, slots: dict[str, str], tablet: Tablet | None) -> str | None:
         """Stop what rings, as everybody expects of this word. Otherwise it is for the music, or for a timer that runs."""
         done = False
-        if tablet := self._own(given, tablet):
+        if tablet := self.own(given, tablet):
             if self._is_ringing(tablet) and "timer" not in given.text.casefold():
                 await self._send(tablet, "alarm/command", {"command": "dismiss"})
                 done = True
@@ -347,21 +359,21 @@ class Sentences:
                     done = True
             if not done and "timer" in given.text.casefold():
                 return await self._timers_off(given, slots, tablet)
-        return reply(given.language, "ok") if done else await self._pass_or(given, "no_ringing")
+        return reply(given.language, "ok") if done else await self.pass_or(given, "no_ringing")
 
     async def _timers_off(self, given: ConversationInput, slots: dict[str, str], tablet: Tablet | None) -> str:
         """End the timers of this tablet. Home Assistant knows only those spoken to it since it was started.
 
         It hears of it from the tablet. Which one of several is meant is left to it.
         """
-        if own := self._own(given, tablet):
+        if own := self.own(given, tablet):
             timers = own.timers or []
             every = bool(set(given.text.casefold().strip(" .,!?").split()) & (_ALL | {"timers"}))
             if timers and (every or len(timers) == 1):
                 for timer in timers:
                     await self._send(own, "timer/command", {"command": "cancel", "id": timer.get("id")})
                 return reply(given.language, "ok")
-        return await self._pass_or(given, "no_timers")
+        return await self.pass_or(given, "no_timers")
 
     async def _snooze(
         self, given: ConversationInput, slots: dict[str, str], tablet: Tablet | None, minutes: int | None = None
@@ -374,7 +386,7 @@ class Sentences:
     async def _snooze_for(self, given: ConversationInput, slots: dict[str, str], tablet: Tablet | None) -> str:
         minutes = spoken.number(slots.get("minutes", ""), given.language)
         if minutes is None or not 0 < minutes <= 60:
-            return await self._pass_or(given, "no_minutes")
+            return await self.pass_or(given, "no_minutes")
         return await self._snooze(given, slots, tablet, minutes)
 
     async def _wake(self, given: ConversationInput, slots: dict[str, str], tablet: Tablet | None) -> str | None:
@@ -385,7 +397,7 @@ class Sentences:
             return None
         if (at := spoken.when(said, given.language, dt_util.now())) is None:
             # "Set the alarm to away" is none of our business.
-            return await self._pass_or(given, "no_time")
+            return await self.pass_or(given, "no_time")
         if tablet is None:
             return reply(given.language, "which_tablet")
         time = f"{at.hour:02d}:{at.minute:02d}"
@@ -441,7 +453,7 @@ class Sentences:
         every, following = bool(_ALL & set(said)), bool(_NEXT & set(said))
         if not which and not every and said[:2] in (["turn", "off"], ["switch", "off"]):
             return None
-        if (tablet := self._own(given, tablet)) is None:
+        if (tablet := self.own(given, tablet)) is None:
             return reply(given.language, "which_tablet")
         alarms = self._alarms(tablet)
         if not alarms:
@@ -453,7 +465,7 @@ class Sentences:
             return reply(given.language, "which_alarm", alarms=listed)
         if which:
             if (at := spoken.when(which, given.language, dt_util.now())) is None:
-                return await self._pass_or(given, "no_time")
+                return await self.pass_or(given, "no_time")
             only = at.date
             alarms = [
                 (ring, alarm)
@@ -492,11 +504,11 @@ class Sentences:
 
     async def _screen(self, given: ConversationInput, slots: dict[str, str], tablet: Tablet | None) -> str:
         where = slots.get("where", "")
-        if not where and given.device_id and not self._own(given, tablet):
-            return await self._pass_or(given, "which_tablet")
+        if not where and given.device_id and not self.own(given, tablet):
+            return await self.pass_or(given, "which_tablet")
         tablets = self._there(where) if where else [tablet] if tablet else []
         if not tablets:
-            return await self._pass_or(given, "which_tablet")
+            return await self.pass_or(given, "which_tablet")
         said = set(re.findall(r"\w+", given.text.casefold()))
         if "percent" in slots:
             if (percent := spoken.number(slots["percent"], given.language)) is None or not 0 <= percent <= 100:
@@ -541,15 +553,15 @@ class Sentences:
         return not refused.is_set()
 
     async def _night(self, given: ConversationInput, slots: dict[str, str], tablet: Tablet | None) -> str:
-        if (own := self._own(given, tablet)) is None:
-            return await self._pass_or(given, "which_tablet")
+        if (own := self.own(given, tablet)) is None:
+            return await self.pass_or(given, "which_tablet")
         off = set(given.text.casefold().strip(" .,!?").split()) & _OFF_WORDS
         await self._send(own, "set/night_mode", "OFF" if off else "ON")
         return reply(given.language, "ok")
 
     async def _home(self, given: ConversationInput, slots: dict[str, str], tablet: Tablet | None) -> str:
-        if (own := self._own(given, tablet)) is None:
-            return await self._pass_or(given, "which_tablet")
+        if (own := self.own(given, tablet)) is None:
+            return await self.pass_or(given, "which_tablet")
         await self._house.showing.show(own, PAGE_TILES)
         return reply(given.language, "ok")
 
@@ -559,14 +571,14 @@ class Sentences:
         self, given: ConversationInput, slots: dict[str, str], tablet: Tablet | None, kind: str | None = None
     ) -> str:
         """Go on with what has played, or begin with the first favourite. Home Assistant would look for a song called "music"."""
-        own, music = self._own(given, tablet), self._house.music
+        own, music = self.own(given, tablet), self._house.music
         if own is None or not music.ready(own):
-            return await self._pass_or(given, "no_music", errors=False)
+            return await self.pass_or(given, "no_music", errors=False)
         player = self.hass.states.get(music.player_of(own) or "")
         if kind is None and player and player.state == "paused":
             return await self._resume(given, player.entity_id)
         if not (items := [item for item in music.items if kind in (None, item.kind)]):
-            return await self._pass_or(given, "no_music", errors=False)
+            return await self.pass_or(given, "no_music", errors=False)
         with acting_for(given.context):
             await music.play([own], items[0].uri)
         return reply(given.language, "plays_now", name=items[0].name)
@@ -580,8 +592,8 @@ class Sentences:
         return await self._music(given, slots, tablet, "radio")
 
     async def _playing(self, given: ConversationInput, slots: dict[str, str], tablet: Tablet | None) -> str:
-        if (own := self._own(given, tablet)) is None:
-            return await self._pass_or(given, "which_tablet")
+        if (own := self.own(given, tablet)) is None:
+            return await self.pass_or(given, "which_tablet")
         player = self.hass.states.get(str(own.config.get("player_entity") or ""))
         if player is None or player.state != "playing" or not (title := player.attributes.get("media_title")):
             return reply(given.language, "plays_nothing")
@@ -652,7 +664,7 @@ class Sentences:
                 await self._house.showing.show(one, path)
             return reply(given.language, "ok")
 
-        self._pages = self._register(sentences, show)
+        self._pages = self._register_plain(sentences, show)
 
     @callback
     def _there(self, where: str) -> list[Tablet]:

@@ -51,6 +51,8 @@ them together.
 - Say it to the tablet, in English or German: set, list and cancel alarms, also repeating ones, "stop" for whatever rings, the
   display and night mode, music, views and announcements. "Turn off the lights" leaves the displays of the tablets on:
   they and the switches of alarms are no longer exposed to the voice assistant, until you expose them again.
+- Appointments from the calendars in Home Assistant, chosen for each tablet: the next ones on the clock, reminders as a card or an announcement,
+  and asked for or entered by voice. Words in title, place or description decide which ones count, which are important and which are never told.
 - A note as soon as a display cannot be switched off, because the accessibility service of the launcher is off.
 - A removed tablet can be deleted with everything it has left at the broker.
 - Backups: look, tiles and alarms of each tablet, the last ten times something changed. Put one back whenever you like.
@@ -79,4 +81,5 @@ KioLauncher 0.4.0 or later, Home Assistant 2026.11 or later.
 - Tried in a test installation only, with one tablet (Fire HD 10) and one in an emulator.
 - Not tried: real doorbells and door stations, FRITZ!Box and FreePBX, photo services, and tablets in a network that is
   really separated.
+- Appointments were tried with the local calendar of Home Assistant only.
 - Spoken sentences exist in English and German. The texts in six other languages are machine translations nobody has checked.

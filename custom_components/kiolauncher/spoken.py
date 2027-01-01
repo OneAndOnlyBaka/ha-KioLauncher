@@ -32,9 +32,9 @@ def _english() -> dict[str, int]:
 
 
 _WORDS = {"de": _german(), "en": _english()}
-_LATER = {"abends", "abend", "nachmittags", "nachmittag", "pm", "evening", "afternoon", "nachts", "nacht", "night"}
+LATER = {"abends", "abend", "nachmittags", "nachmittag", "pm", "evening", "afternoon", "nachts", "nacht", "night"}
 _NIGHT = {"nachts", "nacht", "night"}
-_EARLY = {"früh", "morgens", "vormittags", "am", "morning"}
+EARLY = {"früh", "morgens", "vormittags", "am", "morning"}
 _SKIP = {"uhr", "um", "o'clock", "oclock", "the", "in", "at", "this", "den", "und", "and", "of"}
 
 
@@ -82,8 +82,8 @@ def clock(text: str, language: str) -> tuple[int, int] | None:
     german = language.partition("-")[0] == "de"
     words = _WORDS["de" if german else "en"]
     tokens = _tokens(text)
-    later, early = bool(_LATER & set(tokens)), bool(_EARLY & set(tokens))
-    tokens = [token for token in tokens if token not in _LATER | _EARLY | _SKIP]
+    later, early = bool(LATER & set(tokens)), bool(EARLY & set(tokens))
+    tokens = [token for token in tokens if token not in LATER | EARLY | _SKIP]
     if tokens in (["mittag"], ["mittags"], ["noon"]):
         return 12, 0
     if tokens in (["mitternacht"], ["midnight"]):
@@ -192,6 +192,11 @@ def _span(tokens: list[str], words: dict[str, int]) -> int | None:
     if part == ["and", "a", "half"] and total:
         return total + 30
     return total if total and not part else None
+
+
+def span(text: str, language: str) -> int | None:
+    """Return the minutes of "an hour and a half"."""
+    return _span(_tokens(text), _WORDS["de" if language.partition("-")[0] == "de" else "en"])
 
 
 def _weekdays(tokens: list[str], names: tuple[str, ...]) -> tuple[list[int], bool, list[str]]:

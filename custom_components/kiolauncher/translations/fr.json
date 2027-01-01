@@ -575,6 +575,27 @@
         "night": "Nuit",
         "display": "Écran"
       }
+    },
+    "calendar_kind": {
+      "options": {
+        "all": "Tous",
+        "timed": "Seulement avec une heure",
+        "all_day": "Seulement d'une journée entière"
+      }
+    },
+    "calendar_remind": {
+      "options": {
+        "off": "Non",
+        "card": "Avec une carte",
+        "spoken": "Avec une annonce",
+        "both": "Avec les deux"
+      }
+    },
+    "calendar_about": {
+      "options": {
+        "all": "De tous ceux qui comptent",
+        "important": "Seulement des importants"
+      }
     }
   },
   "exceptions": {
@@ -1335,6 +1356,7 @@
           "messages": "Messages et annonces",
           "voice": "Assistant vocal",
           "timers": "Minuteurs",
+          "calendar": "Calendrier",
           "intercom": "Interphone",
           "directory": "Annuaire téléphonique",
           "music": "Musique",
@@ -1464,6 +1486,52 @@
         "description": "Cette tablette a le profil **{profile}**. Ce que vous choisissez ici, elle le garde pour elle.",
         "data": {
           "own_groups": "Garde ses propres réglages"
+        }
+      },
+      "calendar": {
+        "title": "Calendrier",
+        "description": "Les rendez-vous viennent des calendriers de Home Assistant. **Toute personne devant la tablette peut les lire, même si elle est verrouillée.**",
+        "data": {
+          "calendars": "Calendriers",
+          "lines": "Rendez-vous sur l'horloge",
+          "days": "Jours sur l'horloge",
+          "titles": "Montrer de quoi il s'agit",
+          "write": "Les nouveaux rendez-vous vont dans"
+        },
+        "data_description": {
+          "calendars": "Aucun choisi : pas de rendez-vous sur cette tablette.",
+          "lines": "0 : aucun.",
+          "days": "1 : aujourd'hui seulement.",
+          "titles": "Désactivé : seulement le jour et l'heure, sur l'horloge, dans les rappels et à la voix.",
+          "write": "Pour inscrire des rendez-vous en parlant à la tablette, en anglais ou en allemand. Vide : personne ne le peut."
+        }
+      },
+      "calendar_which": {
+        "title": "Quels rendez-vous comptent",
+        "description": "Les mots sont cherchés dans le titre, le lieu et la description d'un rendez-vous, même à l'intérieur de mots plus longs. Vous pouvez marquer vous-même des rendez-vous dans le calendrier, par exemple avec `#tablet`.",
+        "data": {
+          "kind": "Type",
+          "only": "Seulement avec un de ces mots",
+          "important": "Important avec un de ces mots",
+          "never": "Jamais avec un de ces mots"
+        },
+        "data_description": {
+          "only": "Vide : tous.",
+          "important": "Ils comptent toujours, sont en couleur sur l'horloge, et les autres leur laissent la place.",
+          "never": "Pour ce qui est privé : ni affiché, ni annoncé, ni dit si quelqu'un demande."
+        }
+      },
+      "calendar_remind": {
+        "title": "Rappels",
+        "description": "Les heures calmes de la tablette valent aussi pour les rappels.",
+        "data": {
+          "remind": "Rappeler",
+          "about": "Desquels",
+          "before": "Combien de temps avant",
+          "evening": "Pour ceux d'une journée entière, la veille à"
+        },
+        "data_description": {
+          "evening": "Utile pour le ramassage des ordures. Vide : pas de rappel pour ceux-là."
         }
       }
     },

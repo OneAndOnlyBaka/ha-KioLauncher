@@ -71,6 +71,7 @@ async def _on_options(hass: HomeAssistant, entry: ConfigEntry) -> None:
     house.directory.look()
     house.timers.look()
     house.music.look()
+    house.agenda.look()
     if (tablet := house.by_entry(entry.entry_id)) and tablet.voice:
         tablet.voice.look()
 
@@ -91,6 +92,7 @@ async def _load_house(hass: HomeAssistant, entry: ConfigEntry) -> None:
     await house.archive.load()
     await house.leftovers.load()
     house.health.start(entry)
+    await house.agenda.start(entry)
     await house.profiles.start(entry)
     if entry.options.get(OPT_UPDATES, True):
         releases.watch(hass, entry, house)

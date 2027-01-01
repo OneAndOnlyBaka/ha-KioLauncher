@@ -56,6 +56,8 @@ OPT_DIRECTORY = "directory"
 
 # The tablets that show its timers, too.
 OPT_TIMERS_ON = "timers_on"
+# Which calendars it has, which of their appointments count there, and what becomes of them.
+OPT_CALENDAR = "calendar"
 # What answers when somebody speaks to it, and when it waits for its wake word.
 OPT_VOICE = "voice"
 # Whether the player of a tablet is kept in the room of the tablet.

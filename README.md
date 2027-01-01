@@ -36,6 +36,8 @@ every line you need. From the second tablet on, most answers are filled in alrea
 - **Announcements:** "Dinner is ready" on all tablets, from your phone, an automation or by voice. Home Assistant says where it was heard.
 - **Pages by name:** every tablet has a choice of the clock, the tiles and your dashboards, also for a few minutes only.
 - **Voice:** "wake me at half past seven", "snooze", "show the cameras in the kitchen", "tell everybody I am on my way". In English and German.
+- **Your calendar on the clock:** the next appointments, a reminder in time, and "add dentist to my calendar tomorrow at 3 pm". Which ones count you
+  decide by words, such as a mark of your own.
 - **Alarms and timers** shared among tablets. Each rings by itself, also when the network is down.
 - **Music** with Music Assistant: stations and playlists by name, in several rooms at once, or taken along to the next room.
 - **Quiet times** for each tablet. What is urgent still comes through.
@@ -85,6 +87,7 @@ Tablets may stand in a network of their own. [Network and firewall](https://gith
   separated.
 - **The intercom is sound only** between tablets, and the spoken sentences exist in English and German.
 - **Warnings do not replace a smoke detector or an alarm system.** They need power, network and Home Assistant.
+- **Appointments** were tried with the local calendar of Home Assistant only, not with Google, CalDAV or others.
 - **The launcher is updated at the tablet.** Home Assistant says when there is a new version.
 - The texts in languages other than English and German are machine translations nobody has checked.
 

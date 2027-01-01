@@ -1,7 +1,7 @@
 {
   "domain": "kiolauncher",
   "name": "KioLauncher",
-  "after_dependencies": ["assist_pipeline", "conversation", "intent", "media_source", "mobile_app", "music_assistant", "tts"],
+  "after_dependencies": ["assist_pipeline", "calendar", "conversation", "intent", "media_source", "mobile_app", "music_assistant", "tts"],
   "categories": ["security_safety.doorbells_intercoms"],
   "codeowners": ["@OneAndOnlyBaka"],
   "config_flow": true,

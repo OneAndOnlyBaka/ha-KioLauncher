@@ -16,6 +16,7 @@ from homeassistant.helpers import issue_registry as ir
 from homeassistant.helpers.storage import Store
 
 from . import access, keyfile, speech
+from .agenda import Agenda
 from .alarms import Alarms
 from .albums import Albums
 from .archive import Archive
@@ -68,6 +69,7 @@ class House:
         self.intercom = Intercom(self)
         self.directory = Directory(self)
         self.alarms = Alarms(self)
+        self.agenda = Agenda(self)
         self.timers = Timers(self)
         self.music = Music(self)
         self.albums = Albums(self)
@@ -207,6 +209,7 @@ class House:
     @callback
     def remove(self, tablet: Tablet) -> None:
         """Forget a tablet whose entry is unloaded."""
+        self.agenda.forget(tablet)
         self.tablets.pop(tablet.entry.entry_id, None)
         self.changed()
 

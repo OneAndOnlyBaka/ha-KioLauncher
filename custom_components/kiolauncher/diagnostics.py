@@ -21,6 +21,7 @@ from .const import (
     CONF_ROLE,
     DOMAIN,
     HOUSE_ID,
+    OPT_CALENDAR,
     OPT_INTERCOM,
     OPT_QUIET,
     OPT_VOICE,
@@ -48,6 +49,13 @@ def _modes(rules: dict[str, Any] | None) -> dict[str, Any]:
     }
 
 
+def _calendar(rule: dict[str, Any] | None) -> dict[str, Any]:
+    """Return how the appointments are shown, without calendars and words: of these only how many."""
+    rule = rule or {}
+    plain = {key: rule[key] for key in ("lines", "days", "titles", "kind", "remind", "about", "before", "evening") if key in rule}
+    return plain | {key: len(rule[key]) for key in ("calendars", "only", "never", "important") if key in rule}
+
+
 def _settings(config: dict[str, Any]) -> dict[str, Any]:
     plain = {name: value for name, value in config.items() if isinstance(value, (bool, int)) and name not in _FILLED}
     return plain | {name: bool(config[name]) for name in _FILLED if name in config}
@@ -64,6 +72,7 @@ def _tablet(hass: HomeAssistant, entry: ConfigEntry, tablet: Tablet | None) -> d
         "photos": data.get(CONF_PHOTOS),
         "role": options.get(CONF_ROLE),
         "quiet": (options.get(OPT_QUIET) or {}).get("mode"),
+        "calendar": _calendar(options.get(OPT_CALENDAR)),
         "intercom": _modes(options.get(OPT_INTERCOM)),
         "voice": _modes(options.get(OPT_VOICE)),
         "issues": sorted(

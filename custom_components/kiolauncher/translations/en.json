@@ -575,6 +575,27 @@
         "night": "Night",
         "display": "Display"
       }
+    },
+    "calendar_kind": {
+      "options": {
+        "all": "All",
+        "timed": "With a time of day only",
+        "all_day": "All-day only"
+      }
+    },
+    "calendar_remind": {
+      "options": {
+        "off": "No",
+        "card": "With a card",
+        "spoken": "With an announcement",
+        "both": "With both"
+      }
+    },
+    "calendar_about": {
+      "options": {
+        "all": "Of all that count",
+        "important": "Of the important ones only"
+      }
     }
   },
   "exceptions": {
@@ -1335,6 +1356,7 @@
           "messages": "Messages and announcements",
           "voice": "Voice assistant",
           "timers": "Timers",
+          "calendar": "Calendar",
           "intercom": "Intercom",
           "directory": "Telephone directory",
           "music": "Music",
@@ -1464,6 +1486,52 @@
         "description": "This tablet has the profile **{profile}**. What you choose here it keeps for itself.",
         "data": {
           "own_groups": "Keeps its own"
+        }
+      },
+      "calendar": {
+        "title": "Calendar",
+        "description": "Appointments come from the calendars in Home Assistant. **Everybody in front of the tablet can read them, also while it is locked.**",
+        "data": {
+          "calendars": "Calendars",
+          "lines": "Appointments on the clock",
+          "days": "Days shown on the clock",
+          "titles": "Show what they are",
+          "write": "New appointments go to"
+        },
+        "data_description": {
+          "calendars": "None chosen: no appointments on this tablet.",
+          "lines": "0: none.",
+          "days": "1 is today only.",
+          "titles": "Off: only the day and the time, on the clock, in reminders and by voice.",
+          "write": "For \"enter dentist tomorrow at 3\" spoken at the tablet. Empty: nobody can do that."
+        }
+      },
+      "calendar_which": {
+        "title": "Which appointments count",
+        "description": "The words are looked for in the title, the place and the description of an appointment, also within longer words. You can mark appointments in your calendar yourself, for example with `#tablet`.",
+        "data": {
+          "kind": "Kind",
+          "only": "Only with one of these words",
+          "important": "Important with one of these words",
+          "never": "Never with one of these words"
+        },
+        "data_description": {
+          "only": "Empty: all.",
+          "important": "They always count, are coloured on the clock, and others make room for them.",
+          "never": "For what is private: not shown, not spoken and not told when somebody asks."
+        }
+      },
+      "calendar_remind": {
+        "title": "Reminders",
+        "description": "Quiet times of the tablet count for reminders, too.",
+        "data": {
+          "remind": "Remind",
+          "about": "Of which",
+          "before": "How long before",
+          "evening": "For all-day ones on the day before at"
+        },
+        "data_description": {
+          "evening": "Good for the waste collection. Empty: no reminder of those."
         }
       }
     },

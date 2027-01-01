@@ -575,6 +575,27 @@
         "night": "Nacht",
         "display": "Display"
       }
+    },
+    "calendar_kind": {
+      "options": {
+        "all": "Alle",
+        "timed": "Nur mit Uhrzeit",
+        "all_day": "Nur ganztägige"
+      }
+    },
+    "calendar_remind": {
+      "options": {
+        "off": "Nein",
+        "card": "Mit einer Karte",
+        "spoken": "Mit einer Durchsage",
+        "both": "Mit beidem"
+      }
+    },
+    "calendar_about": {
+      "options": {
+        "all": "An alle, die zählen",
+        "important": "Nur an wichtige"
+      }
     }
   },
   "exceptions": {
@@ -1335,6 +1356,7 @@
           "messages": "Meldungen und Durchsagen",
           "voice": "Sprachassistent",
           "timers": "Timer",
+          "calendar": "Kalender",
           "intercom": "Sprechanlage",
           "directory": "Telefonverzeichnis",
           "music": "Musik",
@@ -1464,6 +1486,52 @@
         "description": "Dieses Tablet hat das Profil **{profile}**. Was du hier wählst, behält es für sich.",
         "data": {
           "own_groups": "Behält seine eigenen"
+        }
+      },
+      "calendar": {
+        "title": "Kalender",
+        "description": "Die Termine kommen aus den Kalendern in Home Assistant. **Alle vor dem Tablet können sie lesen, auch wenn es gesperrt ist.**",
+        "data": {
+          "calendars": "Kalender",
+          "lines": "Termine auf der Uhr",
+          "days": "Tage auf der Uhr",
+          "titles": "Zeigen, was es ist",
+          "write": "Neue Termine kommen in"
+        },
+        "data_description": {
+          "calendars": "Nichts ausgewählt: keine Termine auf diesem Tablet.",
+          "lines": "0: keine.",
+          "days": "1 ist nur heute.",
+          "titles": "Aus: nur Tag und Uhrzeit, auf der Uhr, bei Erinnerungen und per Sprache.",
+          "write": "Für „Trag morgen um 15 Uhr Zahnarzt ein“, am Tablet gesprochen. Leer: niemand kann das."
+        }
+      },
+      "calendar_which": {
+        "title": "Welche Termine zählen",
+        "description": "Die Wörter werden in Titel, Ort und Beschreibung eines Termins gesucht, auch innerhalb längerer Wörter. Du kannst Termine im Kalender selbst markieren, zum Beispiel mit `#tablet`.",
+        "data": {
+          "kind": "Art",
+          "only": "Nur mit einem dieser Wörter",
+          "important": "Wichtig mit einem dieser Wörter",
+          "never": "Nie mit einem dieser Wörter"
+        },
+        "data_description": {
+          "only": "Leer: alle.",
+          "important": "Sie zählen immer, sind auf der Uhr farbig, und andere machen ihnen Platz.",
+          "never": "Für Privates: wird nicht gezeigt, nicht angesagt und auch auf Nachfrage nicht genannt."
+        }
+      },
+      "calendar_remind": {
+        "title": "Erinnerungen",
+        "description": "Ruhezeiten des Tablets gelten auch für Erinnerungen.",
+        "data": {
+          "remind": "Erinnern",
+          "about": "Woran",
+          "before": "Wie lange vorher",
+          "evening": "Bei ganztägigen am Tag davor um"
+        },
+        "data_description": {
+          "evening": "Gut für die Müllabfuhr. Leer: an diese wird nicht erinnert."
         }
       }
     },

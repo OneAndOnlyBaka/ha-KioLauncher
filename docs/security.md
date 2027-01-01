@@ -20,6 +20,8 @@
 | The signing key of each tablet | In the entry of the tablet and in `custom_templates/kiolauncher.jinja` |
 | Names, rooms, doors, telephone numbers, messages, albums | In the entries |
 | Look, tiles and alarms of each tablet, the last ten times | In `.storage` |
+| Calendars of each tablet, and the words by which appointments count | In its entry |
+| Which tablets have appointments on the clock, and of which was reminded until a day after them: hashes with the key of the tablet, no titles | In `.storage` |
 | When a tablet was last heard of, and which signed reports were used | In `.storage` |
 
 **Not stored:** the password at the broker, the access token, the telephone account and the codes of doors. They go straight to the tablet. Of a user that is the login at the
@@ -32,7 +34,7 @@ Everything of this is in the backups of Home Assistant as well. Keep those safe:
 - Nothing is sent to the developer.
 - Once a day the integration asks GitHub for the latest version of the launcher. This can be switched off in the options of **All tablets**.
 - Messages to your phones go through the Home Assistant app, and with it through the push services of Google or Apple.
-- The report for help contains no keys, tokens, addresses, names, numbers or texts.
+- The report for help contains no keys, tokens, addresses, names, numbers or texts, and of the calendars only how many were chosen.
 
 ## What to know
 
@@ -44,6 +46,13 @@ Everything of this is in the backups of Home Assistant as well. Keep those safe:
   every device at the broker only its own topics. The lines the assistant shows do that for the tablets.
 - **Battery and alarm time** in the blueprints "Charge gently" and "Light before the alarm" are not signed. Somebody with a login for the topics of that
   tablet could switch the socket or the lamp at the wrong time.
+- **Appointments** of the calendars chosen for a tablet can be read and heard by everybody in front of it, also while it is locked. Whoever may speak to it, and
+  every signed-in user of Home Assistant, can ask for all of them, and enter new ones if a calendar is chosen for that. Keep private ones away with a word under
+  **Never**, or show only the time.
+- **On their way to the tablet** titles and places pass the broker, where whoever may read the topics of that tablet can read them: with the app Mosquitto
+  broker of Home Assistant OS that is every login, those of the other tablets too. What is spoken goes to the speech engine you chose, which may be a service
+  on the internet. Home Assistant itself keeps what was entered by voice in its history for some days, as it does for every action, and
+  writes everything it sends to the broker into its log while debug logging is on for `homeassistant.components.mqtt`.
 - **Photos** are seen on locked tablets.
 
 Found a problem? Please [report it privately](https://github.com/OneAndOnlyBaka/ha-KioLauncher/security/advisories/new).

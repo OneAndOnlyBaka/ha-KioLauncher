@@ -575,6 +575,27 @@
         "night": "Nacht",
         "display": "Scherm"
       }
+    },
+    "calendar_kind": {
+      "options": {
+        "all": "Alle",
+        "timed": "Alleen met een tijd",
+        "all_day": "Alleen voor de hele dag"
+      }
+    },
+    "calendar_remind": {
+      "options": {
+        "off": "Nee",
+        "card": "Met een kaart",
+        "spoken": "Met een omroepbericht",
+        "both": "Met beide"
+      }
+    },
+    "calendar_about": {
+      "options": {
+        "all": "Aan alle die tellen",
+        "important": "Alleen aan belangrijke"
+      }
     }
   },
   "exceptions": {
@@ -1335,6 +1356,7 @@
           "messages": "Berichten en omroepen",
           "voice": "Spraakassistent",
           "timers": "Timers",
+          "calendar": "Agenda",
           "intercom": "Intercom",
           "directory": "Telefoonlijst",
           "music": "Muziek",
@@ -1464,6 +1486,52 @@
         "description": "Deze tablet heeft het profiel **{profile}**. Wat je hier kiest, houdt hij voor zichzelf.",
         "data": {
           "own_groups": "Houdt zijn eigen"
+        }
+      },
+      "calendar": {
+        "title": "Agenda",
+        "description": "De afspraken komen uit de agenda's in Home Assistant. **Iedereen voor de tablet kan ze lezen, ook als hij vergrendeld is.**",
+        "data": {
+          "calendars": "Agenda's",
+          "lines": "Afspraken op de klok",
+          "days": "Dagen op de klok",
+          "titles": "Tonen wat het is",
+          "write": "Nieuwe afspraken komen in"
+        },
+        "data_description": {
+          "calendars": "Niets gekozen: geen afspraken op deze tablet.",
+          "lines": "0: geen.",
+          "days": "1 is alleen vandaag.",
+          "titles": "Uit: alleen de dag en de tijd, op de klok, in herinneringen en via spraak.",
+          "write": "Om afspraken in te spreken bij de tablet, in het Engels of Duits. Leeg: niemand kan dat."
+        }
+      },
+      "calendar_which": {
+        "title": "Welke afspraken tellen",
+        "description": "De woorden worden gezocht in de titel, de plaats en de beschrijving van een afspraak, ook binnen langere woorden. Je kunt afspraken in de agenda zelf markeren, bijvoorbeeld met `#tablet`.",
+        "data": {
+          "kind": "Soort",
+          "only": "Alleen met een van deze woorden",
+          "important": "Belangrijk met een van deze woorden",
+          "never": "Nooit met een van deze woorden"
+        },
+        "data_description": {
+          "only": "Leeg: alle.",
+          "important": "Ze tellen altijd, zijn gekleurd op de klok en andere maken er plaats voor.",
+          "never": "Voor wat privé is: niet getoond, niet uitgesproken en ook niet genoemd als iemand ernaar vraagt."
+        }
+      },
+      "calendar_remind": {
+        "title": "Herinneringen",
+        "description": "Stille tijden van de tablet gelden ook voor herinneringen.",
+        "data": {
+          "remind": "Herinneren",
+          "about": "Waaraan",
+          "before": "Hoe lang van tevoren",
+          "evening": "Bij afspraken voor de hele dag de dag ervoor om"
+        },
+        "data_description": {
+          "evening": "Handig voor de afvalinzameling. Leeg: daaraan wordt niet herinnerd."
         }
       }
     },

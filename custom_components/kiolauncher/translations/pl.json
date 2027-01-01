@@ -575,6 +575,27 @@
         "night": "Noc",
         "display": "Wyświetlacz"
       }
+    },
+    "calendar_kind": {
+      "options": {
+        "all": "Wszystkie",
+        "timed": "Tylko z godziną",
+        "all_day": "Tylko całodniowe"
+      }
+    },
+    "calendar_remind": {
+      "options": {
+        "off": "Nie",
+        "card": "Kartą",
+        "spoken": "Komunikatem głosowym",
+        "both": "Jednym i drugim"
+      }
+    },
+    "calendar_about": {
+      "options": {
+        "all": "O wszystkich, które się liczą",
+        "important": "Tylko o ważnych"
+      }
     }
   },
   "exceptions": {
@@ -1335,6 +1356,7 @@
           "messages": "Wiadomości i komunikaty głosowe",
           "voice": "Asystent głosowy",
           "timers": "Minutniki",
+          "calendar": "Kalendarz",
           "intercom": "Interkom",
           "directory": "Książka telefoniczna",
           "music": "Muzyka",
@@ -1464,6 +1486,52 @@
         "description": "Ten tablet ma profil **{profile}**. To, co tu wybierzesz, zachowuje jako własne.",
         "data": {
           "own_groups": "Zachowuje własne"
+        }
+      },
+      "calendar": {
+        "title": "Kalendarz",
+        "description": "Terminy pochodzą z kalendarzy w Home Assistant. **Każdy przed tabletem może je przeczytać, także gdy jest zablokowany.**",
+        "data": {
+          "calendars": "Kalendarze",
+          "lines": "Terminy na zegarze",
+          "days": "Dni na zegarze",
+          "titles": "Pokazuj, co to jest",
+          "write": "Nowe terminy trafiają do"
+        },
+        "data_description": {
+          "calendars": "Nic nie wybrano: brak terminów na tym tablecie.",
+          "lines": "0: żadne.",
+          "days": "1 to tylko dzisiaj.",
+          "titles": "Wyłączone: tylko dzień i godzina, na zegarze, w przypomnieniach i głosowo.",
+          "write": "Do wpisywania terminów głosem przy tablecie, po angielsku lub niemiecku. Puste: nikt nie może tego zrobić."
+        }
+      },
+      "calendar_which": {
+        "title": "Które terminy się liczą",
+        "description": "Słowa są wyszukiwane w tytule, miejscu i opisie terminu, także wewnątrz dłuższych słów. Możesz samodzielnie oznaczać terminy w kalendarzu, na przykład przez `#tablet`.",
+        "data": {
+          "kind": "Rodzaj",
+          "only": "Tylko z jednym z tych słów",
+          "important": "Ważne z jednym z tych słów",
+          "never": "Nigdy z jednym z tych słów"
+        },
+        "data_description": {
+          "only": "Puste: wszystkie.",
+          "important": "Zawsze się liczą, na zegarze są kolorowe, a inne ustępują im miejsca.",
+          "never": "Dla spraw prywatnych: nie są pokazywane, zapowiadane ani podawane na pytanie."
+        }
+      },
+      "calendar_remind": {
+        "title": "Przypomnienia",
+        "description": "Czas ciszy tabletu obowiązuje także dla przypomnień.",
+        "data": {
+          "remind": "Przypominaj",
+          "about": "O których",
+          "before": "Ile wcześniej",
+          "evening": "Dla całodniowych dzień wcześniej o"
+        },
+        "data_description": {
+          "evening": "Przydatne przy wywozie śmieci. Puste: bez przypomnień o nich."
         }
       }
     },

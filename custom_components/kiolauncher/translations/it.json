@@ -575,6 +575,27 @@
         "night": "Notte",
         "display": "Display"
       }
+    },
+    "calendar_kind": {
+      "options": {
+        "all": "Tutti",
+        "timed": "Solo con un orario",
+        "all_day": "Solo di tutto il giorno"
+      }
+    },
+    "calendar_remind": {
+      "options": {
+        "off": "No",
+        "card": "Con una scheda",
+        "spoken": "Con un annuncio",
+        "both": "Con entrambi"
+      }
+    },
+    "calendar_about": {
+      "options": {
+        "all": "Di tutti quelli che contano",
+        "important": "Solo di quelli importanti"
+      }
     }
   },
   "exceptions": {
@@ -1335,6 +1356,7 @@
           "messages": "Messaggi e annunci",
           "voice": "Assistente vocale",
           "timers": "Timer",
+          "calendar": "Calendario",
           "intercom": "Citofono",
           "directory": "Rubrica telefonica",
           "music": "Musica",
@@ -1464,6 +1486,52 @@
         "description": "Questo tablet ha il profilo **{profile}**. Ciò che scegli qui lo mantiene per sé.",
         "data": {
           "own_groups": "Tiene per sé"
+        }
+      },
+      "calendar": {
+        "title": "Calendario",
+        "description": "Gli appuntamenti vengono dai calendari di Home Assistant. **Chiunque sia davanti al tablet può leggerli, anche quando è bloccato.**",
+        "data": {
+          "calendars": "Calendari",
+          "lines": "Appuntamenti sull'orologio",
+          "days": "Giorni sull'orologio",
+          "titles": "Mostrare di che cosa si tratta",
+          "write": "I nuovi appuntamenti vanno in"
+        },
+        "data_description": {
+          "calendars": "Nessuno scelto: niente appuntamenti su questo tablet.",
+          "lines": "0: nessuno.",
+          "days": "1 è solo oggi.",
+          "titles": "Disattivato: solo giorno e ora, sull'orologio, nei promemoria e a voce.",
+          "write": "Per inserire appuntamenti parlando al tablet, in inglese o tedesco. Vuoto: nessuno può farlo."
+        }
+      },
+      "calendar_which": {
+        "title": "Quali appuntamenti contano",
+        "description": "Le parole vengono cercate nel titolo, nel luogo e nella descrizione di un appuntamento, anche dentro parole più lunghe. Puoi contrassegnare tu gli appuntamenti nel calendario, per esempio con `#tablet`.",
+        "data": {
+          "kind": "Tipo",
+          "only": "Solo con una di queste parole",
+          "important": "Importante con una di queste parole",
+          "never": "Mai con una di queste parole"
+        },
+        "data_description": {
+          "only": "Vuoto: tutti.",
+          "important": "Contano sempre, sono colorati sull'orologio e gli altri lasciano loro il posto.",
+          "never": "Per ciò che è privato: non viene mostrato, annunciato né detto se qualcuno chiede."
+        }
+      },
+      "calendar_remind": {
+        "title": "Promemoria",
+        "description": "Le ore di silenzio del tablet valgono anche per i promemoria.",
+        "data": {
+          "remind": "Ricordare",
+          "about": "Di quali",
+          "before": "Quanto tempo prima",
+          "evening": "Per quelli di tutto il giorno, il giorno prima alle"
+        },
+        "data_description": {
+          "evening": "Utile per la raccolta dei rifiuti. Vuoto: nessun promemoria per questi."
         }
       }
     },

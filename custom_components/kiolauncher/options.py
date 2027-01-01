@@ -10,11 +10,12 @@ import probatio as vol
 from homeassistant.config_entries import ConfigFlowResult, OptionsFlow
 from homeassistant.helpers import selector as sel
 
-from . import quiet, speech
+from . import agenda, quiet, speech
 from .archive import day_of
 from .const import (
     CONF_ROLE,
     OPT_ANNOUNCE_VOLUME,
+    OPT_CALENDAR,
     OPT_DIRECTORY,
     OPT_EVERYBODY,
     OPT_INTERCOM,
@@ -112,13 +113,15 @@ class TabletOptions(OptionsFlow):
     @override
     async def async_step_init(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
         """Ask what it is about."""
+        options_of = self.config_entry.options
         tablet = the_house(self.hass).by_entry(self.config_entry.entry_id)
         music = ["music"] if tablet and the_house(self.hass).music.source() else []
         profile = ["profile"] if the_house(self.hass).profiles.of(self.config_entry.entry_id) else []
         photos = ["photos"] if tablet and "photo_seconds" in tablet.config else []
         backup = ["backup"] if tablet and tablet.online and the_house(self.hass).archive.of(self.config_entry) else []
         telephone = ["directory"] if tablet and "sip_targets" in tablet.config else []
-        options = ["messages", "voice", "timers", *music, *photos, *profile, "intercom", *telephone, *backup]
+        calendar = ["calendar"] if self.hass.states.async_entity_ids("calendar") or options_of.get(OPT_CALENDAR) else []
+        options = ["messages", "voice", "timers", *calendar, *music, *photos, *profile, "intercom", *telephone, *backup]
         return self.async_show_menu(step_id="init", menu_options=options)
 
     async def async_step_messages(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
@@ -190,6 +193,83 @@ class TabletOptions(OptionsFlow):
             }
         )
         return self.async_show_form(step_id="voice", data_schema=schema)
+
+    async def async_step_calendar(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
+        """Ask which calendars the tablet has."""
+        old = dict(self.config_entry.options.get(OPT_CALENDAR) or {})
+        if user_input is not None:
+            if not user_input.get("calendars"):
+                rest = {key: value for key, value in self.config_entry.options.items() if key != OPT_CALENDAR}
+                return self.async_create_entry(data=rest)
+            self._data = user_input | {"lines": int(user_input["lines"]), "days": int(user_input["days"])}
+            return await self.async_step_calendar_which()
+        able = ["calendar.CalendarEntityFeature.CREATE_EVENT"]
+        # A calendar that is gone would keep the form from being sent.
+        known = [ident for ident in old.get("calendars", []) if self.hass.states.get(ident)]
+        write = old.get("write") if self.hass.states.get(str(old.get("write"))) else None
+        schema = vol.Schema(
+            {
+                # Not as a default: that would come back when somebody empties the field.
+                vol.Optional("calendars", description=suggested(known)): sel.EntitySelector(
+                    sel.EntitySelectorConfig(domain="calendar", multiple=True)
+                ),
+                vol.Required("lines", default=old.get("lines", 2)): sel.NumberSelector(
+                    sel.NumberSelectorConfig(min=0, max=agenda.MOST_LINES, step=1)
+                ),
+                vol.Required("days", default=old.get("days", 2)): sel.NumberSelector(
+                    sel.NumberSelectorConfig(min=1, max=agenda.MOST_DAYS, step=1)
+                ),
+                vol.Required("titles", default=old.get("titles", True)): sel.BooleanSelector(),
+                vol.Optional("write", description=suggested(write)): sel.EntitySelector(
+                    sel.EntitySelectorConfig(filter=[{"domain": "calendar", "supported_features": able}])
+                ),
+            }
+        )
+        return self.async_show_form(step_id="calendar", data_schema=schema, last_step=False)
+
+    async def async_step_calendar_which(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
+        """Ask by what the appointments are known that count."""
+        old = dict(self.config_entry.options.get(OPT_CALENDAR) or {})
+        if user_input is not None:
+            for key in ("only", "never", "important"):
+                words = (" ".join(word.split()) for word in user_input.get(key, []))
+                self._data[key] = list(dict.fromkeys(word for word in words if word))
+            self._data["kind"] = user_input["kind"]
+            return await self.async_step_calendar_remind()
+        words = sel.TextSelector(sel.TextSelectorConfig(multiple=True))
+        schema = vol.Schema(
+            {
+                vol.Required("kind", default=old.get("kind", agenda.ALL)): choice(
+                    [agenda.ALL, agenda.TIMED, agenda.WHOLE_DAY], "calendar_kind"
+                ),
+                vol.Optional("only", description=suggested(old.get("only", []))): words,
+                vol.Optional("important", description=suggested(old.get("important", []))): words,
+                vol.Optional("never", description=suggested(old.get("never", []))): words,
+            }
+        )
+        return self.async_show_form(step_id="calendar_which", data_schema=schema, last_step=False)
+
+    async def async_step_calendar_remind(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
+        """Ask whether and when it reminds of them."""
+        options = self.config_entry.options
+        old = dict(options.get(OPT_CALENDAR) or {})
+        if user_input is not None:
+            rule = self._data | user_input | {"before": int(user_input["before"])}
+            return self.async_create_entry(data={**options, OPT_CALENDAR: rule})
+        minutes = sel.NumberSelector(sel.NumberSelectorConfig(min=0, max=1440, step=1, unit_of_measurement="min", mode="box"))
+        schema = vol.Schema(
+            {
+                vol.Required("remind", default=old.get("remind", agenda.OFF)): choice(
+                    [agenda.OFF, agenda.CARD, agenda.SPOKEN, agenda.BOTH], "calendar_remind"
+                ),
+                vol.Required("about", default=old.get("about", agenda.ALL)): choice(
+                    [agenda.ALL, agenda.IMPORTANT], "calendar_about"
+                ),
+                vol.Required("before", default=old.get("before", 15)): minutes,
+                vol.Optional("evening", description=suggested(old.get("evening"))): sel.TimeSelector(),
+            }
+        )
+        return self.async_show_form(step_id="calendar_remind", data_schema=schema)
 
     async def async_step_timers(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
         """Ask where its timers are shown, too."""

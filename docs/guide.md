@@ -149,6 +149,36 @@ tablet can be shown.
 Under **Messages and announcements** in the options of a tablet: between two times, while something such as a schedule is on, or always. Messages
 then wait or come without switching the display on, and announcements are left out. **Urgent** ones come through. Alarms and timers always ring.
 
+## Calendar
+
+Appointments come from the calendars you have in Home Assistant. Which ones a tablet has is chosen under **Calendar** in its options; the choice appears as
+soon as Home Assistant has a calendar. **Everybody in front of the tablet can read them, also while it is locked.**
+
+- **On the clock:** up to three appointments, such as "Today 15:00 Dentist", for as many days ahead as you like. They go when they are over. They share the
+  clock with everything else Home Assistant writes there, which has three lines in all; alarms and warnings come first.
+- **Reminders:** a card, an announcement or both, some time before. For all-day ones, such as the waste collection, at a time on the day before. Each comes
+  once, and again if the appointment is moved or gets another title; the card goes if the appointment is deleted. Of each calendar at most three come at once and
+  twelve in an hour, important ones first, so that a calendar of somebody else cannot fill the tablet. [Quiet times](#quiet-times) count: a card then waits until ten minutes after the beginning at most, an
+  announcement is left out.
+- **By voice:** "what's on my calendar tomorrow", "add dentist to my calendar tomorrow at 3 pm". See [Voice](#voice).
+
+**Which appointments count** you decide by what they have in common:
+
+| | |
+|---|---|
+| **Kind** | All, only those with a time of day, or only all-day ones |
+| **Only with one of these words** | The others are left out on the clock and in reminders |
+| **Important with one of these words** | They always count, are coloured on the clock, and others make room for them. You can be reminded of these only |
+| **Never with one of these words** | For what is private: not shown, not spoken, and not told when somebody asks |
+
+If an appointment is in two of the calendars, a word in one of them counts for both. A word is looked for in the title, the place and the description, in small or capital letters, also within longer words: `dent` finds "Dentist" and "Accident". So a mark of
+your own works in every calendar: write `#tablet` into the description of an appointment, and choose it here.
+
+With **Show what they are** off, the tablet shows and says only the day and the time.
+
+Calendars are read every ten minutes, and within a minute after Home Assistant has looked at one. An appointment made elsewhere, such as on your phone, takes as long
+as its calendar needs to get it, often a quarter of an hour. If one of two calendars cannot be read after a start of Home Assistant, the words in it do not count yet.
+
 ## Alarms and timers
 
 Every tablet has its own alarms. With **Share an alarm** you choose one and the tablets it is for: changed on one, it changes on all. You decide whether
@@ -185,6 +215,8 @@ the integration, in English and German:
 | "turn off the display", "make the screen brighter", "screen to 50 percent", "turn on night mode" | The tablet itself. "Turn off the display in the kitchen" is for another one |
 | "cancel the timer", "cancel all timers" | The timers of this tablet, also those started by hand |
 | "play music", "play the radio", "what's playing" | Goes on, or begins with the first favourite in Music Assistant |
+| "what's on my calendar today", "do I have any appointments on Friday", "what's planned next week", "when is my next appointment" | The [calendars](#calendar) of this tablet, except for what is never to be told. Only and kind are for the clock and reminders |
+| "add dentist to my calendar tomorrow at 3 pm", "create an appointment with Anna on Monday from 9 to 10 am" | Goes into the calendar chosen for new appointments. It lasts an hour unless you say how long, and the whole day without a time. Three o'clock without more is in the afternoon. The answer says what was entered |
 | "sleep timer 30 minutes" | Music and films stop then |
 | "go home", "show the cameras in the kitchen" | The tiles, or a view of your dashboards by its name, here or in another room |
 | "tell everybody dinner is ready" | An announcement everywhere but here |
@@ -197,7 +229,9 @@ sentences above work with such an agent, too.
 - **Displays and alarms are not lights and switches for the voice assistant**, or "turn off the lights" would leave the tablets dark. You can expose
   them again under **Settings → Voice assistants → Expose**.
 - **If it often mishears you**, take a larger speech model. In a test with a computer voice and 25 German sentences, Whisper `base` led to the right
-  result for 15 and `small` for 20. Nobody has tried the sentences with a real voice across a room yet.
+  result for 15 and `small` for 20. Of 14 sentences about
+  appointments `base` led to the right one for 8: questions mostly worked, entering less often, so listen to the answer. Nobody has tried the sentences with a real voice across a room yet.
+- Repeating appointments cannot be entered by voice, and none can be changed or deleted. Do that in the calendar.
 - While an alarm rings the tablet does not listen for its wake word: start the assistant by its button, or touch the alarm.
 
 Under **Voice assistant** in the options you choose who answers, when the tablet waits for its wake word and whether it listens while locked. The

@@ -575,6 +575,27 @@
         "night": "Noche",
         "display": "Pantalla"
       }
+    },
+    "calendar_kind": {
+      "options": {
+        "all": "Todas",
+        "timed": "Solo con hora",
+        "all_day": "Solo de todo el día"
+      }
+    },
+    "calendar_remind": {
+      "options": {
+        "off": "No",
+        "card": "Con una tarjeta",
+        "spoken": "Con un anuncio",
+        "both": "Con ambos"
+      }
+    },
+    "calendar_about": {
+      "options": {
+        "all": "De todas las que cuentan",
+        "important": "Solo de las importantes"
+      }
     }
   },
   "exceptions": {
@@ -1335,6 +1356,7 @@
           "messages": "Mensajes y anuncios",
           "voice": "Asistente de voz",
           "timers": "Temporizadores",
+          "calendar": "Calendario",
           "intercom": "Intercomunicador",
           "directory": "Directorio telefónico",
           "music": "Música",
@@ -1464,6 +1486,52 @@
         "description": "Esta tableta tiene el perfil **{profile}**. Lo que elijas aquí lo mantiene por su cuenta.",
         "data": {
           "own_groups": "Mantiene por su cuenta"
+        }
+      },
+      "calendar": {
+        "title": "Calendario",
+        "description": "Las citas vienen de los calendarios de Home Assistant. **Cualquiera que esté ante la tableta puede leerlas, también cuando está bloqueada.**",
+        "data": {
+          "calendars": "Calendarios",
+          "lines": "Citas en el reloj",
+          "days": "Días en el reloj",
+          "titles": "Mostrar qué son",
+          "write": "Las citas nuevas van a"
+        },
+        "data_description": {
+          "calendars": "Ninguno elegido: no hay citas en esta tableta.",
+          "lines": "0: ninguna.",
+          "days": "1 es solo hoy.",
+          "titles": "Desactivado: solo el día y la hora, en el reloj, en los recordatorios y por voz.",
+          "write": "Para anotar citas hablando a la tableta, en inglés o alemán. Vacío: nadie puede hacerlo."
+        }
+      },
+      "calendar_which": {
+        "title": "Qué citas cuentan",
+        "description": "Las palabras se buscan en el título, el lugar y la descripción de una cita, también dentro de palabras más largas. Puedes marcar tú las citas en el calendario, por ejemplo con `#tablet`.",
+        "data": {
+          "kind": "Tipo",
+          "only": "Solo con una de estas palabras",
+          "important": "Importante con una de estas palabras",
+          "never": "Nunca con una de estas palabras"
+        },
+        "data_description": {
+          "only": "Vacío: todas.",
+          "important": "Siempre cuentan, aparecen en color en el reloj y las demás les dejan sitio.",
+          "never": "Para lo privado: no se muestra, no se anuncia ni se dice si alguien pregunta."
+        }
+      },
+      "calendar_remind": {
+        "title": "Recordatorios",
+        "description": "Las horas de silencio de la tableta valen también para los recordatorios.",
+        "data": {
+          "remind": "Recordar",
+          "about": "De cuáles",
+          "before": "Con cuánta antelación",
+          "evening": "Las de todo el día, el día anterior a las"
+        },
+        "data_description": {
+          "evening": "Útil para la recogida de basura. Vacío: no se recuerdan."
         }
       }
     },

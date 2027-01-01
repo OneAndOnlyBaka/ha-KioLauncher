@@ -575,6 +575,27 @@
         "night": "Noite",
         "display": "Ecrã"
       }
+    },
+    "calendar_kind": {
+      "options": {
+        "all": "Todos",
+        "timed": "Só com hora",
+        "all_day": "Só de dia inteiro"
+      }
+    },
+    "calendar_remind": {
+      "options": {
+        "off": "Não",
+        "card": "Com um cartão",
+        "spoken": "Com um anúncio",
+        "both": "Com ambos"
+      }
+    },
+    "calendar_about": {
+      "options": {
+        "all": "De todos os que contam",
+        "important": "Só dos importantes"
+      }
     }
   },
   "exceptions": {
@@ -1335,6 +1356,7 @@
           "messages": "Mensagens e anúncios",
           "voice": "Assistente de voz",
           "timers": "Temporizadores",
+          "calendar": "Calendário",
           "intercom": "Intercomunicador",
           "directory": "Lista telefónica",
           "music": "Música",
@@ -1464,6 +1486,52 @@
         "description": "Este tablet tem o perfil **{profile}**. O que escolher aqui, o tablet mantém como seu.",
         "data": {
           "own_groups": "Mantém o seu"
+        }
+      },
+      "calendar": {
+        "title": "Calendário",
+        "description": "Os compromissos vêm dos calendários do Home Assistant. **Qualquer pessoa em frente ao tablet pode lê-los, mesmo quando está bloqueado.**",
+        "data": {
+          "calendars": "Calendários",
+          "lines": "Compromissos no relógio",
+          "days": "Dias no relógio",
+          "titles": "Mostrar o que são",
+          "write": "Os novos compromissos vão para"
+        },
+        "data_description": {
+          "calendars": "Nenhum escolhido: sem compromissos neste tablet.",
+          "lines": "0: nenhum.",
+          "days": "1 é só hoje.",
+          "titles": "Desligado: só o dia e a hora, no relógio, nos lembretes e por voz.",
+          "write": "Para registar compromissos falando com o tablet, em inglês ou alemão. Vazio: ninguém o pode fazer."
+        }
+      },
+      "calendar_which": {
+        "title": "Que compromissos contam",
+        "description": "As palavras são procuradas no título, no local e na descrição de um compromisso, também dentro de palavras mais longas. Pode marcar os compromissos no calendário, por exemplo com `#tablet`.",
+        "data": {
+          "kind": "Tipo",
+          "only": "Só com uma destas palavras",
+          "important": "Importante com uma destas palavras",
+          "never": "Nunca com uma destas palavras"
+        },
+        "data_description": {
+          "only": "Vazio: todos.",
+          "important": "Contam sempre, aparecem a cores no relógio e os outros dão-lhes lugar.",
+          "never": "Para o que é privado: não é mostrado, anunciado nem dito quando alguém pergunta."
+        }
+      },
+      "calendar_remind": {
+        "title": "Lembretes",
+        "description": "As horas de silêncio do tablet também valem para os lembretes.",
+        "data": {
+          "remind": "Lembrar",
+          "about": "De quais",
+          "before": "Com quanta antecedência",
+          "evening": "Para os de dia inteiro, na véspera às"
+        },
+        "data_description": {
+          "evening": "Útil para a recolha do lixo. Vazio: sem lembrete para esses."
         }
       }
     },
