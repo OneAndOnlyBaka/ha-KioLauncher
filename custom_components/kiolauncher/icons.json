@@ -105,6 +105,9 @@
     "button": {
       "ring": {
         "default": "mdi:bell-ring"
+      },
+      "apply_profiles": {
+        "default": "mdi:palette-swatch"
       }
     },
     "event": {

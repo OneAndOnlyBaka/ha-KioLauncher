@@ -174,7 +174,14 @@
       "photos_shut": "{number} folders could not be opened.",
       "photos_lost": "⚠ The folder is only inside the container of Home Assistant and is lost with its next update. Mount a folder of the computer there, for example as `/media`.",
       "photos_not_told": "These tablets do not take their photos from here yet: {names}. Set them up again once and switch the photos on.",
-      "photos_upload": "To upload photos: Media → My media → {path}."
+      "photos_upload": "To upload photos: Media → My media → {path}.",
+      "group_tiles": "Tiles",
+      "group_look": "Colours and background",
+      "group_clock": "Clock and rest screen",
+      "group_night": "Night",
+      "group_display": "Display",
+      "profile_same": "no change",
+      "profile_later": "as soon as it is connected"
     },
     "de": {
       "all_tablets": "Alle Tablets",
@@ -208,7 +215,14 @@
       "photos_shut": "{number} Ordner ließen sich nicht öffnen.",
       "photos_lost": "⚠ Der Ordner liegt nur im Container von Home Assistant und geht mit dessen nächster Aktualisierung verloren. Binde dort einen Ordner des Rechners ein, zum Beispiel als `/media`.",
       "photos_not_told": "Diese Tablets nehmen ihre Fotos noch nicht von hier: {names}. Richte sie einmal neu ein und schalte dabei die Fotos ein.",
-      "photos_upload": "Fotos hochladen: Medien → Meine Medien → {path}."
+      "photos_upload": "Fotos hochladen: Medien → Meine Medien → {path}.",
+      "group_tiles": "Kacheln",
+      "group_look": "Farben und Hintergrund",
+      "group_clock": "Uhr und Ruhebildschirm",
+      "group_night": "Nacht",
+      "group_display": "Display",
+      "profile_same": "keine Änderung",
+      "profile_later": "sobald es verbunden ist"
     }
   }
 }

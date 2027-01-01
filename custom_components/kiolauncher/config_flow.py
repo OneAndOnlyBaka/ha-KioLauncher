@@ -55,6 +55,7 @@ from .const import (
     SUB_DOOR,
     SUB_GROUP,
     SUB_PHONE,
+    SUB_PROFILE,
     SUB_TEMPLATE,
 )
 from .downloads import DOWNLOAD_URL
@@ -62,6 +63,7 @@ from .house import the_house
 from .options import HouseOptions, TabletOptions
 from .pairing import is_device_id, is_hex64, normalize_code
 from .parts import AlarmFlow, DoorFlow, GroupFlow, PhoneFlow, TemplateFlow
+from .profile_steps import ProfileFlow
 from .repairs import REMOVED
 from .signing import Seen, Signer
 from .tablet import discovery_node, now_ms
@@ -153,7 +155,7 @@ class KioLauncherFlow(TalkSteps, domain=DOMAIN):
             return {}
         return {
             SUB_ALARM: AlarmFlow, SUB_ALBUM: AlbumFlow, SUB_DOOR: DoorFlow, SUB_GROUP: GroupFlow, SUB_PHONE: PhoneFlow,
-            SUB_TEMPLATE: TemplateFlow,
+            SUB_PROFILE: ProfileFlow, SUB_TEMPLATE: TemplateFlow,
         }
 
     @property

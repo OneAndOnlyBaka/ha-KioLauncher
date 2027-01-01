@@ -88,6 +88,7 @@ async def _load_house(hass: HomeAssistant, entry: ConfigEntry) -> None:
     house.music.start(entry)
     await house.archive.load()
     house.health.start(entry)
+    await house.profiles.start(entry)
     if entry.options.get(OPT_UPDATES, True):
         releases.watch(hass, entry, house)
     for part in entry.subentries.values():

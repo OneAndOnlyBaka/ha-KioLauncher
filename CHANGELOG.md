@@ -41,6 +41,8 @@ them together.
 - Photos for the clock: albums for one tablet, several or all, made of a folder you upload to, other folders and network
   drives, or albums of services that Home Assistant shows among its media. Added and deleted photos follow by themselves,
   within ten minutes. Nobody can change them over the broker.
+- Profiles: take tiles, colours, clock, night or display settings from one tablet and give them to others. A tablet can keep
+  parts for itself. What somebody changes there later is shown as a difference and never overwritten by itself.
 - A note under Repairs when a tablet needs somebody: not heard of for an hour, battery almost empty, a wrong clock, a key
   that does not fit, no encryption or signatures, a certificate of the broker that expires.
 - Backups: look, tiles and alarms of each tablet, the last ten times something changed. Put one back whenever you like.

@@ -61,6 +61,9 @@ OPT_VOICE = "voice"
 # Whether the player of a tablet is kept in the room of the tablet.
 OPT_PLAYER_ROOM = "player_room"
 
+# What of the look a tablet keeps for itself, whatever its profile says.
+OPT_OWN_GROUPS = "own_groups"
+
 # Chosen for the house.
 OPT_EVERYBODY = "everybody"
 OPT_PHONES = "phones"
@@ -80,4 +83,5 @@ SUB_DOOR = "door"
 DOOR_MODEL = "Door"
 SUB_GROUP = "group"
 SUB_PHONE = "phone"
+SUB_PROFILE = "profile"
 SUB_TEMPLATE = "message"

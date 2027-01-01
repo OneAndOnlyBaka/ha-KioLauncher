@@ -551,6 +551,15 @@
         "yes": "Yes",
         "no": "No"
       }
+    },
+    "settings": {
+      "options": {
+        "tiles": "Tiles",
+        "look": "Colours and background",
+        "clock": "Clock and rest screen",
+        "night": "Night",
+        "display": "Display"
+      }
     }
   },
   "exceptions": {
@@ -1220,6 +1229,12 @@
               "desk": "Desk",
               "alarm_clock": "Alarm clock"
             }
+          },
+          "profile": {
+            "name": "Profile"
+          },
+          "differs_in": {
+            "name": "Differs in"
           }
         }
       },
@@ -1270,6 +1285,9 @@
     "button": {
       "ring": {
         "name": "Ring for a try"
+      },
+      "apply_profiles": {
+        "name": "Apply profiles"
       }
     }
   },
@@ -1298,7 +1316,8 @@
           "directory": "Telephone directory",
           "music": "Music",
           "photos": "Photos",
-          "backup": "Put a backup back"
+          "backup": "Put a backup back",
+          "profile": "Profile"
         }
       },
       "times": {
@@ -1415,6 +1434,13 @@
         "description": "The look, the tiles and the alarms of the tablet are kept once a day if something has changed, the last ten times. Passwords, keys, numbers, door codes and the choice of photos are never in it.\n\nAlarms made since then stay.",
         "data": {
           "state": "From"
+        }
+      },
+      "profile": {
+        "title": "Profile",
+        "description": "This tablet has the profile **{profile}**. What you choose here it keeps for itself.",
+        "data": {
+          "own_groups": "Keeps its own"
         }
       }
     },
@@ -1786,6 +1812,55 @@
       "abort": {
         "no_media": "Home Assistant shows no media. Add `media_source:` to `configuration.yaml` and restart it.",
         "reconfigure_successful": "The album was changed."
+      }
+    },
+    "profile": {
+      "entry_type": "Profile",
+      "initiate_flow": {
+        "user": "Add profile",
+        "reconfigure": "Change profile"
+      },
+      "step": {
+        "user": {
+          "title": "The same look on several tablets",
+          "description": "Set one tablet up as you like it, then give its look to others. A change made at a tablet later stays there. It is shown as a difference, and \"Apply profiles\" brings the look back.",
+          "data": {
+            "name": "Name",
+            "source": "Take the look from",
+            "groups": "What belongs to it",
+            "tablets": "Tablets that get it"
+          },
+          "data_description": {
+            "tablets": "Each tablet has one profile. It is taken out of the one it has now."
+          }
+        },
+        "reconfigure": {
+          "title": "The same look on several tablets",
+          "description": "Saving gives the profile to its tablets again.",
+          "data": {
+            "name": "Name",
+            "source": "Take the look from",
+            "groups": "What belongs to it",
+            "tablets": "Tablets that get it"
+          },
+          "data_description": {
+            "source": "Empty: the profile keeps the look it has.",
+            "tablets": "Each tablet has one profile. It is taken out of the one it has now."
+          }
+        },
+        "check": {
+          "title": "What will change",
+          "description": "{changes}\n\nMicrophone, camera, lock, telephone, addresses and photos are never part of a profile."
+        }
+      },
+      "error": {
+        "no_name": "It needs a name.",
+        "name_taken": "There is a profile with this name already.",
+        "no_groups": "Choose at least one."
+      },
+      "abort": {
+        "nobody_there": "No tablet has reported its settings yet.",
+        "reconfigure_successful": "The profile was changed."
       }
     }
   }

@@ -28,6 +28,7 @@ from .mosquitto import Certificate
 from .music import Music
 from .numbers import Directory
 from .pages import Showing
+from .profiles import Profiles
 from .sentences import Sentences
 from .tablet import Heard, Tablet
 from .timers import Timers
@@ -69,6 +70,7 @@ class House:
         self.music = Music(self)
         self.albums = Albums(self)
         self.archive = Archive(self)
+        self.profiles = Profiles(self)
         self.health = Health(self)
         self.sentences = Sentences(self)
         # Launcher that is offered on GitHub, once somebody has looked.

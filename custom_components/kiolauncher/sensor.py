@@ -52,7 +52,14 @@ class Condition(TabletEntity, SensorEntity):
     @property
     @override
     def extra_state_attributes(self) -> dict[str, Any]:
-        return {"version": self.tablet.states.get("version"), "role": self.tablet.entry.options.get("role")}
+        profiles = self.house.profiles
+        profile = profiles.of(self.tablet.entry.entry_id)
+        return {
+            "version": self.tablet.states.get("version"),
+            "role": self.tablet.entry.options.get("role"),
+            "profile": profile.title if profile else None,
+            "differs_in": list(profiles.differences(self.tablet)),
+        }
 
 
 class Reachable(HouseEntity, SensorEntity):

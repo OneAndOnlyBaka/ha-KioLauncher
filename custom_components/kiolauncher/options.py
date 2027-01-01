@@ -18,6 +18,7 @@ from .const import (
     OPT_DIRECTORY,
     OPT_EVERYBODY,
     OPT_INTERCOM,
+    OPT_OWN_GROUPS,
     OPT_PHONES,
     OPT_PLAYER_ROOM,
     OPT_QUIET,
@@ -33,6 +34,7 @@ from .house import the_house
 from .intercom import RING_TIME
 from .music import MUSIC_ASSISTANT
 from .numbers import is_number
+from .settings import GROUPS
 from .tablet import Tablet
 from .voice import KEEP
 from .words import reply, word
@@ -49,6 +51,15 @@ _OTHER_CLOCK = "forest"
 def choice(options: list[str], key: str) -> sel.SelectSelector:
     """Return a choice whose names are in the translations."""
     return sel.SelectSelector(sel.SelectSelectorConfig(options=options, translation_key=key))
+
+
+def several_groups() -> sel.SelectSelector:
+    """Ask for groups of settings."""
+    return sel.SelectSelector(
+        sel.SelectSelectorConfig(
+            options=list(GROUPS), multiple=True, translation_key="settings", mode=sel.SelectSelectorMode.LIST
+        )
+    )
 
 
 def suggested(value: Any) -> dict[str, Any]:
@@ -103,10 +114,11 @@ class TabletOptions(OptionsFlow):
         """Ask what it is about."""
         tablet = the_house(self.hass).by_entry(self.config_entry.entry_id)
         music = ["music"] if tablet and the_house(self.hass).music.source() else []
+        profile = ["profile"] if the_house(self.hass).profiles.of(self.config_entry.entry_id) else []
         photos = ["photos"] if tablet and "photo_seconds" in tablet.config else []
         backup = ["backup"] if tablet and tablet.online and the_house(self.hass).archive.of(self.config_entry) else []
         telephone = ["directory"] if tablet and "sip_targets" in tablet.config else []
-        options = ["messages", "voice", "timers", *music, *photos, "intercom", *telephone, *backup]
+        options = ["messages", "voice", "timers", *music, *photos, *profile, "intercom", *telephone, *backup]
         return self.async_show_menu(step_id="init", menu_options=options)
 
     async def async_step_messages(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
@@ -255,6 +267,18 @@ class TabletOptions(OptionsFlow):
         album = house.albums.of(self.config_entry.entry_id)
         return self.async_show_form(
             step_id="photos", data_schema=schema, description_placeholders={"album": album.title if album else "–"}
+        )
+
+    async def async_step_profile(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
+        """Ask what it keeps for itself."""
+        options = self.config_entry.options
+        if user_input is not None:
+            return self.async_create_entry(data={**options, OPT_OWN_GROUPS: user_input[OPT_OWN_GROUPS]})
+        part = the_house(self.hass).profiles.of(self.config_entry.entry_id)
+        schema = vol.Schema({vol.Required(OPT_OWN_GROUPS, default=options.get(OPT_OWN_GROUPS, [])): several_groups()})
+        return self.async_show_form(
+            step_id="profile", data_schema=schema,
+            description_placeholders={"profile": part.title if part else "–"},
         )
 
     async def async_step_backup(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
