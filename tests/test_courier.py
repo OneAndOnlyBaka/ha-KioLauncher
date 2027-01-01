@@ -3,6 +3,8 @@
 
 import asyncio
 from datetime import timedelta
+from types import SimpleNamespace
+from unittest.mock import patch
 
 import pytest
 from homeassistant.core import SupportsResponse
@@ -197,6 +199,24 @@ async def test_where_an_announcement_was_heard(hass, two):
     await asyncio.sleep(0.01)
     other.report("announce/result", {"id": other.heard("announce")[0]["id"], "heard": False, "problem": "in a call"})
     assert await asked == {"heard": [], "not_heard": {"Hall": "in a call"}}
+
+
+async def test_a_language_is_named_as_the_voice_names_it(hass, two):
+    one, _, first, _ = two
+    hass.config.components.add("tts")
+    voice = SimpleNamespace(supported_languages=["en_US", "de_DE"])
+    with (
+        patch("homeassistant.components.tts.helper.get_engine_instance", return_value=voice),
+        patch("custom_components.kiolauncher.speech._voice", return_value="tts.voice"),
+    ):
+        asked = asyncio.ensure_future(call(hass, "announce", {**everywhere(first), "message": "Essen", "language": "de"}, True))
+        await asyncio.sleep(0.01)
+        spoken = one.heard("announce")[0]
+        assert (spoken["language"], spoken["engine"]) == ("de_DE", "tts.voice")
+        one.report("announce/result", {"id": spoken["id"], "heard": True})
+        await asked
+        with pytest.raises(ServiceValidationError, match="does not speak pl"):
+            await call(hass, "announce", {**everywhere(first), "message": "Obiad", "language": "pl"}, True)
 
 
 async def test_timers_and_alarms(hass, two):

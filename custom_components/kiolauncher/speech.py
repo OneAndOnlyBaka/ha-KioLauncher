@@ -1,14 +1,18 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
-"""Speaks on speakers that are no tablets, with the voice Home Assistant has anyway."""
+"""Finds the voice for an announcement, and speaks on speakers that are no tablets."""
 
 from __future__ import annotations
 
 import logging
 from collections.abc import Iterable
 from contextlib import suppress
+from typing import Any
 
 from homeassistant.core import HomeAssistant
 from homeassistant.exceptions import HomeAssistantError
+from homeassistant.util.language import matches
+
+from .messages import Unfit
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -25,6 +29,21 @@ def _voice(hass: HomeAssistant) -> str | None:
             if engine := assist_pipeline.async_get_pipeline(hass).tts_engine:
                 return engine
     return tts.async_default_engine(hass)
+
+
+def settle(hass: HomeAssistant, payload: dict[str, Any]) -> dict[str, Any]:
+    """Name a wanted language the way the voice does: one says "de", another "de_DE", and neither takes the other."""
+    language = payload.get("language")
+    if not language or "tts" not in hass.config.components or (engine := payload.get("engine") or _voice(hass)) is None:
+        return payload
+    from homeassistant.components.tts.helper import get_engine_instance
+
+    if (voice := get_engine_instance(hass, engine)) is None:
+        return payload
+    if not (found := matches(language, voice.supported_languages, country=hass.config.country)):
+        raise Unfit("no_language", language=language, voice=engine)
+    # The engine belongs to it, or a tablet would look for the language at the voice of its own assistant.
+    return payload | {"language": found[0], "engine": engine}
 
 
 async def on_speakers(

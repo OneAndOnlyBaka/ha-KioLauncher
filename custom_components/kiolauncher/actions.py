@@ -15,7 +15,7 @@ from homeassistant.helpers import device_registry as dr
 from homeassistant.helpers import entity_registry as er
 from homeassistant.helpers.target import TargetSelection, async_extract_referenced_entity_ids
 
-from . import messages, templates
+from . import messages, speech, templates
 from .const import DOMAIN
 from .house import House, the_house
 from .messages import Unfit
@@ -165,7 +165,7 @@ async def _announce(call: ServiceCall) -> ServiceResponse:
     house = the_house(call.hass)
     outcome = await house.announce(
         _need_tablets(call),
-        _fits(lambda: messages.announcement(call.data)),
+        _fits(lambda: speech.settle(call.hass, messages.announcement(call.data))),
         urgent=call.data["urgent"],
         show=call.data["show_text"],
         speakers=call.data.get("speakers", ()),

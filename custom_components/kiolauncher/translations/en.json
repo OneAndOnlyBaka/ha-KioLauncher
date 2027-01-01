@@ -565,6 +565,9 @@
     "too_much_text": {
       "message": "An announcement has at most {most} characters."
     },
+    "no_language": {
+      "message": "The voice {voice} does not speak {language}."
+    },
     "no_template": {
       "message": "There is no message called {name}."
     },
