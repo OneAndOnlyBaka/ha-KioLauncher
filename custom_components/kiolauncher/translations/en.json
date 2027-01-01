@@ -91,7 +91,7 @@
       },
       "secure_app": {
         "title": "Encryption for the Mosquitto app",
-        "description": "1. Save the [certificate]({certificate}) and the [key]({key}) in the folder `ssl` of Home Assistant. If files with these names are there already, choose others.\n2. Under **Settings → Apps → Mosquitto broker → Configuration**, set:\n```\n{options}\n```\n3. Make sure port 8883 is switched on under **Network** there, and start the app again.\n\nThen go on: the assistant checks again."
+        "description": "1. Save the [certificate]({certificate}) and the [key]({key}) in the folder `ssl` of Home Assistant. If files with these names are there already, choose others. The app **Samba share**, for example, opens this folder to your computer; Home Assistant itself cannot write there.\n2. Under **Settings → Apps → Mosquitto broker → Configuration**, set:\n```\n{options}\n```\n3. Make sure port 8883 is switched on under **Network** there, and start the app again.\n\nThen go on: the assistant checks again."
       },
       "plain_broker": {
         "title": "Unencrypted: what can happen",
@@ -103,6 +103,14 @@
       "login": {
         "title": "Login at the broker",
         "description": "A login of its own limits the tablet to its own topics. If it is lost, you lock out only this one.",
+        "menu_options": {
+          "new_login": "Make a login for this tablet (recommended)",
+          "known_login": "Enter a login"
+        }
+      },
+      "login_app": {
+        "title": "Login at the broker",
+        "description": "A login of its own for each tablet: if one is lost, you lock out only this one. The assistant makes it as a user of Home Assistant without rights to administer, which the Mosquitto app lets in, too.\n\nThe app does not limit a login to the topics of its tablet. Commands stay protected by the signature.",
         "menu_options": {
           "new_login": "Make a login for this tablet (recommended)",
           "known_login": "Enter a login"
@@ -660,7 +668,7 @@
       "title": "{name} was removed",
       "fix_flow": {
         "step": {
-          "init": {
+          "confirm": {
             "title": "{name} was removed",
             "description": "The tablet still has a key for signed commands here, and a user if the assistant made one. As long as both are there, its entities and automations over MQTT go on working.\n\nDelete them if the tablet is no longer used, was lost or was sold. The login at the broker has to be deleted there.",
             "data": {

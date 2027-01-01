@@ -9,6 +9,8 @@
 - **Encryption** is the default for the broker and Home Assistant. Every exception is confirmed in words and stays under Repairs.
 - **Touch only:** no command answers a call, opens a microphone or hands a call on.
 - **Accounts:** each tablet gets a user without administrator rights and a login at the broker for its own topics only.
+  With the app Mosquitto broker of Home Assistant OS that user is the login at the broker as well, and the app lets every login read and write all topics.
+  Commands to the tablets are protected by their signatures there; what other devices say at this broker is not.
 
 ## What is stored in Home Assistant
 

@@ -23,10 +23,15 @@ class RemovedFlow(RepairsFlow):
 
     @override
     async def async_step_init(self, user_input: dict[str, str] | None = None) -> RepairsFlowResult:
+        """Begin. Home Assistant passes the id of the note here, which is no answer of anybody."""
+        return await self.async_step_confirm()
+
+    async def async_step_confirm(self, user_input: dict[str, Any] | None = None) -> RepairsFlowResult:
         """Ask first."""
         if user_input is None:
             schema = vol.Schema({vol.Required("delete", default=True): bool})
-            return self.async_show_form(step_id="init", data_schema=schema, description_placeholders={"name": self._left["name"]})
+            named = {"name": self._left["name"]}
+            return self.async_show_form(step_id="confirm", data_schema=schema, description_placeholders=named)
         house = the_house(self.hass)
         if user_input["delete"]:
             if self._left["topic"] in {entry.data["topic"] for entry in house.tablet_entries()}:

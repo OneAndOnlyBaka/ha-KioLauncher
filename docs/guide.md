@@ -50,7 +50,8 @@ The assistant looks whether your broker encrypts. If it does not, choose **Set u
 
 - **Mosquitto in a container or elsewhere:** download certificate and key, and copy the lines shown into `mosquitto.conf`, your compose file,
   the password file and the access rights. Then choose **Check again**.
-- **The app Mosquitto broker** of Home Assistant OS: put the two files into the folder `ssl` and enter what is shown in the configuration of the app.
+- **The app Mosquitto broker** of Home Assistant OS: put the two files into the folder `ssl`, for example with the app Samba share, and enter what is
+  shown in the configuration of the app. The login for each tablet is made by the assistant, as a user of Home Assistant without rights to administer.
 
 The integration shows what to do and never touches your broker. If a certificate comes from somewhere else and nobody vouches for it, you compare
 its fingerprint once.

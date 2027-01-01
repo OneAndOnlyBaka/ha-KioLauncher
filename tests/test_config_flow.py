@@ -7,6 +7,8 @@ from pathlib import Path
 from types import SimpleNamespace
 
 import pytest
+from homeassistant.auth import auth_manager_from_config
+from homeassistant.auth.providers.homeassistant import async_get_provider
 from homeassistant.data_entry_flow import FlowResultType
 from homeassistant.helpers import area_registry as ar
 from homeassistant.helpers.service_info.zeroconf import ZeroconfServiceInfo
@@ -17,6 +19,7 @@ from custom_components.kiolauncher.broker import Answer, Seen
 from custom_components.kiolauncher.const import DOMAIN, HOUSE, HOUSE_ID
 from tests.conftest import KEY, FakeTablet
 
+REAL = {"create": access.create, "remove": access.remove}
 CODE = "0K10-T4VN-CH3R"
 PRINT = ":".join(["AB"] * 32)
 TEXTS = json.loads((Path(__file__).parent.parent / "custom_components/kiolauncher/translations/en.json").read_text())
@@ -243,6 +246,19 @@ async def test_all_the_way(hass, world):
     assert sent["night_schedule"] is True
     assert not world.client.is_on
     assert world.users == ["KioLauncher Kitchen panel"]
+
+
+def signing_file(hass):
+    return Path(hass.config.path("custom_templates/kiolauncher.jinja")).read_text()
+
+
+async def test_the_file_for_signing_is_there_before_the_entities(hass, world):
+    flow = await to_home(hass)
+    world.client.mqtt = [{"state": "failed"}]
+    await flow.go(url="https://home.example", dashboard="", create=True)
+    file = signing_file(hass)
+    assert "macro kio_valid" in file
+    assert "@LINE@" not in file
 
 
 async def test_another_certificate_is_never_accepted(hass, world):
@@ -648,3 +664,70 @@ async def test_a_new_tablet_takes_the_place_of_another(hass, world, add_tablet, 
     assert old.entry.unique_id == "m4n5b6v7"
     assert len(hass.data[HOUSE].tablet_entries()) == 1
     assert not world.client.is_on
+
+
+@pytest.fixture
+def home_assistant_os(monkeypatch):
+    """Home Assistant OS, where the broker is an app."""
+    monkeypatch.setattr("custom_components.kiolauncher.config_flow.is_hassio", lambda hass: True)
+
+
+@pytest.fixture
+async def real_access(hass, world):
+    """Real users of Home Assistant, with user name and password."""
+    for name, function in REAL.items():
+        world.patch.setattr(access, name, function)
+    hass.auth = await auth_manager_from_config(hass, [{"type": "homeassistant"}], [])
+    # The first one is the owner, whom nobody removes.
+    await hass.auth.async_create_user("Owner", group_ids=["system-admin"])
+
+
+def logins(hass):
+    return [user["username"] for user in async_get_provider(hass).data.users]
+
+
+async def test_a_user_is_the_login_for_the_mosquitto_app(hass, world, home_assistant_os, real_access):
+    flow = await to_the_broker(hass)
+    assert await flow.go(host="broker.example", port=8883) == "login_app"
+    assert await flow.go("new_login") == "home_assistant"
+    (name,) = logins(hass)
+    world.client.mqtt = [{"state": "connected"}]
+    assert await flow.go(url="https://home.example", dashboard="", create=True) == FlowResultType.CREATE_ENTRY
+    entry = flow.at["result"]
+    user = await hass.auth.async_get_user(entry.data["user_id"])
+    assert world.client.sent["mqtt_user"] == name
+    assert not user.is_admin
+    assert world.client.sent["mqtt_password"] not in str(entry.as_dict())
+    assert hass.auth.async_validate_access_token(world.client.sent["ha_token"]).user is user
+    await access.remove(hass, user.id)
+    assert logins(hass) == []
+
+
+async def test_the_user_goes_when_the_broker_does_not_know_it_or_nobody_goes_on(hass, world, home_assistant_os, real_access):
+    users = len(await hass.auth.async_get_users())
+    flow = await to_the_broker(hass)
+    await flow.go(host="broker.example", port=8883)
+    good = world.seen
+    world.seen = [Seen(Answer.REFUSED, PRINT)]
+    assert await flow.go("new_login") == "new_login_app"
+    assert logins(hass) == []
+    world.seen = good
+    hass.config_entries.flow.async_abort(flow.at["flow_id"])
+    flow = await to_the_broker(hass)
+    await flow.go(host="broker.example", port=8883)
+    assert await flow.go("new_login") == "home_assistant"
+    assert len(logins(hass)) == 1
+    hass.config_entries.flow.async_abort(flow.at["flow_id"])
+    await hass.async_block_till_done()
+    assert logins(hass) == []
+    assert len(await hass.auth.async_get_users()) == users
+
+
+async def test_no_user_is_the_login_without_encryption(hass, world, home_assistant_os, real_access):
+    world.seen = [Seen(Answer.NO_TLS)]
+    flow = await to_the_broker(hass)
+    await flow.go(host="broker.example", port=8883)
+    await flow.go("plain_broker")
+    assert await flow.go(confirm=True) == "login_app"
+    assert await flow.go("new_login") == "new_login_app"
+    assert logins(hass) == []

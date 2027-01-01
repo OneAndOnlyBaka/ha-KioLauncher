@@ -1,7 +1,7 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 """Everything Mosquitto needs for an encrypted connection and a login of its own for each tablet.
 
-Only text and files to copy: this integration never touches a broker or a container by itself.
+Only text and files: this integration never touches a broker or a container by itself.
 """
 
 from __future__ import annotations

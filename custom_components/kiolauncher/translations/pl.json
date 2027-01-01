@@ -91,7 +91,7 @@
       },
       "secure_app": {
         "title": "Szyfrowanie w aplikacji Mosquitto",
-        "description": "1. Zapisz [certyfikat]({certificate}) i [klucz]({key}) w folderze `ssl` Home Assistant. Jeśli są tam już pliki o takich nazwach, wybierz inne.\n2. W **Ustawienia → Aplikacje → Mosquitto broker → Konfiguracja** ustaw:\n```\n{options}\n```\n3. Upewnij się, że w sekcji **Sieć** jest tam włączony port 8883, i uruchom aplikację ponownie.\n\nPotem przejdź dalej: asystent sprawdzi ponownie."
+        "description": "1. Zapisz [certyfikat]({certificate}) i [klucz]({key}) w folderze `ssl` Home Assistant. Jeśli są tam już pliki o takich nazwach, wybierz inne. Na przykład aplikacja **Samba share** udostępnia ten folder komputerowi; sam Home Assistant nie może tam zapisywać.\n2. W **Ustawienia → Aplikacje → Mosquitto broker → Konfiguracja** ustaw:\n```\n{options}\n```\n3. Upewnij się, że w sekcji **Sieć** jest tam włączony port 8883, i uruchom aplikację ponownie.\n\nPotem przejdź dalej: asystent sprawdzi ponownie."
       },
       "plain_broker": {
         "title": "Bez szyfrowania: co może się stać",
@@ -103,6 +103,14 @@
       "login": {
         "title": "Logowanie do brokera",
         "description": "Osobne logowanie ogranicza tablet do jego własnych tematów. Jeśli tablet zginie, blokujesz tylko to jedno.",
+        "menu_options": {
+          "new_login": "Utwórz logowanie dla tego tabletu (zalecane)",
+          "known_login": "Wpisz dane logowania"
+        }
+      },
+      "login_app": {
+        "title": "Logowanie do brokera",
+        "description": "Osobne logowanie dla każdego tabletu: jeśli któryś zginie, blokujesz tylko ten jeden. Asystent tworzy je jako użytkownika Home Assistant bez uprawnień administratora, którego wpuszcza także aplikacja Mosquitto.\n\nAplikacja nie ogranicza logowania do tematów jego tabletu. Polecenia nadal chroni podpis.",
         "menu_options": {
           "new_login": "Utwórz logowanie dla tego tabletu (zalecane)",
           "known_login": "Wpisz dane logowania"
@@ -660,7 +668,7 @@
       "title": "Usunięto: {name}",
       "fix_flow": {
         "step": {
-          "init": {
+          "confirm": {
             "title": "Usunięto: {name}",
             "description": "Tablet nadal ma tu klucz do podpisanych poleceń, a także użytkownika, jeśli utworzył go asystent. Dopóki jedno i drugie istnieje, jego encje i automatyzacje przez MQTT nadal działają.\n\nUsuń je, jeśli tablet nie jest już używany, zaginął lub został sprzedany. Logowanie do brokera trzeba usunąć w brokerze.",
             "data": {

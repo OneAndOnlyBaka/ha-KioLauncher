@@ -77,7 +77,8 @@ Tablets may stand in a network of their own. [Network and firewall](https://gith
 ## What it cannot do yet
 
 - **It is new, and tried in a test installation only:** one tablet (Fire HD 10), one in an emulator, and Home Assistant, Mosquitto, Music Assistant
-  and the telephone system Asterisk in containers.
+  and the telephone system Asterisk in containers, and setting up once with Home Assistant OS
+  and its Mosquitto app in a virtual machine.
 - **Not tried:** real doorbells and door stations, FRITZ!Box and FreePBX, photo services such as Immich, and tablets in a network that is really
   separated.
 - **The intercom is sound only** between tablets, and the spoken sentences exist in English and German.

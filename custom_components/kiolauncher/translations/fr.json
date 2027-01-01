@@ -91,7 +91,7 @@
       },
       "secure_app": {
         "title": "Chiffrement pour l'application Mosquitto",
-        "description": "1. Enregistrez le [certificat]({certificate}) et la [clé]({key}) dans le dossier `ssl` de Home Assistant. Si des fichiers portant ces noms existent déjà, choisissez-en d'autres.\n2. Sous **Paramètres → Applications → Mosquitto broker → Configuration**, définissez :\n```\n{options}\n```\n3. Vérifiez que le port 8883 y est activé sous **Réseau**, puis redémarrez l'application.\n\nEnsuite, continuez : l'assistant vérifie à nouveau."
+        "description": "1. Enregistrez le [certificat]({certificate}) et la [clé]({key}) dans le dossier `ssl` de Home Assistant. Si des fichiers portant ces noms existent déjà, choisissez-en d'autres. L'application **Samba share**, par exemple, ouvre ce dossier à votre ordinateur ; Home Assistant ne peut pas y écrire lui-même.\n2. Sous **Paramètres → Applications → Mosquitto broker → Configuration**, définissez :\n```\n{options}\n```\n3. Vérifiez que le port 8883 y est activé sous **Réseau**, puis redémarrez l'application.\n\nEnsuite, continuez : l'assistant vérifie à nouveau."
       },
       "plain_broker": {
         "title": "Sans chiffrement : les risques",
@@ -103,6 +103,14 @@
       "login": {
         "title": "Identifiants pour le broker",
         "description": "Des identifiants propres limitent la tablette à ses propres sujets. Si elle est perdue, vous ne bloquez qu'elle.",
+        "menu_options": {
+          "new_login": "Créer des identifiants pour cette tablette (recommandé)",
+          "known_login": "Saisir des identifiants"
+        }
+      },
+      "login_app": {
+        "title": "Identifiants pour le broker",
+        "description": "Des identifiants propres à chaque tablette : si l'une est perdue, vous ne bloquez qu'elle. L'assistant les crée sous forme d'utilisateur de Home Assistant sans droits d'administration, que l'application Mosquitto accepte aussi.\n\nL'application ne limite pas des identifiants aux sujets de leur tablette. Les commandes restent protégées par la signature.",
         "menu_options": {
           "new_login": "Créer des identifiants pour cette tablette (recommandé)",
           "known_login": "Saisir des identifiants"
@@ -660,7 +668,7 @@
       "title": "{name} : tablette supprimée",
       "fix_flow": {
         "step": {
-          "init": {
+          "confirm": {
             "title": "{name} : tablette supprimée",
             "description": "La tablette a encore ici une clé pour les commandes signées, et un utilisateur si l'assistant en a créé un. Tant que les deux existent, ses entités et ses automatisations via MQTT continuent de fonctionner.\n\nSupprimez-les si la tablette n'est plus utilisée, a été perdue ou vendue. Les identifiants du broker doivent être supprimés sur le broker.",
             "data": {

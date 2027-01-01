@@ -91,7 +91,7 @@
       },
       "secure_app": {
         "title": "Verschlüsselung für die Mosquitto-App",
-        "description": "1. Speichere das [Zertifikat]({certificate}) und den [Schlüssel]({key}) im Ordner `ssl` von Home Assistant. Gibt es dort schon Dateien mit diesen Namen, wähle andere.\n2. Stelle unter **Einstellungen → Apps → Mosquitto broker → Konfiguration** ein:\n```\n{options}\n```\n3. Achte darauf, dass dort unter **Netzwerk** Port 8883 eingeschaltet ist, und starte die App neu.\n\nDann mach weiter: Der Assistent prüft noch einmal."
+        "description": "1. Speichere das [Zertifikat]({certificate}) und den [Schlüssel]({key}) im Ordner `ssl` von Home Assistant. Gibt es dort schon Dateien mit diesen Namen, wähle andere. Die App **Samba share** zum Beispiel öffnet diesen Ordner für deinen Computer; Home Assistant selbst darf dort nicht schreiben.\n2. Stelle unter **Einstellungen → Apps → Mosquitto broker → Konfiguration** ein:\n```\n{options}\n```\n3. Achte darauf, dass dort unter **Netzwerk** Port 8883 eingeschaltet ist, und starte die App neu.\n\nDann mach weiter: Der Assistent prüft noch einmal."
       },
       "plain_broker": {
         "title": "Unverschlüsselt: Was passieren kann",
@@ -103,6 +103,14 @@
       "login": {
         "title": "Anmeldung am Broker",
         "description": "Eine eigene Anmeldung beschränkt das Tablet auf seine eigenen Themen. Geht es verloren, sperrst du nur dieses eine aus.",
+        "menu_options": {
+          "new_login": "Anmeldung für dieses Tablet anlegen (empfohlen)",
+          "known_login": "Anmeldung eingeben"
+        }
+      },
+      "login_app": {
+        "title": "Anmeldung am Broker",
+        "description": "Eine eigene Anmeldung je Tablet: Geht eines verloren, sperrst du nur dieses aus. Der Assistent legt sie als Benutzer von Home Assistant ohne Verwaltungsrechte an, den die Mosquitto-App ebenfalls einlässt.\n\nDie App beschränkt eine Anmeldung nicht auf die Themen ihres Tablets. Befehle bleiben durch die Signatur geschützt.",
         "menu_options": {
           "new_login": "Anmeldung für dieses Tablet anlegen (empfohlen)",
           "known_login": "Anmeldung eingeben"
@@ -660,7 +668,7 @@
       "title": "{name} wurde entfernt",
       "fix_flow": {
         "step": {
-          "init": {
+          "confirm": {
             "title": "{name} wurde entfernt",
             "description": "Das Tablet hat hier noch einen Schlüssel für signierte Befehle und einen Benutzer, falls der Assistent einen angelegt hat. Solange beides vorhanden ist, funktionieren seine Entitäten und Automatisierungen über MQTT weiter.\n\nLösche beides, wenn das Tablet nicht mehr genutzt wird, verloren ging oder verkauft wurde. Die Anmeldung am Broker musst du dort löschen.",
             "data": {

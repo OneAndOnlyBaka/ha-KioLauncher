@@ -11,6 +11,7 @@ them together.
 
 - An assistant connects a tablet by a code: broker, address and a user of its own, all encrypted and signed. It
   switches the setup page on the tablet off again when it is done, or when you give up.
+- With the app Mosquitto broker of Home Assistant OS the assistant makes the login for each tablet by itself.
 - If the broker does not encrypt yet, the assistant makes the certificate and shows every line Mosquitto needs. A certificate
   nobody vouches for is shown for you to compare before the login is sent.
 - Messages with buttons and live cameras on one tablet, a room, a floor or all. Answered once, a message is gone

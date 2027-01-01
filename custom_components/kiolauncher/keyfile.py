@@ -59,8 +59,11 @@ def _template() -> str:
     return (Path(__file__).parent / NAME).read_text().replace("@LINE@\n", "")
 
 
-def update(config: Path, wanted: dict[str, str], gone: set[str]) -> bool:
-    """Bring the file in line with the tablets; returns whether it was changed. Not for the event loop."""
+def update(config: Path, wanted: dict[str, str], gone: set[str], *, empty: bool = False) -> bool:
+    """Bring the file in line with the tablets; returns whether it was changed. Not for the event loop.
+
+    Without a tablet there is no file, unless an empty one is asked for.
+    """
     path = config / "custom_templates" / NAME
     # The key of a tablet that is gone is not to live on in the copy.
     if gone and (copy := path.with_name(COPY)).exists():
@@ -68,7 +71,7 @@ def update(config: Path, wanted: dict[str, str], gone: set[str]) -> bool:
         if (text := _without(old, gone)) != old:
             _write(copy, text)
     before = path.read_text() if path.exists() else None
-    if before is None and not wanted:
+    if before is None and not wanted and not empty:
         return False
     text = _template() if before is None else before
     text = _without(text, gone)

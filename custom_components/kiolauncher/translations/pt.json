@@ -91,7 +91,7 @@
       },
       "secure_app": {
         "title": "Cifra para a aplicação Mosquitto",
-        "description": "1. Guarde o [certificado]({certificate}) e a [chave]({key}) na pasta `ssl` do Home Assistant. Se já lá existirem ficheiros com estes nomes, escolha outros.\n2. Em **Configuração → Apps → Mosquitto broker → Configuração**, defina:\n```\n{options}\n```\n3. Confirme que a porta 8883 está ativa nessa página, em **Rede**, e volte a iniciar a aplicação.\n\nDepois continue: o assistente verifica de novo."
+        "description": "1. Guarde o [certificado]({certificate}) e a [chave]({key}) na pasta `ssl` do Home Assistant. Se já lá existirem ficheiros com estes nomes, escolha outros. A aplicação **Samba share**, por exemplo, abre esta pasta ao seu computador; o próprio Home Assistant não pode escrever lá.\n2. Em **Configuração → Apps → Mosquitto broker → Configuração**, defina:\n```\n{options}\n```\n3. Confirme que a porta 8883 está ativa nessa página, em **Rede**, e volte a iniciar a aplicação.\n\nDepois continue: o assistente verifica de novo."
       },
       "plain_broker": {
         "title": "Sem cifra: o que pode acontecer",
@@ -103,6 +103,14 @@
       "login": {
         "title": "Início de sessão no broker",
         "description": "Um início de sessão próprio limita o tablet aos seus próprios tópicos. Se o tablet se perder, bloqueia apenas este.",
+        "menu_options": {
+          "new_login": "Criar um início de sessão para este tablet (recomendado)",
+          "known_login": "Introduzir um início de sessão"
+        }
+      },
+      "login_app": {
+        "title": "Início de sessão no broker",
+        "description": "Um início de sessão próprio para cada tablet: se um se perder, bloqueia apenas esse. O assistente cria-o como utilizador do Home Assistant sem direitos de administração, que a aplicação Mosquitto também aceita.\n\nA aplicação não limita um início de sessão aos tópicos do seu tablet. Os comandos continuam protegidos pela assinatura.",
         "menu_options": {
           "new_login": "Criar um início de sessão para este tablet (recomendado)",
           "known_login": "Introduzir um início de sessão"
@@ -660,7 +668,7 @@
       "title": "Tablet removido: {name}",
       "fix_flow": {
         "step": {
-          "init": {
+          "confirm": {
             "title": "Tablet removido: {name}",
             "description": "O tablet ainda tem aqui uma chave para comandos assinados e um utilizador, se o assistente o tiver criado. Enquanto ambos existirem, as suas entidades e automatizações por MQTT continuam a funcionar.\n\nElimine-os se o tablet já não for usado, se se perdeu ou foi vendido. O início de sessão no broker tem de ser eliminado no próprio broker.",
             "data": {

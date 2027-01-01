@@ -91,7 +91,7 @@
       },
       "secure_app": {
         "title": "Cifratura per l’app Mosquitto",
-        "description": "1. Salva il [certificato]({certificate}) e la [chiave]({key}) nella cartella `ssl` di Home Assistant. Se ci sono già file con questi nomi, scegline altri.\n2. In **Impostazioni → Applicazioni → Mosquitto broker → Configurazione** imposta:\n```\n{options}\n```\n3. Assicurati che lì, alla voce **Rete**, la porta 8883 sia attiva e riavvia l’app.\n\nPoi prosegui: la procedura guidata controlla di nuovo."
+        "description": "1. Salva il [certificato]({certificate}) e la [chiave]({key}) nella cartella `ssl` di Home Assistant. Se ci sono già file con questi nomi, scegline altri. L’app **Samba share**, per esempio, apre questa cartella al tuo computer; Home Assistant non può scriverci da solo.\n2. In **Impostazioni → Applicazioni → Mosquitto broker → Configurazione** imposta:\n```\n{options}\n```\n3. Assicurati che lì, alla voce **Rete**, la porta 8883 sia attiva e riavvia l’app.\n\nPoi prosegui: la procedura guidata controlla di nuovo."
       },
       "plain_broker": {
         "title": "Senza cifratura: cosa può succedere",
@@ -103,6 +103,14 @@
       "login": {
         "title": "Accesso al broker",
         "description": "Un accesso proprio limita il tablet ai suoi topic. Se il tablet va perso, blocchi solo questo.",
+        "menu_options": {
+          "new_login": "Crea un accesso per questo tablet (consigliato)",
+          "known_login": "Inserisci un accesso"
+        }
+      },
+      "login_app": {
+        "title": "Accesso al broker",
+        "description": "Un accesso proprio per ogni tablet: se uno va perso, blocchi solo quello. La procedura guidata lo crea come utente di Home Assistant senza diritti di amministrazione, che anche l’app Mosquitto accetta.\n\nL’app non limita un accesso ai topic del suo tablet. I comandi restano protetti dalla firma.",
         "menu_options": {
           "new_login": "Crea un accesso per questo tablet (consigliato)",
           "known_login": "Inserisci un accesso"
@@ -660,7 +668,7 @@
       "title": "{name}: rimozione effettuata",
       "fix_flow": {
         "step": {
-          "init": {
+          "confirm": {
             "title": "{name}: rimozione effettuata",
             "description": "Qui il tablet ha ancora una chiave per i comandi firmati, e un utente se la procedura guidata ne ha creato uno. Finché esistono entrambi, le sue entità e automazioni via MQTT continuano a funzionare.\n\nEliminali se il tablet non si usa più, è stato perso o venduto. L’accesso al broker va eliminato nel broker.",
             "data": {

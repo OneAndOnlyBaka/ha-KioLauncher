@@ -225,7 +225,7 @@ class House:
         for act in list(self._changed):
             act()
 
-    async def update_key_file(self, gone: str | None = None) -> None:
+    async def update_key_file(self, gone: str | None = None, *, empty: bool = False) -> None:
         """Keep the keys of all tablets in the file the templates sign with."""
         wanted = {entry.data[CONF_TOPIC]: entry.data[CONF_KEY] for entry in self.tablet_entries()}
         wanted.pop(gone, None)
@@ -235,7 +235,7 @@ class House:
             del wanted[topic]
         try:
             changed = await self.hass.async_add_executor_job(
-                partial(keyfile.update, Path(self.hass.config.config_dir), wanted, {gone} if gone else set())
+                partial(keyfile.update, Path(self.hass.config.config_dir), wanted, {gone} if gone else set(), empty=empty)
             )
         except keyfile.UnknownFile, OSError:
             _LOGGER.exception("The file for signing could not be brought up to date")

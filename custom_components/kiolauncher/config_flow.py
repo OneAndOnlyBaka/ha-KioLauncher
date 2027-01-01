@@ -5,6 +5,7 @@ from __future__ import annotations
 
 import asyncio
 import logging
+import secrets
 from datetime import UTC, datetime, timedelta
 from typing import Any, override
 
@@ -130,6 +131,8 @@ class KioLauncherFlow(TalkSteps, domain=DOMAIN):
         # Typed in, and not made here.
         self._pasted = False
         self._user_id: str | None = None
+        # Whether that user is the login at the broker as well.
+        self._app_login = False
         self._plain: set[str] = set()
         self._keep = False
         self._key: tuple[str, str] | None = None
@@ -452,13 +455,40 @@ class KioLauncherFlow(TalkSteps, domain=DOMAIN):
 
     async def async_step_login(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
         """Ask for a login at the broker, or offer one for this tablet alone."""
-        return self.async_show_menu(step_id="login", menu_options=["new_login", "known_login"])
+        step = "login_app" if is_hassio(self.hass) else "login"
+        return self.async_show_menu(step_id=step, menu_options=["new_login", "known_login"])
+
+    async def async_step_login_app(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
+        """Do the same for the Mosquitto app, which does not limit a login to its topics."""
+        return await self.async_step_login()
+
+    async def _user_as_login(self, device_id: str) -> bool:
+        """Make a user as the login, for the Mosquitto app lets in every user of Home Assistant. False if it does not."""
+        if self._seen is None:
+            # Nobody could say here whether the login works, or it is not encrypted: this password opens Home Assistant, too.
+            return False
+        if self._app_login:
+            return await self._try_login(*self._login) is None
+        user, password = f"kiolauncher-{device_id}-{secrets.token_hex(2)}", mosquitto.new_password()
+        made = await access.create_login(self.hass, f"KioLauncher {self._name}", user, password)
+        if made is None:
+            return False
+        if await self._try_login(user, password) is not None:
+            await access.remove(self.hass, made)
+            return False
+        # One made at an attempt before has no login at the broker.
+        if self._user_id:
+            await access.remove(self.hass, self._user_id)
+        self._user_id, self._app_login, self._token = made, True, ""
+        return True
 
     async def async_step_new_login(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
         """Show the lines that give this tablet a login of its own."""
         # One that replaces another will have the id and the topics of that one.
         given = self._entry.data if self._replaces and self._entry else self._info
         topic, device_id = str(given[CONF_TOPIC]), str(given[CONF_DEVICE_ID])
+        if user_input is None and is_hassio(self.hass) and await self._user_as_login(device_id):
+            return await self.async_step_home_assistant()
         if self._new_login is None:
             user, password = f"kiolauncher-{device_id}", mosquitto.new_password()
             self._new_login = (user, password, mosquitto.password_line(user, password))
@@ -489,6 +519,9 @@ class KioLauncherFlow(TalkSteps, domain=DOMAIN):
         if user_input is not None:
             user, password = user_input["username"].strip(), user_input["password"]
             if (error := await self._try_login(user, password)) is None:
+                if self._app_login:
+                    await access.remove(self.hass, self._user_id)
+                    self._user_id, self._app_login = None, False
                 return await self.async_step_home_assistant()
             errors["base"] = error
         schema = vol.Schema({vol.Required("username", default=self._login[0]): TEXT, vol.Required("password"): SECRET})
@@ -599,6 +632,8 @@ class KioLauncherFlow(TalkSteps, domain=DOMAIN):
         if self._replaces:
             await self._take_over(client)
         if not self._keep:
+            # The entities of the tablet appear as soon as it is at the broker, and look into this file.
+            await the_house(self.hass).update_key_file(empty=True)
             await self._send_connections(client)
             await self._wait_for_broker(client)
             state = await client.home_assistant()
@@ -643,7 +678,7 @@ class KioLauncherFlow(TalkSteps, domain=DOMAIN):
                 return
 
     async def _send_connections(self, client: SetupClient) -> None:
-        if self._pasted and self._user_id:
+        if self._pasted and self._user_id and not self._app_login:
             # Made at an attempt before, and perhaps sent to a wrong address.
             await access.remove(self.hass, self._user_id)
             self._user_id = None
@@ -781,9 +816,12 @@ class KioLauncherFlow(TalkSteps, domain=DOMAIN):
                 CONF_BROKER: self._broker_for_others(),
                 CONF_HA_URL: self._ha_url if "home_assistant" not in self._plain else None,
             }
+            gone = data.get(CONF_USER)
             if self._user_id:
                 data[CONF_USER] = self._user_id
-            elif self._pasted and (gone := data.pop(CONF_USER, None)):
+            elif self._pasted:
+                data.pop(CONF_USER, None)
+            if gone and gone != data.get(CONF_USER):
                 # Its token is used no more, and would stay good for years.
                 await access.remove(self.hass, gone)
         data[CONF_PLAIN] = sorted(self._plain)

@@ -91,7 +91,7 @@
       },
       "secure_app": {
         "title": "Versleuteling voor de Mosquitto-app",
-        "description": "1. Bewaar het [certificaat]({certificate}) en de [sleutel]({key}) in de map `ssl` van Home Assistant. Staan daar al bestanden met deze namen, kies dan andere.\n2. Stel onder **Instellingen → Apps → Mosquitto broker → Configuratie** dit in:\n```\n{options}\n```\n3. Zorg dat poort 8883 daar onder **Netwerk** aanstaat en start de app opnieuw.\n\nGa daarna door: de assistent controleert opnieuw."
+        "description": "1. Bewaar het [certificaat]({certificate}) en de [sleutel]({key}) in de map `ssl` van Home Assistant. Staan daar al bestanden met deze namen, kies dan andere. De app **Samba share** opent deze map bijvoorbeeld voor je computer; Home Assistant zelf mag daar niet schrijven.\n2. Stel onder **Instellingen → Apps → Mosquitto broker → Configuratie** dit in:\n```\n{options}\n```\n3. Zorg dat poort 8883 daar onder **Netwerk** aanstaat en start de app opnieuw.\n\nGa daarna door: de assistent controleert opnieuw."
       },
       "plain_broker": {
         "title": "Onversleuteld: wat er kan gebeuren",
@@ -103,6 +103,14 @@
       "login": {
         "title": "Login bij de broker",
         "description": "Een eigen login beperkt de tablet tot zijn eigen onderwerpen. Raakt hij kwijt, dan sluit je alleen deze buiten.",
+        "menu_options": {
+          "new_login": "Een login voor deze tablet maken (aanbevolen)",
+          "known_login": "Een login invoeren"
+        }
+      },
+      "login_app": {
+        "title": "Login bij de broker",
+        "description": "Een eigen login voor elke tablet: raakt er een kwijt, dan sluit je alleen die buiten. De assistent maakt hem aan als gebruiker van Home Assistant zonder beheerrechten, die de Mosquitto-app ook toelaat.\n\nDe app beperkt een login niet tot de onderwerpen van zijn tablet. Opdrachten blijven beschermd door de handtekening.",
         "menu_options": {
           "new_login": "Een login voor deze tablet maken (aanbevolen)",
           "known_login": "Een login invoeren"
@@ -660,7 +668,7 @@
       "title": "{name} is verwijderd",
       "fix_flow": {
         "step": {
-          "init": {
+          "confirm": {
             "title": "{name} is verwijderd",
             "description": "De tablet heeft hier nog een sleutel voor ondertekende opdrachten, en een gebruiker als de assistent er een heeft gemaakt. Zolang beide bestaan, blijven zijn entiteiten en automatiseringen via MQTT werken.\n\nVerwijder ze als de tablet niet meer wordt gebruikt, kwijt is of is verkocht. De login bij de broker moet je daar verwijderen.",
             "data": {

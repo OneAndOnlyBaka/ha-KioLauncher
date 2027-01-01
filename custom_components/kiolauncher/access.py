@@ -7,16 +7,30 @@ from datetime import timedelta
 
 from homeassistant.auth.const import GROUP_ID_USER
 from homeassistant.auth.models import TOKEN_TYPE_LONG_LIVED_ACCESS_TOKEN, User
+from homeassistant.auth.providers.homeassistant import InvalidUser, async_get_provider
 from homeassistant.core import HomeAssistant
 
 _VALID = timedelta(days=3650)
 _CLIENT = "KioLauncher"
+_LOGIN = "kiolauncher-"
 
 
 async def create(hass: HomeAssistant, name: str) -> tuple[str, str]:
     """Create a user for a tablet and return its id and a token."""
     user = await hass.auth.async_create_user(name, group_ids=[GROUP_ID_USER])
     return user.id, await _token(hass, user)
+
+
+async def create_login(hass: HomeAssistant, name: str, username: str, password: str) -> str | None:
+    """Create a user for a tablet that the Mosquitto app lets in as well, and return its id. None if the name is taken."""
+    provider = async_get_provider(hass)
+    try:
+        await provider.async_add_auth(username, password)
+    except InvalidUser:
+        return None
+    user = await hass.auth.async_create_user(name, group_ids=[GROUP_ID_USER])
+    await hass.auth.async_link_user(user, await provider.async_get_or_create_credentials({"username": username}))
+    return user.id
 
 
 async def _token(hass: HomeAssistant, user: User) -> str:
@@ -46,4 +60,6 @@ async def remove(hass: HomeAssistant, user_id: str | None) -> None:
 
 def _ours(user: User | None) -> bool:
     # Somebody may have made more of it since.
-    return user is not None and not user.is_owner and not user.is_admin and not user.credentials
+    if user is None or user.is_owner or user.is_admin:
+        return False
+    return all(str(login.data.get("username", "")).startswith(_LOGIN) for login in user.credentials)

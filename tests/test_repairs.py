@@ -28,8 +28,8 @@ async def test_a_removed_tablet_leaves_nothing_behind_if_somebody_says_so(hass, 
     assert await hass.auth.async_get_user(user_id)
     flow = await repairs.async_create_fix_flow(hass, issue.issue_id, issue.data)
     flow.hass, flow.flow_id, flow.handler = hass, "1", DOMAIN
-    assert (await flow.async_step_init())["type"] == "form"
-    await flow.async_step_init({"delete": delete})
+    assert (await flow.async_step_init({"issue_id": issue.issue_id}))["type"] == "form"
+    await flow.async_step_confirm({"delete": delete})
     assert ir.async_get(hass).async_get_issue(DOMAIN, issue.issue_id) is None
     assert (fake.topic in keyfile.keys(file.read_text())) is not delete
     assert other.topic in keyfile.keys(file.read_text())
@@ -88,8 +88,8 @@ async def test_what_is_in_use_stays_on_record(hass, house):
     (ident,) = left._left
     flow = await repairs.async_create_fix_flow(hass, ident, None)
     flow.hass, flow.flow_id, flow.handler = hass, "1", DOMAIN
-    await flow.async_step_init({"delete": True})
+    await flow.async_step_confirm({"delete": True})
     assert left.get(ident)
     assert await hass.auth.async_get_user(user_id)
-    await flow.async_step_init({"delete": False})
+    await flow.async_step_confirm({"delete": False})
     assert left.get(ident) is None

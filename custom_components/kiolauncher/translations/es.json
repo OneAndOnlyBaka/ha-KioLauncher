@@ -91,7 +91,7 @@
       },
       "secure_app": {
         "title": "Cifrado para la aplicación Mosquitto",
-        "description": "1. Guarda el [certificado]({certificate}) y la [clave]({key}) en la carpeta `ssl` de Home Assistant. Si ya hay archivos con estos nombres, elige otros.\n2. En **Configuración → Aplicaciones → Mosquitto broker → Configuración**, pon:\n```\n{options}\n```\n3. Comprueba que el puerto 8883 esté activado allí, en **Red**, y vuelve a iniciar la aplicación.\n\nDespués continúa: el asistente vuelve a comprobarlo."
+        "description": "1. Guarda el [certificado]({certificate}) y la [clave]({key}) en la carpeta `ssl` de Home Assistant. Si ya hay archivos con estos nombres, elige otros. La aplicación **Samba share**, por ejemplo, abre esta carpeta a tu ordenador; Home Assistant no puede escribir allí.\n2. En **Configuración → Aplicaciones → Mosquitto broker → Configuración**, pon:\n```\n{options}\n```\n3. Comprueba que el puerto 8883 esté activado allí, en **Red**, y vuelve a iniciar la aplicación.\n\nDespués continúa: el asistente vuelve a comprobarlo."
       },
       "plain_broker": {
         "title": "Sin cifrar: qué puede pasar",
@@ -103,6 +103,14 @@
       "login": {
         "title": "Acceso al broker",
         "description": "Un acceso propio limita la tableta a sus propios temas. Si se pierde, solo bloqueas esa.",
+        "menu_options": {
+          "new_login": "Crear un acceso para esta tableta (recomendado)",
+          "known_login": "Introducir un acceso"
+        }
+      },
+      "login_app": {
+        "title": "Acceso al broker",
+        "description": "Un acceso propio para cada tableta: si una se pierde, solo bloqueas esa. El asistente lo crea como usuario de Home Assistant sin derechos de administración, que la aplicación Mosquitto también admite.\n\nLa aplicación no limita un acceso a los temas de su tableta. Las órdenes siguen protegidas por la firma.",
         "menu_options": {
           "new_login": "Crear un acceso para esta tableta (recomendado)",
           "known_login": "Introducir un acceso"
@@ -660,7 +668,7 @@
       "title": "Se ha eliminado {name}",
       "fix_flow": {
         "step": {
-          "init": {
+          "confirm": {
             "title": "Se ha eliminado {name}",
             "description": "La tableta sigue teniendo aquí una clave para órdenes firmadas, y un usuario si el asistente creó uno. Mientras existan, sus entidades y automatizaciones por MQTT siguen funcionando.\n\nElimínalos si la tableta ya no se usa, se ha perdido o se ha vendido. El acceso al broker hay que eliminarlo en el broker.",
             "data": {
