@@ -35,8 +35,8 @@
         }
       },
       "connected": {
-        "title": "{name} is al verbonden",
-        "description": "De tablet heeft een broker en kan die bereiken. Je kunt dat zo laten.",
+        "title": "De tablet is al verbonden",
+        "description": "{name} heeft een broker en kan die bereiken. Je kunt dat zo laten.",
         "menu_options": {
           "keep": "Verbindingen behouden",
           "place": "Verbindingen opnieuw instellen"

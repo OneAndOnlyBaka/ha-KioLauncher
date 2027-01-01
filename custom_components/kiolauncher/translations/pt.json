@@ -35,8 +35,8 @@
         }
       },
       "connected": {
-        "title": "{name} já tem ligação",
-        "description": "O tablet tem um broker e consegue aceder-lhe. Pode deixar tudo como está.",
+        "title": "O tablet já tem ligação",
+        "description": "{name} tem um broker e consegue aceder-lhe. Pode deixar tudo como está.",
         "menu_options": {
           "keep": "Manter as ligações",
           "place": "Configurar as ligações de novo"

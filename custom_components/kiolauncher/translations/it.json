@@ -35,8 +35,8 @@
         }
       },
       "connected": {
-        "title": "{name}: collegamento già presente",
-        "description": "Il tablet ha un broker e lo raggiunge. Puoi lasciare tutto così.",
+        "title": "Il tablet è già collegato",
+        "description": "{name} ha un broker e lo raggiunge. Puoi lasciare tutto così.",
         "menu_options": {
           "keep": "Mantieni i collegamenti",
           "place": "Configura di nuovo i collegamenti"

@@ -35,8 +35,8 @@
         }
       },
       "connected": {
-        "title": "{name} is connected already",
-        "description": "The tablet has a broker and reaches it. You can leave that as it is.",
+        "title": "The tablet is connected already",
+        "description": "{name} has a broker and reaches it. You can leave that as it is.",
         "menu_options": {
           "keep": "Keep the connections",
           "place": "Set the connections up again"

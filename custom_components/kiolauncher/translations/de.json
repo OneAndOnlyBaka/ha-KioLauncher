@@ -35,8 +35,8 @@
         }
       },
       "connected": {
-        "title": "{name} ist schon verbunden",
-        "description": "Das Tablet hat einen Broker und erreicht ihn. Du kannst das so lassen.",
+        "title": "Das Tablet ist schon verbunden",
+        "description": "{name} hat einen Broker und erreicht ihn. Du kannst das so lassen.",
         "menu_options": {
           "keep": "Verbindungen behalten",
           "place": "Verbindungen neu einrichten"

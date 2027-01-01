@@ -44,3 +44,10 @@ def test_the_words_on_the_tablets(language):
     made = json.loads((HERE / "words.json").read_text())
     for part in ("texts", "words"):
         compare(made[part]["en"], made[part][language])
+
+
+def test_no_title_waits_for_a_name():
+    """Home Assistant puts names and numbers into texts, but not into the title of a menu: it shows an error there."""
+    made = json.loads((HERE / "translations/en.json").read_text())
+    parts = [made["config"], made["options"], *made["config_subentries"].values()]
+    assert not [step["title"] for part in parts for step in part["step"].values() if "{" in step.get("title", "")]

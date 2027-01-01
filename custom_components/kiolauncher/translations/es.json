@@ -35,8 +35,8 @@
         }
       },
       "connected": {
-        "title": "{name} ya tiene conexión",
-        "description": "La tableta tiene un broker y llega hasta él. Puedes dejarlo como está.",
+        "title": "La tableta ya tiene conexión",
+        "description": "{name} tiene un broker y llega hasta él. Puedes dejarlo como está.",
         "menu_options": {
           "keep": "Mantener las conexiones",
           "place": "Volver a configurar las conexiones"

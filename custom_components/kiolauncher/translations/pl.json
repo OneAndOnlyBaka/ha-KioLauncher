@@ -35,8 +35,8 @@
         }
       },
       "connected": {
-        "title": "{name} ma już połączenie",
-        "description": "Tablet ma ustawionego brokera i się z nim łączy. Możesz to tak zostawić.",
+        "title": "Tablet ma już połączenie",
+        "description": "{name} ma ustawionego brokera i się z nim łączy. Możesz to tak zostawić.",
         "menu_options": {
           "keep": "Zachowaj połączenia",
           "place": "Skonfiguruj połączenia od nowa"

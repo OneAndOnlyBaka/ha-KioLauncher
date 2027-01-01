@@ -35,8 +35,8 @@
         }
       },
       "connected": {
-        "title": "{name} : connexion déjà établie",
-        "description": "La tablette a un broker et parvient à le joindre. Vous pouvez laisser les choses ainsi.",
+        "title": "La tablette est déjà connectée",
+        "description": "{name} a un broker et parvient à le joindre. Vous pouvez laisser les choses ainsi.",
         "menu_options": {
           "keep": "Conserver les connexions",
           "place": "Reconfigurer les connexions"
