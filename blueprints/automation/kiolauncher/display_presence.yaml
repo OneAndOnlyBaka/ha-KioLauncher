@@ -1,0 +1,78 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+blueprint:
+  name: "KioLauncher: display on while somebody is there"
+  description: >-
+    Switches the display of a tablet on when somebody comes into the room and off a while after the last one has left. Switching off
+    needs the accessibility service of the launcher.
+  domain: automation
+  author: KioLauncher
+  source_url: https://github.com/OneAndOnlyBaka/ha-KioLauncher/blob/main/blueprints/automation/kiolauncher/display_presence.yaml
+  homeassistant:
+    min_version: 2026.11.0
+  input:
+    sensors:
+      name: Motion or presence sensors
+      selector:
+        entity:
+          multiple: true
+          filter:
+            - domain: binary_sensor
+              device_class:
+                - motion
+                - occupancy
+                - presence
+    displays:
+      name: Displays
+      description: The light called Display of each tablet.
+      selector:
+        entity:
+          multiple: true
+          filter:
+            - domain: light
+              integration: mqtt
+    wait:
+      name: Off after
+      default: 
+        minutes: 5
+      selector:
+        duration:
+    only_if:
+      name: Only if
+      description: "For example: only by day."
+      default: []
+      selector:
+        condition:
+
+mode: restart
+
+triggers:
+  - trigger: state
+    entity_id: !input sensors
+    to: "on"
+    id: somebody
+  - trigger: state
+    entity_id: !input sensors
+    to: "off"
+    for: !input wait
+    id: nobody
+
+variables:
+  sensors: !input sensors
+
+conditions: !input only_if
+
+actions:
+  - choose:
+      - conditions:
+          - condition: trigger
+            id: somebody
+        sequence:
+          - action: light.turn_on
+            target:
+              entity_id: !input displays
+      # Another sensor may still see somebody.
+      - conditions: "{{ trigger.id == 'nobody' and expand(sensors) | selectattr('state', 'eq', 'on') | list | length == 0 }}"
+        sequence:
+          - action: light.turn_off
+            target:
+              entity_id: !input displays

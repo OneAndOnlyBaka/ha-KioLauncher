@@ -1,0 +1,70 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+blueprint:
+  name: "KioLauncher: charge gently"
+  description: >-
+    Keeps the battery of a tablet between two levels with a switchable socket. A battery that is always full ages faster and can
+    swell. If Home Assistant no longer hears of the tablet, the socket is switched on.
+  domain: automation
+  author: KioLauncher
+  source_url: https://github.com/OneAndOnlyBaka/ha-KioLauncher/blob/main/blueprints/automation/kiolauncher/gentle_charging.yaml
+  homeassistant:
+    min_version: 2026.11.0
+  input:
+    battery:
+      name: Battery of the tablet
+      selector:
+        entity:
+          filter:
+            - domain: sensor
+              device_class: battery
+    socket:
+      name: Socket of the charger
+      selector:
+        entity:
+          filter:
+            - domain: switch
+    low:
+      name: Charge below
+      default: 40
+      selector:
+        number:
+          min: 10
+          max: 80
+          unit_of_measurement: "%"
+    high:
+      name: Stop above
+      default: 80
+      selector:
+        number:
+          min: 30
+          max: 100
+          unit_of_measurement: "%"
+
+mode: restart
+
+variables:
+  battery: !input battery
+  low: !input low
+  high: !input high
+
+triggers:
+  - trigger: state
+    entity_id: !input battery
+  # What was missed while Home Assistant was not running.
+  - trigger: homeassistant
+    event: start
+  - trigger: time_pattern
+    minutes: "/15"
+
+actions:
+  - choose:
+      - conditions: "{{ not is_number(states(battery)) or states(battery) | float <= low }}"
+        sequence:
+          - action: switch.turn_on
+            target:
+              entity_id: !input socket
+      - conditions: "{{ states(battery) | float >= high }}"
+        sequence:
+          - action: switch.turn_off
+            target:
+              entity_id: !input socket

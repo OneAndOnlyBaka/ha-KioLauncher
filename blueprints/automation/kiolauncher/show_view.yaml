@@ -1,0 +1,64 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+blueprint:
+  name: "KioLauncher: show a view when …"
+  description: >-
+    Shows a view of a dashboard, the clock or the tiles on tablets when something happens, and goes back after a while. If somebody
+    has gone to another page meanwhile, the tablet stays there.
+  domain: automation
+  author: KioLauncher
+  source_url: https://github.com/OneAndOnlyBaka/ha-KioLauncher/blob/main/blueprints/automation/kiolauncher/show_view.yaml
+  homeassistant:
+    min_version: 2026.11.0
+  input:
+    when:
+      name: When
+      selector:
+        trigger:
+    only_if:
+      name: Only if
+      default: []
+      selector:
+        condition:
+    page:
+      name: View
+      description: "As it is named in the choice Page of the tablet, such as: Home: Cameras"
+      selector:
+        text:
+    tablets:
+      name: Tablets
+      description: Also rooms, floors or labels.
+      selector:
+        target:
+          entity:
+            - integration: kiolauncher
+    duration:
+      name: Go back after
+      description: "0: stay there."
+      default: 
+        minutes: 2
+      selector:
+        duration:
+
+mode: restart
+
+triggers:
+  - triggers: !input when
+
+conditions: !input only_if
+
+variables:
+  duration: !input duration
+
+actions:
+  - if: "{{ timedelta(**duration).total_seconds() > 0 }}"
+    then:
+      - action: kiolauncher.show_page
+        target: !input tablets
+        data:
+          page: !input page
+          duration: !input duration
+    else:
+      - action: kiolauncher.show_page
+        target: !input tablets
+        data:
+          page: !input page

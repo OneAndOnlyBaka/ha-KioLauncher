@@ -1,0 +1,79 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+blueprint:
+  name: "KioLauncher: light before the alarm"
+  description: >-
+    Makes the light in the bedroom slowly brighter before the next alarm of a tablet rings.
+  domain: automation
+  author: KioLauncher
+  source_url: https://github.com/OneAndOnlyBaka/ha-KioLauncher/blob/main/blueprints/automation/kiolauncher/light_before_alarm.yaml
+  homeassistant:
+    min_version: 2026.11.0
+  input:
+    next_alarm:
+      name: Next alarm of the tablet
+      description: The sensor called Next alarm.
+      selector:
+        entity:
+          filter:
+            - domain: sensor
+              device_class: timestamp
+    lights:
+      name: Lights
+      selector:
+        target:
+          entity:
+            - domain: light
+    minutes:
+      name: Begin before the alarm
+      default: 20
+      selector:
+        number:
+          min: 1
+          max: 60
+          unit_of_measurement: min
+    brightness:
+      name: Brightness at the end
+      default: 80
+      selector:
+        number:
+          min: 1
+          max: 100
+          unit_of_measurement: "%"
+    only_if:
+      name: Only if
+      description: "For example: only if somebody is at home."
+      default: []
+      selector:
+        condition:
+
+mode: single
+
+variables:
+  next_alarm: !input next_alarm
+  minutes: !input minutes
+
+triggers:
+  - trigger: time_pattern
+    minutes: "*"
+
+conditions:
+  # Once, in the minute it is due.
+  - condition: template
+    value_template: >-
+      {% set at = states(next_alarm) | as_datetime(none) %}
+      {{ at is not none and 0 <= (now() - at + timedelta(minutes=minutes)).total_seconds() < 60 }}
+  - condition: and
+    conditions: !input only_if
+
+actions:
+  - action: light.turn_on
+    target: !input lights
+    data:
+      brightness_pct: 1
+  - delay:
+      seconds: 2
+  - action: light.turn_on
+    target: !input lights
+    data:
+      brightness_pct: !input brightness
+      transition: "{{ minutes * 60 }}"

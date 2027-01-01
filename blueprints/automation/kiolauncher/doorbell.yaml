@@ -1,0 +1,94 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+blueprint:
+  name: "KioLauncher: doorbell"
+  description: >-
+    Rings at the tablets when your doorbell does, and runs your actions when somebody touches a button there. Name, camera, buttons
+    and tablets belong to the door: add it first in the integration, in the entry for all tablets. A button counts only if the
+    tablet signed it just now.
+  domain: automation
+  author: KioLauncher
+  source_url: https://github.com/OneAndOnlyBaka/ha-KioLauncher/blob/main/blueprints/automation/kiolauncher/doorbell.yaml
+  homeassistant:
+    min_version: 2026.11.0
+  input:
+    bell:
+      name: When it rings
+      description: "The bell of the door: a button, an event or a sensor that goes on."
+      selector:
+        trigger:
+    door:
+      name: Door
+      selector:
+        device:
+          filter:
+            - integration: kiolauncher
+              model: Door
+    action_1:
+      name: "Button 1: what it does"
+      default: []
+      selector:
+        action:
+    action_2:
+      name: "Button 2: what it does"
+      default: []
+      selector:
+        action:
+    action_3:
+      name: "Button 3: what it does"
+      default: []
+      selector:
+        action:
+    action_4:
+      name: "Button 4: what it does"
+      default: []
+      selector:
+        action:
+
+mode: parallel
+max: 20
+
+triggers:
+  - triggers: !input bell
+  - trigger: kiolauncher.door_button
+    id: kiolauncher_1
+    options:
+      door: !input door
+      button: 1
+  - trigger: kiolauncher.door_button
+    id: kiolauncher_2
+    options:
+      door: !input door
+      button: 2
+  - trigger: kiolauncher.door_button
+    id: kiolauncher_3
+    options:
+      door: !input door
+      button: 3
+  - trigger: kiolauncher.door_button
+    id: kiolauncher_4
+    options:
+      door: !input door
+      button: 4
+
+actions:
+  - choose:
+      - conditions:
+          - condition: trigger
+            id: kiolauncher_1
+        sequence: !input action_1
+      - conditions:
+          - condition: trigger
+            id: kiolauncher_2
+        sequence: !input action_2
+      - conditions:
+          - condition: trigger
+            id: kiolauncher_3
+        sequence: !input action_3
+      - conditions:
+          - condition: trigger
+            id: kiolauncher_4
+        sequence: !input action_4
+    default:
+      - action: kiolauncher.ring
+        data:
+          door: !input door

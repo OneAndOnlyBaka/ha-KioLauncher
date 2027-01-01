@@ -1,0 +1,93 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+blueprint:
+  name: "KioLauncher: warning everywhere"
+  description: >-
+    Shows a warning on all tablets and speaks it until somebody confirms, in quiet times as well. This does not replace a smoke
+    detector or an alarm system: it needs power, network and Home Assistant.
+  domain: automation
+  author: KioLauncher
+  source_url: https://github.com/OneAndOnlyBaka/ha-KioLauncher/blob/main/blueprints/automation/kiolauncher/warning.yaml
+  homeassistant:
+    min_version: 2026.11.0
+  input:
+    sensors:
+      name: Sensors
+      description: "Such as water, smoke or gas. The warning goes when all of them are off again."
+      selector:
+        entity:
+          multiple: true
+          filter:
+            - domain: binary_sensor
+    tablets:
+      name: Tablets
+      selector:
+        target:
+          entity:
+            - integration: kiolauncher
+    title:
+      name: Title
+      default: Warning
+      selector:
+        text:
+    text:
+      name: Text
+      description: "{sensor} stands for the name of the sensor."
+      default: "{sensor}: please look at once."
+      selector:
+        text:
+          multiline: true
+    speak:
+      name: Speak it until somebody confirms
+      default: true
+      selector:
+        boolean:
+
+mode: queued
+max: 20
+
+variables:
+  sensors: !input sensors
+  text: !input text
+  speak: !input speak
+  message_id: "warning_{{ (this.entity_id | sha256)[:8] }}"
+
+triggers:
+  # Also from "unavailable": better once too often.
+  - trigger: state
+    entity_id: !input sensors
+    to: "on"
+    id: begins
+  - trigger: state
+    entity_id: !input sensors
+    to: "off"
+    id: ends
+
+actions:
+  - choose:
+      - conditions:
+          - condition: trigger
+            id: begins
+        sequence:
+          - variables:
+              words: "{{ text | replace('{sensor}', trigger.to_state.name) }}"
+          - action: kiolauncher.send_message
+            target: !input tablets
+            data:
+              message_id: "{{ message_id }}"
+              title: !input title
+              message: "{{ words }}"
+              urgent: true
+          - if: "{{ speak }}"
+            then:
+              - action: kiolauncher.announce
+                target: !input tablets
+                data:
+                  message: "{{ words }}"
+                  urgent: true
+                  until_confirmed: true
+      - conditions: "{{ expand(sensors) | selectattr('state', 'eq', 'on') | list | length == 0 }}"
+        sequence:
+          - action: kiolauncher.remove_message
+            target: !input tablets
+            data:
+              message_id: "{{ message_id }}"
