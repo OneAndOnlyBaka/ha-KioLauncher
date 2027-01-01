@@ -9,7 +9,7 @@ from types import SimpleNamespace
 import pytest
 from homeassistant.auth import auth_manager_from_config
 from homeassistant.auth.providers.homeassistant import async_get_provider
-from homeassistant.data_entry_flow import FlowResultType
+from homeassistant.data_entry_flow import FlowResultType, UnknownFlow
 from homeassistant.helpers import area_registry as ar
 from homeassistant.helpers.service_info.zeroconf import ZeroconfServiceInfo
 
@@ -820,6 +820,81 @@ async def test_a_user_does_not_outlive_a_restart_in_the_middle(hass, real_access
     assert await hass.auth.async_get_user(mine)
     assert await hass.auth.async_get_user(stored)
     assert await Unfinished(hass).old() == [mine]
+
+
+async def test_closing_keeps_the_user_in_use_when_the_new_one_was_never_sent(
+    hass, world, home_assistant_os, real_access, add_tablet
+):
+    world.client.mqtt = [{"state": "connected"}]
+    world.client.home = "unreachable"
+    before, _ = await access.create(hass, "KioLauncher Kitchen")
+    await add_tablet("k3m8p2q7", "Kitchen", user_id=before)
+    flow = await to_the_broker(hass)
+    await flow.go(host="broker.example", port=8883)
+    await flow.go("known_login")
+    await flow.go(username="kio", password="pw")
+    assert await flow.go(url="https://home.example", dashboard="", create=True) == "trouble_home_unreachable"
+    sent = world.client.sent["ha_token"]
+    await flow.go("broker")
+    await flow.go(host="broker.example", port=8883)
+    assert await flow.go("new_login") == "home_assistant"
+    hass.config_entries.flow.async_abort(flow.at["flow_id"])
+    await hass.async_block_till_done()
+    assert logins(hass) == []
+    assert hass.auth.async_validate_access_token(sent).user.id == before
+    (entry,) = [entry for entry in hass.config_entries.async_entries(DOMAIN) if entry.unique_id == "k3m8p2q7"]
+    assert entry.data["user_id"] == before
+
+
+async def test_the_first_tablet_clears_up_after_a_restart_too(hass, world, real_access):
+    made = await access.create_login(hass, "KioLauncher Hall", "kiolauncher-m4n5b6v7-0000", "secret")
+    await Unfinished(hass).add(made)
+    await to_the_broker(hass)
+    assert await hass.auth.async_get_user(made) is None
+
+
+async def test_a_stored_user_is_not_noted_any_more(hass, world, home_assistant_os, real_access):
+    world.client.mqtt = [{"state": "connected"}]
+    flow = await app_login(hass)
+    assert len(await Unfinished(hass).old()) == 1
+    assert await flow.go(url="https://home.example", dashboard="", create=True) == FlowResultType.CREATE_ENTRY
+    await hass.async_block_till_done()
+    assert await Unfinished(hass).old() == []
+    assert len(logins(hass)) == 1
+
+
+async def test_an_exception_shows_though_nobody_finishes(hass, world, add_tablet):
+    world.client.mqtt = [{"state": "connected"}]
+    world.client.home = "unreachable"
+    await add_tablet("k3m8p2q7", "Kitchen")
+    flow = await to_the_broker(hass)
+    await flow.go(host="broker.example", port=8883)
+    await flow.go("known_login")
+    await flow.go(username="kio", password="pw")
+    await flow.go(url="http://home.example", dashboard="", create=True)
+    assert await flow.go(confirm=True) == "trouble_home_unreachable"
+    hass.config_entries.flow.async_abort(flow.at["flow_id"])
+    await hass.async_block_till_done()
+    (entry,) = [entry for entry in hass.config_entries.async_entries(DOMAIN) if entry.unique_id == "k3m8p2q7"]
+    assert entry.data["plain"] == ["home_assistant"]
+
+
+async def test_the_page_goes_off_when_closed_while_the_code_is_checked(hass, world):
+    flow = Assistant(hass)
+    pair = world.client.pair
+
+    async def closed_meanwhile(code):
+        found = await pair(code)
+        hass.config_entries.flow.async_abort(flow.at["flow_id"])
+        return found
+
+    world.patch.setattr(world.client, "pair", closed_meanwhile)
+    await flow.begin()
+    await flow.go("pair")
+    with pytest.raises(UnknownFlow):
+        await flow.go(host="192.0.2.10", code=CODE)
+    await hass.async_block_till_done()
+    assert not world.client.paired
 
 
 async def test_the_page_stays_on_while_somebody_works_at_the_broker(hass, world):

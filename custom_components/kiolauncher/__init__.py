@@ -15,7 +15,7 @@ from homeassistant.helpers import device_registry as dr
 from homeassistant.helpers import issue_registry as ir
 from homeassistant.helpers.typing import ConfigType
 
-from . import access, actions, releases, templates, words
+from . import actions, releases, templates, words
 from .const import CONF_AREA, CONF_DEVICE_ID, CONF_TOPIC, CONF_USER, DOMAIN, HOUSE, HOUSE_ID, OPT_UPDATES, SUB_TEMPLATE
 from .house import the_house
 from .tablet import Tablet
@@ -33,11 +33,7 @@ async def async_setup(hass: HomeAssistant, config: ConfigType) -> bool:
     await hass.async_add_executor_job(words.load)
     house = the_house(hass)
     actions.register(hass)
-    used = {entry.data.get(CONF_USER) for entry in house.tablet_entries()}
-    for user_id in await house.unfinished.old():
-        if user_id not in used:
-            await access.remove(hass, user_id)
-        await house.unfinished.done(user_id)
+    await house.sweep()
     return True
 
 
@@ -46,6 +42,8 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
     if entry.unique_id == HOUSE_ID:
         await _load_house(hass, entry)
         return True
+    if user_id := entry.data.get(CONF_USER):
+        await the_house(hass).unfinished.done(user_id)
     if not await mqtt.async_wait_for_mqtt_client(hass):
         raise ConfigEntryNotReady(translation_domain=DOMAIN, translation_key="no_mqtt")
     tablet = await the_house(hass).tablet_of(entry)

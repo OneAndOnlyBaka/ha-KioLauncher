@@ -15,11 +15,11 @@ from homeassistant.core import CALLBACK_TYPE, HomeAssistant, callback
 from homeassistant.helpers import issue_registry as ir
 from homeassistant.helpers.storage import Store
 
-from . import keyfile, speech
+from . import access, keyfile, speech
 from .alarms import Alarms
 from .albums import Albums
 from .archive import Archive
-from .const import CONF_DEVICE_ID, CONF_KEY, CONF_TOPIC, DOMAIN, HOUSE, HOUSE_ID, OPT_SOUND, SUB_GROUP, SUB_TEMPLATE
+from .const import CONF_DEVICE_ID, CONF_KEY, CONF_TOPIC, CONF_USER, DOMAIN, HOUSE, HOUSE_ID, OPT_SOUND, SUB_GROUP, SUB_TEMPLATE
 from .courier import Courier, Sending
 from .downloads import DownloadView
 from .health import Health
@@ -90,6 +90,14 @@ class House:
         return self.hass.config_entries.async_entry_for_domain_unique_id(DOMAIN, HOUSE_ID)
 
     @callback
+    async def sweep(self) -> None:
+        """Remove the users of assistants that a restart has ended. The first tablet has no entry to do so at the start."""
+        used = {entry.data.get(CONF_USER) for entry in self.tablet_entries()}
+        for user_id in await self.unfinished.old():
+            if user_id not in used:
+                await access.remove(self.hass, user_id)
+            await self.unfinished.done(user_id)
+
     def tablet_entries(self) -> list[ConfigEntry]:
         """Return the entries of all tablets, loaded or not."""
         return [entry for entry in self.hass.config_entries.async_entries(DOMAIN) if entry.unique_id != HOUSE_ID]

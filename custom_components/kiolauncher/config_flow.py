@@ -20,6 +20,7 @@ from homeassistant.config_entries import (
     OptionsFlow,
 )
 from homeassistant.core import CALLBACK_TYPE, callback
+from homeassistant.data_entry_flow import UnknownFlow
 from homeassistant.exceptions import HomeAssistantError
 from homeassistant.helpers import selector as sel
 from homeassistant.helpers.aiohttp_client import async_get_clientsession
@@ -236,6 +237,14 @@ class KioLauncherFlow(TalkSteps, domain=DOMAIN):
         client = SetupClient(async_get_clientsession(self.hass), self._host)
         device_id = await client.pair(code)
         await self._leave()
+        if self._closed:
+            # Closed while the tablet was checking the code: nobody would switch its page off any more.
+            try:
+                await client.off()
+            except SetupError as err:
+                _LOGGER.debug("The setup page goes off by itself, it could not be told: %s", err.key)
+            raise UnknownFlow
+        await the_house(self.hass).sweep()
         self._client = client
         self._let_go = async_track_time_interval(self.hass, self._stay, _STAY)
         self._info = await client.tablet()
@@ -494,7 +503,8 @@ class KioLauncherFlow(TalkSteps, domain=DOMAIN):
 
     async def _keep_user(self, user_id: str) -> None:
         """Note the user as ours, so that it goes when nobody finishes."""
-        self._user_id = user_id
+        # What was sent before was not this one.
+        self._user_id, self._sent = user_id, False
         await the_house(self.hass).unfinished.add(user_id)
 
     async def _drop_user(self) -> None:
@@ -734,6 +744,12 @@ class KioLauncherFlow(TalkSteps, domain=DOMAIN):
             }
         )
         self._sent = True
+        if self._entry and not self._replaces:
+            # In use from now on, so the note under Repairs must not depend on somebody finishing.
+            before = set(self._entry.data.get(CONF_PLAIN, ()))
+            self.hass.config_entries.async_update_entry(
+                self._entry, data={**self._entry.data, CONF_PLAIN: sorted(self._plain | (before & {"phone"}))}
+            )
 
     async def _wait_for_broker(self, client: SetupClient) -> None:
         state: dict[str, Any] = {}
@@ -833,6 +849,8 @@ class KioLauncherFlow(TalkSteps, domain=DOMAIN):
     async def async_step_finish(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
         """Store the tablet."""
         assert self._key is not None and self._client is not None
+        # From here on closing takes nothing back. The user stays noted until the entry is loaded with it.
+        self._stored = True
         topic, key = self._key
         old = self._entry
         data = dict(old.data) if old else {}
@@ -856,9 +874,6 @@ class KioLauncherFlow(TalkSteps, domain=DOMAIN):
                 await access.remove(self.hass, gone)
         data[CONF_PLAIN] = sorted(self._plain)
         options = self.old_options() | {CONF_ROLE: self._role} | self.sound_options()
-        self._stored = True
-        if self._user_id:
-            await the_house(self.hass).unfinished.done(self._user_id)
         await self._take_up(data, goes_on=self._keep)
         if old:
             return self.async_update_reload_and_abort(
@@ -906,7 +921,10 @@ class KioLauncherFlow(TalkSteps, domain=DOMAIN):
             await access.remove(self.hass, before)
 
     async def _stay(self, _: datetime) -> None:
-        """Keep the setup page on while somebody works at the broker. The tablet ends it after half an hour all the same."""
+        """Keep the setup page on while somebody works at the broker. The tablet ends it all the same.
+
+        Half an hour after pairing it lets nobody in any more, and ten minutes later the page is off.
+        """
         if self._client and self._client.paired:
             try:
                 await self._client.status()
