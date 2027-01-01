@@ -1,6 +1,7 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 """The blueprints: Home Assistant takes them, and they do what they say with a tablet."""
 
+import asyncio
 from pathlib import Path
 
 import pytest
@@ -106,6 +107,33 @@ async def test_warning(hass, house, automate):
     hass.states.async_set("binary_sensor.bath", "off")
     await hass.async_block_till_done()
     assert other.heard("notify")[-1]["message"] == ""
+
+
+async def test_a_spoken_warning_is_one_card_and_holds_up_no_other(hass, house, automate):
+    _, one, _, first, _ = house
+    for name in ("cellar", "bath"):
+        hass.states.async_set(f"binary_sensor.{name}", "off", {"friendly_name": name.title()})
+    sensors = ["binary_sensor.cellar", "binary_sensor.bath"]
+    await automate("warning", sensors=sensors, tablets={"device_id": [first.device.id]})
+    for name in ("cellar", "bath"):
+        # The tablet does not say yet that it has spoken: somebody is on the phone there.
+        hass.states.async_set(f"binary_sensor.{name}", "on", {"friendly_name": name.title()})
+        for _ in range(20):
+            await asyncio.sleep(0)
+    cards = one.heard("notify")
+    assert {card["id"] for card in cards} == {cards[0]["id"]}
+    assert cards[-1] | {"id": ""} == {
+        "id": "", "title": "Warning", "message": "Bath: please look at once.", "wake": True,
+        "actions": [{"id": "ok", "label": "OK"}],
+    }
+    for name in ("cellar", "bath"):
+        hass.states.async_set(f"binary_sensor.{name}", "off")
+    for _ in range(20):
+        await asyncio.sleep(0)
+    assert one.heard("notify")[-1]["message"] == ""
+    for said in one.heard("announce"):
+        one.report("announce/result", {"id": said["id"], "heard": True})
+    await hass.async_block_till_done()
 
 
 async def test_gentle_charging(hass, house, automate):

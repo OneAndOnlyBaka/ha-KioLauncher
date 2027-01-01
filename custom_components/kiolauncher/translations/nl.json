@@ -928,6 +928,10 @@
           "name": "Tekst tonen",
           "description": "Als bericht, tien minuten lang."
         },
+        "title": {
+          "name": "Titel",
+          "description": "Eerste regel, in grote letters."
+        },
         "until_confirmed": {
           "name": "Herhalen tot bevestiging",
           "description": "Spreekt elke 45 seconden opnieuw, hoogstens tien keer, tot iemand op OK tikt."

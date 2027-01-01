@@ -928,6 +928,10 @@
           "name": "Pokaż tekst",
           "description": "Jako wiadomość, przez dziesięć minut."
         },
+        "title": {
+          "name": "Tytuł",
+          "description": "Pierwszy wiersz, dużymi literami."
+        },
         "until_confirmed": {
           "name": "Powtarzaj do potwierdzenia",
           "description": "Powtarza co 45 sekund, najwyżej dziesięć razy, dopóki ktoś nie dotknie OK."

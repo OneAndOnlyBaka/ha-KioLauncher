@@ -130,6 +130,7 @@ class House:
         *,
         urgent: bool = False,
         show: bool = False,
+        title: str = "",
         speakers: Iterable[str] = (),
         until_confirmed: bool = False,
         ident: str | None = None,
@@ -140,9 +141,11 @@ class House:
             payload = payload | {"url": sound}
         sending = None
         if text and (show or until_confirmed):
-            card = {"title": "", "message": shorten(text, MAX_TEXT), "wake": payload.get("wake", True), "timeout": _CARD_SECONDS}
+            card = {"title": shorten(title, MAX_TEXT), "message": shorten(text, MAX_TEXT), "wake": payload.get("wake", True)}
             if until_confirmed:
                 card["actions"] = [{"id": "ok", "label": "OK"}]
+            else:
+                card["timeout"] = _CARD_SECONDS
             sending = await self.courier.send(tablets, card, ident=ident, urgent=urgent, wait=until_confirmed)
         if text:
             await speech.on_speakers(self.hass, speakers, text, payload.get("language"), payload.get("engine"))

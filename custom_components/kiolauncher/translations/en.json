@@ -928,6 +928,10 @@
           "name": "Show the text",
           "description": "As a message, for ten minutes."
         },
+        "title": {
+          "name": "Title",
+          "description": "First line, in large letters."
+        },
         "until_confirmed": {
           "name": "Repeat until confirmed",
           "description": "Speaks again every 45 seconds, ten times at most, until somebody touches OK."

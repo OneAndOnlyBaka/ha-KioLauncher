@@ -167,6 +167,26 @@ async def test_a_ring_at_one_tablet_does_not_keep_the_bell_from_the_others(hass,
     assert (len(told(one, "ring")), len(told(other, "ring"))) == (2, 1)
 
 
+async def test_who_pushes_again_does_not_call_twice(hass, both, monkeypatch):
+    made, one, other, *_ = both
+    door = await add_door(hass, made)
+    await made.intercom.ring(door)
+    first = told(one, "ring")[-1]["id"]
+    one.report("intercom/event", {"event_type": "declined", "id": first})
+    await hass.async_block_till_done()
+    monkeypatch.setattr("custom_components.kiolauncher.intercom._SAME_RING", 0)
+    await made.intercom.ring(door)
+    assert [ring["id"] for ring in told(other, "ring")] == [first, first]
+    # Whoever has sent the visitor away hears that they are still there.
+    assert [ring["id"] for ring in told(one, "ring")] == [first, first]
+    assert list(made.intercom._rings) == [first]
+    one.report("intercom/event", {"event_type": "answered", "id": first})
+    await hass.async_block_till_done()
+    monkeypatch.setattr("custom_components.kiolauncher.intercom.now_ms", lambda: 1)
+    await made.intercom.ring(door)
+    assert told(other, "ring")[-1]["id"] != first
+
+
 async def test_times_for_doors(hass, both):
     made, one, other, first, _ = both
     await take_part(hass, first, doors="never")

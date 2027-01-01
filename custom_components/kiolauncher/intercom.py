@@ -218,12 +218,17 @@ class Intercom:
         data = door.data
         # An automation that rings when the bell of this very door says so would never end.
         rings = (ring for ring in self._rings.values() if ring.door.subentry_id == door.subentry_id and not ring.aimed)
-        if tablets is None and (again := next((ring for ring in rings if monotonic() - ring.begun < _SAME_RING), None)):
-            return list(again.where)
+        before = next((ring for ring in rings if not ring.answered), None) if tablets is None else None
+        if before and monotonic() - before.begun < _SAME_RING:
+            return list(before.where)
         wanted = chosen(self._house, data.get("tablets", ())) if tablets is None else tablets
+        if before:
+            # Somebody pushed again: the same call rings on, instead of a second one beside it.
+            self._close(before)
+            wanted = {*wanted, *before.where}
         where = [tablet for tablet in wanted if self._may_ring(tablet)]
         timeout = int(data.get("ring_time", RING_TIME))
-        ident = f"{door_key(door.subentry_id)}.{now_ms()}"
+        ident = before.id if before else f"{door_key(door.subentry_id)}.{now_ms()}"
         command: dict[str, Any] = {
             "command": "ring", "id": ident, "name": door.title[:60], "timeout": timeout,
             "actions": [{"id": f"b{number}", "label": label} for number, label in enumerate(data.get("buttons", ()), 1)],

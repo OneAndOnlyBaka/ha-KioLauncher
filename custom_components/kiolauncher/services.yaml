@@ -208,6 +208,9 @@ announce:
     show_text:
       selector:
         boolean:
+    title:
+      selector:
+        text:
     until_confirmed:
       selector:
         boolean:

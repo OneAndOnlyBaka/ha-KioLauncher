@@ -42,7 +42,8 @@ blueprint:
       selector:
         boolean:
 
-mode: queued
+# Not one after the other: an announcement waits while somebody is called, and the next warning must not.
+mode: parallel
 max: 20
 
 variables:
@@ -85,14 +86,12 @@ actions:
                   message: "{{ words }}"
                   urgent: true
                   until_confirmed: true
-                  message_id: "{{ message_id }}_spoken"
+                  title: !input title
+                  # The same one: it puts a button on the message.
+                  message_id: "{{ message_id }}"
       - conditions: "{{ expand(sensors) | selectattr('state', 'eq', 'on') | list | length == 0 }}"
         sequence:
           - action: kiolauncher.remove_message
             target: !input tablets
             data:
               message_id: "{{ message_id }}"
-          - action: kiolauncher.remove_message
-            target: !input tablets
-            data:
-              message_id: "{{ message_id }}_spoken"

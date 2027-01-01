@@ -928,6 +928,10 @@
           "name": "Mostrar o texto",
           "description": "Como mensagem, durante dez minutos."
         },
+        "title": {
+          "name": "Título",
+          "description": "Primeira linha, em letras grandes."
+        },
         "until_confirmed": {
           "name": "Repetir até ser confirmado",
           "description": "Volta a falar a cada 45 segundos, no máximo dez vezes, até alguém tocar em OK."

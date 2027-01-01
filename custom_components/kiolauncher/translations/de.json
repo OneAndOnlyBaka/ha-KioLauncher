@@ -928,6 +928,10 @@
           "name": "Text anzeigen",
           "description": "Als Meldung, zehn Minuten lang."
         },
+        "title": {
+          "name": "Titel",
+          "description": "Erste Zeile, in großer Schrift."
+        },
         "until_confirmed": {
           "name": "Wiederholen bis zur Bestätigung",
           "description": "Spricht alle 45 Sekunden erneut, höchstens zehnmal, bis jemand auf OK tippt."
