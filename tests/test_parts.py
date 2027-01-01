@@ -255,10 +255,11 @@ async def test_triggers(hass, house):
     stop()
 
 
-async def test_entities(hass, house):
+async def test_entities(hass, house, caplog):
     made, one, other, *_ = house
     names = hass.states.async_entity_ids(["select", "switch", "text", "sensor"])
     assert len(names) >= 9, sorted(names)
+    assert "Detected that custom integration" not in caplog.text
     text = next(entity_id for entity_id in names if entity_id.startswith("text."))
     saying = asyncio.ensure_future(
         hass.services.async_call("text", "set_value", {"entity_id": text, "value": "Dinner"}, blocking=True)

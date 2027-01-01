@@ -43,7 +43,7 @@ class HouseEntity(Entity):
 
     def __init__(self, house: House, group: str, name: str, key: str) -> None:
         """Make the device for the group."""
-        self.house, self.group = house, group
+        self.house, self.group_id = house, group
         self._attr_unique_id = f"{group}_{key}"
         self._attr_translation_key = key
         self._attr_device_info = DeviceInfo(
@@ -53,7 +53,7 @@ class HouseEntity(Entity):
     @property
     def tablets(self) -> list[Tablet]:
         """The tablets that are meant."""
-        return self.house.members(self.group)
+        return self.house.members(self.group_id)
 
     @override
     async def async_added_to_hass(self) -> None:
