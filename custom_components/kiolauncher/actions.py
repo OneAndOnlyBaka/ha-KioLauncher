@@ -225,7 +225,22 @@ async def _control_alarm(call: ServiceCall) -> None:
         await tablet.send("alarm/command", {"command": call.data["command"]})
 
 
+async def _set_vacation(call: ServiceCall) -> None:
+    first, last = call.data.get("first_day"), call.data.get("last_day")
+    if last is None and first is not None:
+        raise ServiceValidationError(translation_domain=DOMAIN, translation_key="no_last_day")
+    if last is None:
+        payload: dict[str, Any] = {"end": True}
+    else:
+        payload = {"until": last.isoformat()} | ({"from": first.isoformat()} if first else {})
+        if first and last < first:
+            raise ServiceValidationError(translation_domain=DOMAIN, translation_key="no_last_day")
+    for tablet in _need_tablets(call):
+        await tablet.send("alarm/vacation", payload)
+
+
 type Handler = Callable[[ServiceCall], Awaitable[Any]]
+
 
 async def _ring(call: ServiceCall) -> ServiceResponse:
     house = the_house(call.hass)
@@ -331,6 +346,11 @@ _ACTIONS: dict[str, tuple[Handler, dict[Any, Any], SupportsResponse]] = {
             vol.Optional("insist"): cv.boolean,
             vol.Optional("skip_next"): cv.boolean,
         },
+        SupportsResponse.NONE,
+    ),
+    "set_vacation": (
+        _set_vacation,
+        _TARGET | {vol.Optional("first_day"): cv.date, vol.Optional("last_day"): cv.date},
         SupportsResponse.NONE,
     ),
     "delete_alarm": (_delete_alarm, _TARGET | {vol.Required("alarm_id"): cv.string}, SupportsResponse.NONE),

@@ -342,6 +342,17 @@ delete_alarm:
       example: "work"
       selector:
         text:
+set_vacation:
+  target:
+    entity:
+      integration: kiolauncher
+  fields:
+    first_day:
+      selector:
+        date:
+    last_day:
+      selector:
+        date:
 control_alarm:
   target:
     entity:

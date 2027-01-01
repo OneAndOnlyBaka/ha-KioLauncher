@@ -391,3 +391,50 @@ def _camera_steps() -> None:
 
 
 _camera_steps()
+
+
+class AlarmFlow(_Part):
+    """An alarm that is the same on several tablets."""
+
+    async def async_step_user(self, user_input: dict[str, Any] | None = None) -> SubentryFlowResult:
+        """Ask which alarm of which tablet."""
+        house = the_house(self.hass)
+        taken = {(part.data["origin"], part.data["alarm"]) for part in house.alarms.parts().values()}
+        found = {}
+        for who, tablet in house.tablets.items():
+            for alarm in tablet.alarms or ():
+                ident = str(alarm.get("id"))
+                if (who, ident) not in taken and not ident.startswith("all_"):
+                    name = str(alarm.get("name") or "")
+                    label = " ".join(part for part in (name, str(alarm.get("time"))) if part)
+                    found[f"{who}/{ident}"] = (who, ident, name or str(alarm.get("time")), f"{tablet.name}: {label}")
+        if not found:
+            return self.async_abort(reason="no_alarms")
+        if user_input is not None:
+            who, ident, name, _ = found[user_input["alarm"]]
+            if self._is_taken(name):
+                name = f"{name} ({house.tablets[who].name})"
+            return self._keep(name, {"origin": who, "alarm": ident}, user_input)
+        options = [sel.SelectOptionDict(value=key, label=label) for key, (*_, label) in found.items()]
+        alarm = sel.SelectSelector(sel.SelectSelectorConfig(options=options))
+        everywhere = [entry.entry_id for entry in house.tablet_entries()]
+        return self.async_show_form(
+            step_id="user", data_schema=vol.Schema({vol.Required("alarm"): alarm} | self._fields(everywhere, True))
+        )
+
+    async def async_step_reconfigure(self, user_input: dict[str, Any] | None = None) -> SubentryFlowResult:
+        """Change the tablets."""
+        old = self._get_reconfigure_subentry()
+        if user_input is not None:
+            return self._keep(old.title, {name: old.data[name] for name in ("origin", "alarm")}, user_input)
+        fields = self._fields(self._known(old.data["tablets"]), old.data["together"])
+        return self.async_show_form(step_id="reconfigure", data_schema=vol.Schema(fields))
+
+    def _fields(self, tablets: list[str], together: bool) -> dict[Any, Any]:
+        return {
+            vol.Required("tablets", default=tablets): self._tablets(groups=False),
+            vol.Required("together", default=together): sel.BooleanSelector(),
+        }
+
+    def _keep(self, name: str, which: dict[str, Any], given: dict[str, Any]) -> SubentryFlowResult:
+        return self._store(name, which | {"tablets": given["tablets"], "together": given["together"]})

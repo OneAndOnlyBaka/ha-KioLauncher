@@ -33,6 +33,9 @@
     "delete_alarm": {
       "service": "mdi:alarm-off"
     },
+    "set_vacation": {
+      "service": "mdi:beach"
+    },
     "control_alarm": {
       "service": "mdi:alarm-snooze"
     },

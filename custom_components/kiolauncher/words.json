@@ -151,7 +151,19 @@
       "reachable": "The others can call it",
       "calls": "It can call others",
       "doors": "Doors ring here",
-      "quiet": "Quiet time"
+      "quiet": "Quiet time",
+      "ok": "Okay.",
+      "which_tablet": "I do not know which tablet you mean.",
+      "no_time": "I did not understand the time.",
+      "no_minutes": "I did not understand how many minutes.",
+      "wake_at": "The alarm rings at {time}.",
+      "sleep_in": "The sleep timer ends in {minutes} minutes.",
+      "sleep_off": "The sleep timer is off.",
+      "told_all": "I have told everybody.",
+      "told_nobody": "Nobody could be told.",
+      "no_page": "There is no such page.",
+      "failed": "That did not work.",
+      "wake": "It waits for its wake word"
     },
     "de": {
       "all_tablets": "Alle Tablets",
@@ -162,7 +174,19 @@
       "reachable": "Andere dürfen es anrufen",
       "calls": "Es darf andere anrufen",
       "doors": "Türen klingeln hier",
-      "quiet": "Ruhezeit"
+      "quiet": "Ruhezeit",
+      "ok": "Okay.",
+      "which_tablet": "Ich weiß nicht, welches Tablet gemeint ist.",
+      "no_time": "Ich habe die Uhrzeit nicht verstanden.",
+      "no_minutes": "Ich habe nicht verstanden, wie viele Minuten.",
+      "wake_at": "Der Wecker klingelt um {time} Uhr.",
+      "sleep_in": "Der Sleeptimer endet in {minutes} Minuten.",
+      "sleep_off": "Der Sleeptimer ist aus.",
+      "told_all": "Ich habe es allen gesagt.",
+      "told_nobody": "Ich konnte es niemandem sagen.",
+      "no_page": "Diese Seite gibt es nicht.",
+      "failed": "Das hat nicht geklappt.",
+      "wake": "Es wartet auf sein Aktivierungswort"
     }
   }
 }

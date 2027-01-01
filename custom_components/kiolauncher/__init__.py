@@ -19,6 +19,7 @@ from .const import CONF_AREA, CONF_DEVICE_ID, CONF_TOPIC, CONF_USER, DOMAIN, HOU
 from .house import the_house
 from .repairs import ask_after_removal
 from .tablet import Tablet
+from .voice import Voice
 
 CONFIG_SCHEMA = cv.config_entry_only_config_schema(DOMAIN)
 TABLET_PLATFORMS = [Platform.SELECT, Platform.SENSOR, Platform.UPDATE]
@@ -52,6 +53,8 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
         await tablet.start()
     except HomeAssistantError as err:
         raise ConfigEntryNotReady(translation_domain=DOMAIN, translation_key="no_mqtt") from err
+    tablet.voice = Voice(hass.data[HOUSE], tablet)
+    tablet.voice.start()
     await hass.config_entries.async_forward_entry_setups(entry, TABLET_PLATFORMS)
     _settle(hass, entry, tablet)
     entry.async_on_unload(entry.add_update_listener(_on_options))
@@ -63,6 +66,9 @@ async def _on_options(hass: HomeAssistant, entry: ConfigEntry) -> None:
     house = hass.data[HOUSE]
     house.changed()
     house.directory.look()
+    house.timers.look()
+    if (tablet := house.by_entry(entry.entry_id)) and tablet.voice:
+        tablet.voice.look()
 
 
 async def _load_house(hass: HomeAssistant, entry: ConfigEntry) -> None:
@@ -75,6 +81,8 @@ async def _load_house(hass: HomeAssistant, entry: ConfigEntry) -> None:
     entry.async_on_unload(hass.bus.async_listen(EVENT_PANELS_UPDATED, refresh))
     await refresh()
     house.directory.look()
+    house.alarms.look()
+    entry.async_on_unload(house.sentences.start())
     if entry.options.get(OPT_UPDATES, True):
         releases.watch(hass, entry, house)
     for part in entry.subentries.values():

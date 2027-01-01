@@ -21,12 +21,15 @@ from .const import (
     OPT_RING_TIME,
     OPT_SIP_NUMBER,
     OPT_SOUND,
+    OPT_TIMERS_ON,
     OPT_UPDATES,
+    OPT_VOICE,
     ROLE_ALARM_CLOCK,
 )
 from .house import the_house
 from .intercom import RING_TIME
 from .numbers import is_number
+from .voice import KEEP
 from .words import word
 
 WAIT = "wait"
@@ -80,7 +83,7 @@ class TabletOptions(OptionsFlow):
         """Ask what it is about."""
         tablet = the_house(self.hass).by_entry(self.config_entry.entry_id)
         telephone = ["directory"] if tablet and "sip_targets" in tablet.config else []
-        return self.async_show_menu(step_id="init", menu_options=["messages", "intercom", *telephone])
+        return self.async_show_menu(step_id="init", menu_options=["messages", "voice", "timers", "intercom", *telephone])
 
     async def async_step_messages(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
         """Ask when the tablet is to be left alone."""
@@ -131,6 +134,40 @@ class TabletOptions(OptionsFlow):
         }
         schema |= {vol.Required(name, default=(old.get(name) or {}).get("mode", first)): modes for name in RULES}
         return self.async_show_form(step_id="intercom", data_schema=vol.Schema(schema))
+
+    async def async_step_voice(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
+        """Ask who answers, and when the microphone waits for the wake word."""
+        old = dict(self.config_entry.options.get(OPT_VOICE) or {})
+        if user_input is not None:
+            data: dict[str, Any] = {"locked": user_input["locked"], "wake": {"mode": user_input["wake"]}}
+            if pipeline := user_input.get("pipeline"):
+                # What Home Assistant calls "preferred" is an empty field at the tablet.
+                data["pipeline"] = "" if pipeline == "preferred" else pipeline
+            return await self._ask(OPT_VOICE, data, old, {})
+        pipeline = vol.Optional("pipeline", description=suggested(old["pipeline"] or "preferred" if "pipeline" in old else None))
+        modes = [KEEP, quiet.ALWAYS, quiet.TIMES, quiet.ENTITY, quiet.NEVER]
+        schema = vol.Schema(
+            {
+                pipeline: sel.AssistPipelineSelector(),
+                vol.Required("wake", default=(old.get("wake") or {}).get("mode", KEEP)): choice(modes, "wake"),
+                vol.Required("locked", default=old.get("locked", KEEP)): choice([KEEP, "yes", "no"], "locked"),
+            }
+        )
+        return self.async_show_form(step_id="voice", data_schema=schema)
+
+    async def async_step_timers(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
+        """Ask where its timers are shown, too."""
+        options = self.config_entry.options
+        if user_input is not None:
+            return self.async_create_entry(data={**options, OPT_TIMERS_ON: user_input[OPT_TIMERS_ON]})
+        others = [
+            sel.SelectOptionDict(value=entry.entry_id, label=entry.title)
+            for entry in the_house(self.hass).tablet_entries() if entry.entry_id != self.config_entry.entry_id
+        ]
+        known = {option["value"] for option in others}
+        old = [ident for ident in options.get(OPT_TIMERS_ON, []) if ident in known]
+        field = sel.SelectSelector(sel.SelectSelectorConfig(options=others, multiple=True))
+        return self.async_show_form(step_id="timers", data_schema=vol.Schema({vol.Required(OPT_TIMERS_ON, default=old): field}))
 
     async def async_step_directory(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
         """Ask for its number, and whose numbers it is to have."""

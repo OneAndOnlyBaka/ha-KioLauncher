@@ -39,6 +39,9 @@ timer:
           translation_key: timer_event
           options:
             - "started"
+            - "paused"
+            - "resumed"
+            - "extended"
             - "finished"
             - "stopped"
             - "cancelled"

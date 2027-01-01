@@ -8,16 +8,20 @@ import logging
 import time
 from collections.abc import Callable
 from dataclasses import dataclass, field
-from typing import Any
+from typing import TYPE_CHECKING, Any
 
 from homeassistant.components import mqtt
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.core import CALLBACK_TYPE, HomeAssistant, callback
+from homeassistant.exceptions import HomeAssistantError
 from homeassistant.helpers import area_registry as ar
 from homeassistant.helpers import device_registry as dr
 
 from .const import CONF_DEVICE_ID, CONF_KEY, CONF_TOPIC
 from .signing import Seen, Signer
+
+if TYPE_CHECKING:
+    from .voice import Voice
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -48,6 +52,10 @@ def discovery_node(topic: str, device_id: str) -> str:
     return f"kiolauncher_{device_id}" if topic == f"kiolauncher/{device_id}" else topic
 
 
+def _times(found: Any) -> dict[str, int]:
+    return {str(name): at for name, at in found.items() if isinstance(at, int)} if isinstance(found, dict) else {}
+
+
 @callback
 def mqtt_device(hass: HomeAssistant, node: str) -> dr.DeviceEntry | None:
     """Return the device the MQTT integration has made for a tablet."""
@@ -72,6 +80,9 @@ class Tablet:
     signed: dict[str, str] = field(default_factory=dict)
     alarms: list[dict[str, Any]] | None = None
     timers: list[dict[str, Any]] | None = None
+    # When alarms were last changed by somebody, and which were deleted when.
+    changed_alarms: dict[str, int] = field(default_factory=dict)
+    deleted_alarms: dict[str, int] = field(default_factory=dict)
     # Whether the tablet and we have the same key: None until it answered.
     key_fits: bool | None = None
     refusal: str | None = None
@@ -85,6 +96,7 @@ class Tablet:
         self._ears: dict[str, list[Heard]] = {}
         self._changed: list[CALLBACK_TYPE] = []
         self._signed_at: dict[str, int] = {}
+        self.voice: Voice | None = None
 
     @property
     def options(self) -> dict[str, Any]:
@@ -148,6 +160,18 @@ class Tablet:
         text = payload if isinstance(payload, str) else json.dumps(payload, ensure_ascii=False, separators=(",", ":"))
         topic = f"{self.topic}/{what}"
         await mqtt.async_publish(self.hass, topic, self._signer.envelope(topic, text, now_ms()), qos=1, retain=False)
+
+    @callback
+    def tell(self, what: str, payload: str | dict[str, Any] | list[Any]) -> None:
+        """Send something nobody waits for. Without a connection to the broker it is lost."""
+
+        async def send() -> None:
+            try:
+                await self.send(what, payload)
+            except HomeAssistantError as err:
+                _LOGGER.debug("%s was not told %s: %s", self.id, what, err)
+
+        self.hass.async_create_task(send())
 
     @callback
     def listen(self, event: str, ear: Heard) -> CALLBACK_TYPE:
@@ -236,6 +260,8 @@ class Tablet:
             if not isinstance(entries, list) or not all(isinstance(entry, dict) for entry in entries):
                 return
             setattr(self, key, entries)
+            if key == "alarms":
+                self.changed_alarms, self.deleted_alarms = (_times(fields.get(name)) for name in ("changed", "deleted"))
             self._tell(key, fields)
         else:
             before = self.signed.get(key)

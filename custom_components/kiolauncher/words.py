@@ -27,6 +27,11 @@ def word(hass: HomeAssistant, key: str) -> str:
     return str(_in(load()["words"], hass.config.language)[key])
 
 
+def reply(language: str, key: str, **values: object) -> str:
+    """Return what the voice assistant answers, in the language it was spoken to."""
+    return str(_in(load()["words"], language)[key]).format(**values)
+
+
 def templates(language: str) -> dict[str, dict[str, Any]]:
     """Return the messages that come along."""
     made = load()

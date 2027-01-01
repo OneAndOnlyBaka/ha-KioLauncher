@@ -15,6 +15,7 @@ from homeassistant.core import CALLBACK_TYPE, HomeAssistant, callback
 from homeassistant.helpers import issue_registry as ir
 
 from . import keyfile, speech
+from .alarms import Alarms
 from .const import CONF_KEY, CONF_TOPIC, DOMAIN, HOUSE, HOUSE_ID, OPT_SOUND, SUB_GROUP, SUB_TEMPLATE
 from .courier import Courier, Sending
 from .downloads import DownloadView
@@ -23,7 +24,9 @@ from .messages import MAX_TEXT, shorten
 from .mosquitto import Certificate
 from .numbers import Directory
 from .pages import Showing
+from .sentences import Sentences
 from .tablet import Heard, Tablet
+from .timers import Timers
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -57,6 +60,9 @@ class House:
         self.showing = Showing(hass)
         self.intercom = Intercom(self)
         self.directory = Directory(self)
+        self.alarms = Alarms(self)
+        self.timers = Timers(self)
+        self.sentences = Sentences(self)
         # Launcher that is offered on GitHub, once somebody has looked.
         self.newest: str | None = None
         self.last_announcement: dict[str, str] | None = None

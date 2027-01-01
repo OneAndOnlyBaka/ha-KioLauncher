@@ -45,6 +45,7 @@ from .const import (
     ROLE_SETTINGS,
     ROLE_WALL,
     ROLES,
+    SUB_ALARM,
     SUB_DOOR,
     SUB_GROUP,
     SUB_PHONE,
@@ -54,7 +55,7 @@ from .downloads import DOWNLOAD_URL
 from .house import the_house
 from .options import HouseOptions, TabletOptions
 from .pairing import is_device_id, is_hex64, normalize_code
-from .parts import DoorFlow, GroupFlow, PhoneFlow, TemplateFlow
+from .parts import AlarmFlow, DoorFlow, GroupFlow, PhoneFlow, TemplateFlow
 from .repairs import REMOVED
 from .signing import Seen, Signer
 from .tablet import discovery_node, now_ms
@@ -142,7 +143,7 @@ class KioLauncherFlow(TalkSteps, domain=DOMAIN):
         """Return what can be added to the entry for all tablets."""
         if config_entry.unique_id != HOUSE_ID:
             return {}
-        return {SUB_DOOR: DoorFlow, SUB_GROUP: GroupFlow, SUB_PHONE: PhoneFlow, SUB_TEMPLATE: TemplateFlow}
+        return {SUB_ALARM: AlarmFlow, SUB_DOOR: DoorFlow, SUB_GROUP: GroupFlow, SUB_PHONE: PhoneFlow, SUB_TEMPLATE: TemplateFlow}
 
     @override
     def old_options(self) -> dict[str, Any]:

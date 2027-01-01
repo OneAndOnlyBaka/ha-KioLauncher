@@ -449,7 +449,10 @@
         "started": "Started",
         "finished": "Ran out",
         "stopped": "Ringing was stopped",
-        "cancelled": "Was cancelled"
+        "cancelled": "Was cancelled",
+        "paused": "Held",
+        "resumed": "Goes on",
+        "extended": "Got more time"
       }
     },
     "quiet": {
@@ -485,6 +488,22 @@
         "tls": "TLS (encrypted)",
         "tcp": "TCP",
         "udp": "UDP"
+      }
+    },
+    "wake": {
+      "options": {
+        "keep": "As it is set at the tablet",
+        "always": "Always",
+        "times": "Between two times",
+        "entity": "While something is on",
+        "never": "Never"
+      }
+    },
+    "locked": {
+      "options": {
+        "keep": "As it is set at the tablet",
+        "yes": "Yes",
+        "no": "No"
       }
     }
   },
@@ -557,6 +576,9 @@
     },
     "rings_nowhere": {
       "message": "It rings nowhere: no tablet of this door is reachable and allowed to ring now."
+    },
+    "no_last_day": {
+      "message": "A vacation needs a last day, and not one before the first."
     }
   },
   "issues": {
@@ -939,6 +961,20 @@
           "description": "A door from the entry for all tablets."
         }
       }
+    },
+    "set_vacation": {
+      "name": "Set a vacation",
+      "description": "Repeating alarms stay silent from the first to the last day. Without days the vacation ends.",
+      "fields": {
+        "first_day": {
+          "name": "First day",
+          "description": "Empty: from now on."
+        },
+        "last_day": {
+          "name": "Last day",
+          "description": "The alarms ring again on the day after."
+        }
+      }
     }
   },
   "triggers": {
@@ -1112,6 +1148,8 @@
         },
         "menu_options": {
           "messages": "Messages and announcements",
+          "voice": "Voice assistant",
+          "timers": "Timers",
           "intercom": "Intercom",
           "directory": "Telephone directory"
         }
@@ -1176,6 +1214,27 @@
           "sip_number": "Under which the telephone system knows it. With it the tablet is in the directory of the others.",
           "who": "None chosen means everybody, up to eight. Telephones are added in the entry for all tablets."
         }
+      },
+      "voice": {
+        "title": "Voice assistant",
+        "description": "The voice assistant itself is switched on at the tablet or while setting it up. It needs the microphone, which only somebody at the tablet can allow.",
+        "data": {
+          "pipeline": "Assistant that answers",
+          "wake": "Wait for the wake word",
+          "locked": "Use it while the tablet is locked"
+        },
+        "data_description": {
+          "pipeline": "Empty: as it is set at the tablet.",
+          "wake": "While it waits, the microphone is open. The tablet listens by itself and sends nothing before it has heard the word. If somebody switches this off at the tablet, it stays off until the next time begins or you choose it here again.",
+          "locked": "Everybody in front of the tablet can speak to it then."
+        }
+      },
+      "timers": {
+        "title": "Timers",
+        "description": "Timers of this tablet can also run on others. They ring there as well, and can be held or ended from everywhere.",
+        "data": {
+          "timers_on": "Show its timers also on"
+        }
       }
     },
     "error": {
@@ -1183,6 +1242,39 @@
     }
   },
   "config_subentries": {
+    "alarm": {
+      "entry_type": "Shared alarm",
+      "initiate_flow": {
+        "user": "Share an alarm",
+        "reconfigure": "Change shared alarm"
+      },
+      "step": {
+        "user": {
+          "title": "The same alarm on several tablets",
+          "description": "Whoever changes it on one tablet changes it on all. Every tablet rings by itself, also without a network. Each keeps its own tone and volume.",
+          "data": {
+            "alarm": "Alarm",
+            "tablets": "Tablets",
+            "together": "Ending or snoozing it counts for all"
+          },
+          "data_description": {
+            "together": "Off: every tablet rings until somebody there ends it."
+          }
+        },
+        "reconfigure": {
+          "title": "The same alarm on several tablets",
+          "description": "A tablet you take out keeps the alarm as its own.",
+          "data": {
+            "tablets": "Tablets",
+            "together": "Ending or snoozing it counts for all"
+          }
+        }
+      },
+      "abort": {
+        "no_alarms": "No tablet has an alarm that could be shared. Make one at a tablet first.",
+        "reconfigure_successful": "The shared alarm was changed."
+      }
+    },
     "group": {
       "entry_type": "Group",
       "initiate_flow": {

@@ -11,7 +11,6 @@ from typing import TYPE_CHECKING, Any
 
 from homeassistant.config_entries import ConfigEntry, ConfigSubentry
 from homeassistant.core import CALLBACK_TYPE, Event, HomeAssistant, callback
-from homeassistant.exceptions import HomeAssistantError
 from homeassistant.helpers.event import async_call_later, async_track_state_change_event, async_track_time_interval
 from homeassistant.util import dt as dt_util
 
@@ -332,7 +331,7 @@ class Intercom:
         phase, caller = tablet.signed.get("call"), tablet.signed.get("caller", "").strip().casefold()
         if phase in (None, "", "idle"):
             if door_id := self._shown.pop(tablet, None):
-                self.hass.async_create_task(_quietly(tablet.send("notify", {"id": door_id, "message": ""})))
+                tablet.tell("notify", {"id": door_id, "message": ""})
             return
         if phase != "ringing" or not caller or tablet in self._shown:
             return
@@ -343,14 +342,6 @@ class Intercom:
             if cameras:
                 ident = self._shown[tablet] = f"{door_key(door.subentry_id)}.phone"
                 card = {"id": ident, "title": door.title, "message": "", "media": messages.pictures(cameras), "call": "only"}
-                self.hass.async_create_task(_quietly(tablet.send("notify", card | {"wake": False})))
+                tablet.tell("notify", card | {"wake": False})
             self._tell(door, "ring")
             return
-
-
-async def _quietly(sending: Any) -> None:
-    """Send what nobody waits for."""
-    try:
-        await sending
-    except HomeAssistantError:
-        return

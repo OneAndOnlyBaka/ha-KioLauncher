@@ -52,6 +52,11 @@ OPT_SIP_NUMBER = "sip_number"
 # Whom of the directory it is to have.
 OPT_DIRECTORY = "directory"
 
+# The tablets that show its timers, too.
+OPT_TIMERS_ON = "timers_on"
+# What answers when somebody speaks to it, and when it waits for its wake word.
+OPT_VOICE = "voice"
+
 # Chosen for the house.
 OPT_EVERYBODY = "everybody"
 OPT_PHONES = "phones"
@@ -64,6 +69,7 @@ PAGE_CLOCK = "clock"
 PAGE_TILES = "apps"
 
 # What the entry for the house holds.
+SUB_ALARM = "alarm"
 SUB_DOOR = "door"
 # What the actions and the blueprints choose a door by.
 DOOR_MODEL = "Door"

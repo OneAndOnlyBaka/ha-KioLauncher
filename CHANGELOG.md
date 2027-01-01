@@ -21,6 +21,14 @@ them together.
 - Quiet times for each tablet. What is urgent still comes through; alarms and timers always ring.
 - Groups of tablets with their own switches.
 - Actions for timers and alarms, and triggers for answers, alarms and timers that count only what a tablet signed.
+- The same alarm on several tablets. Changed on one, it changes on all; ended or snoozed on one, it is quiet on all, if you
+  want that. Every tablet rings by itself, also without a network.
+- Timers of one tablet can be shown on others, and held or ended there. Timers spoken to Home Assistant run on the tablet
+  that heard them.
+- The voice assistant understands "wake me at half past seven", "alarm off", "snooze", "sleep timer 30 minutes", "show the
+  cameras in the kitchen" and "tell everybody dinner is ready", in English and German, without files of your own. For each
+  tablet you choose who answers and when it waits for its wake word.
+- A vacation for the alarms of several tablets at once.
 - The intercom without a blueprint: every tablet offers those it can reach just now. For each you choose whom it may call,
   and when it may be called, call others, or be rung at by a door. Groups can be called, too.
 - Doors with camera, more cameras, up to four buttons, tablets that ring later if nobody answers, and a word on the

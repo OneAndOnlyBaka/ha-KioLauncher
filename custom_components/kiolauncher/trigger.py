@@ -102,7 +102,7 @@ class TimerEvent(Rang):
     """A timer."""
 
     event = "timer"
-    _options = {vol.Required("what"): vol.In(["started", "finished", "stopped", "cancelled"])}  # noqa: RUF012
+    _options = {vol.Required("what"): vol.In(["started", "paused", "resumed", "extended", "finished", "stopped", "cancelled"])}  # noqa: RUF012
 
 
 class DoorButton(_TabletTrigger):
