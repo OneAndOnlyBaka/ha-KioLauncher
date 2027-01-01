@@ -46,9 +46,12 @@ ROLE_SETTINGS: dict[str, dict[str, object]] = {
 # Chosen for one tablet.
 OPT_QUIET = "quiet"
 OPT_ANNOUNCE_VOLUME = "announce_volume"
+OPT_INTERCOM = "intercom"
 
 # Chosen for the house.
+OPT_EVERYBODY = "everybody"
 OPT_PHONES = "phones"
+OPT_RING_TIME = "ring_time"
 OPT_SOUND = "sound"
 OPT_UPDATES = "check_updates"
 
@@ -57,5 +60,8 @@ PAGE_CLOCK = "clock"
 PAGE_TILES = "apps"
 
 # What the entry for the house holds.
+SUB_DOOR = "door"
+# What the actions and the blueprints choose a door by.
+DOOR_MODEL = "Door"
 SUB_GROUP = "group"
 SUB_TEMPLATE = "message"

@@ -9,10 +9,12 @@ import probatio as vol
 from homeassistant.const import CONF_OPTIONS, CONF_TARGET
 from homeassistant.core import CALLBACK_TYPE, HomeAssistant, callback
 from homeassistant.helpers import config_validation as cv
+from homeassistant.helpers import device_registry as dr
 from homeassistant.helpers.trigger import Trigger, TriggerActionRunner, TriggerConfig, TriggerNotTriggeredReporter
 from homeassistant.helpers.typing import ConfigType
 
 from .actions import tablets_of
+from .const import DOMAIN
 from .house import the_house
 from .tablet import Tablet
 
@@ -103,7 +105,48 @@ class TimerEvent(Rang):
     _options = {vol.Required("what"): vol.In(["started", "finished", "stopped", "cancelled"])}  # noqa: RUF012
 
 
-TRIGGERS: dict[str, type[Trigger]] = {"message_answered": Answered, "alarm": AlarmEvent, "timer": TimerEvent}
+class DoorButton(_TabletTrigger):
+    """Somebody has touched a button of a door."""
+
+    _options = {  # noqa: RUF012
+        vol.Optional("door"): cv.string,
+        vol.Optional("button"): vol.All(vol.Coerce(int), vol.Range(min=1, max=4)),
+    }
+
+    @override
+    async def async_attach_runner(
+        self, run_action: TriggerActionRunner, did_not_trigger: TriggerNotTriggeredReporter | None = None
+    ) -> CALLBACK_TYPE:
+        """Wait for it."""
+        house = the_house(self._hass)
+
+        @callback
+        def hear(door_id: str, what: str, fields: dict[str, Any]) -> None:
+            tablet = fields["tablet"]
+            if what != "button" or not self._is_meant(tablet):
+                return
+            if self._wanted.get("button") not in (None, fields["button"]) or not self._is_door(door_id):
+                return
+            door = house.intercom.doors()[door_id].title
+            run_action(
+                {"door": door, "button": fields["button"], "label": fields["label"]} | _about(tablet), f"button at {door}"
+            )
+
+        return house.intercom.on_door(hear)
+
+    def _is_door(self, door_id: str) -> bool:
+        if not (wanted := self._wanted.get("door")):
+            return True
+        device = dr.async_get(self._hass).async_get(wanted)
+        return device is not None and (DOMAIN, door_id) in device.identifiers
+
+
+TRIGGERS: dict[str, type[Trigger]] = {
+    "door_button": DoorButton,
+    "message_answered": Answered,
+    "alarm": AlarmEvent,
+    "timer": TimerEvent,
+}
 
 
 async def async_get_triggers(hass: HomeAssistant) -> dict[str, type[Trigger]]:

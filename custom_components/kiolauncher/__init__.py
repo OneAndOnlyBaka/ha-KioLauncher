@@ -14,7 +14,7 @@ from homeassistant.helpers import config_validation as cv
 from homeassistant.helpers import device_registry as dr
 from homeassistant.helpers.typing import ConfigType
 
-from . import actions, releases, templates
+from . import actions, releases, templates, words
 from .const import CONF_AREA, CONF_DEVICE_ID, CONF_TOPIC, CONF_USER, DOMAIN, HOUSE, HOUSE_ID, OPT_UPDATES, SUB_TEMPLATE
 from .house import the_house
 from .repairs import ask_after_removal
@@ -22,11 +22,14 @@ from .tablet import Tablet
 
 CONFIG_SCHEMA = cv.config_entry_only_config_schema(DOMAIN)
 TABLET_PLATFORMS = [Platform.SELECT, Platform.SENSOR, Platform.UPDATE]
-HOUSE_PLATFORMS = [Platform.SELECT, Platform.SENSOR, Platform.SWITCH, Platform.TEXT]
+HOUSE_PLATFORMS = [
+    Platform.BUTTON, Platform.EVENT, Platform.SELECT, Platform.SENSOR, Platform.SWITCH, Platform.TEXT
+]
 
 
 async def async_setup(hass: HomeAssistant, config: ConfigType) -> bool:
     """Get ready for the tablets."""
+    await hass.async_add_executor_job(words.load)
     the_house(hass)
     actions.register(hass)
     return True
@@ -84,7 +87,7 @@ def _settle(hass: HomeAssistant, entry: ConfigEntry, tablet: Tablet) -> None:
         dr.async_get(hass).async_update_device(tablet.device.id, area_id=area)
         hass.config_entries.async_update_entry(entry, data={k: v for k, v in entry.data.items() if k != CONF_AREA})
     if hass.data[HOUSE].entry is None:
-        title = "Alle Tablets" if hass.config.language.startswith("de") else "All tablets"
+        title = words.word(hass, "all_tablets")
         entry.async_create_task(
             hass, hass.config_entries.flow.async_init(DOMAIN, context={"source": SOURCE_IMPORT}, data={"title": title})
         )

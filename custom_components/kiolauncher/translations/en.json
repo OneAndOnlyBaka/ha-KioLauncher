@@ -377,6 +377,14 @@
         "card": "Card over everything",
         "clock": "Line on the clock"
       }
+    },
+    "when": {
+      "options": {
+        "always": "Always",
+        "times": "Between two times",
+        "entity": "While something in Home Assistant is on",
+        "never": "Never"
+      }
     }
   },
   "exceptions": {
@@ -442,6 +450,12 @@
     },
     "template_wrong": {
       "message": "The message {name} cannot be read: {error}"
+    },
+    "no_door": {
+      "message": "There is no door called {name}."
+    },
+    "rings_nowhere": {
+      "message": "It rings nowhere: no tablet of this door is reachable and allowed to ring now."
     }
   },
   "issues": {
@@ -814,6 +828,16 @@
           "description": "Stopping ends waiting snoozes too."
         }
       }
+    },
+    "ring": {
+      "name": "Ring at a door",
+      "description": "Rings at the tablets of a door with its cameras and buttons. The response names the tablets.",
+      "fields": {
+        "door": {
+          "name": "Door",
+          "description": "A door from the entry for all tablets."
+        }
+      }
     }
   },
   "triggers": {
@@ -848,6 +872,20 @@
         "what": {
           "name": "What",
           "description": "What has to happen."
+        }
+      }
+    },
+    "door_button": {
+      "name": "Button of a door",
+      "description": "Somebody touched a button while a door rang or during the conversation. Only what the tablet signed within the last 15 seconds counts.",
+      "fields": {
+        "door": {
+          "name": "Door",
+          "description": "Empty for any door."
+        },
+        "button": {
+          "name": "Button",
+          "description": "Its number, from 1 to 4. Empty for any."
         }
       }
     }
@@ -930,43 +968,98 @@
           }
         }
       }
+    },
+    "event": {
+      "bell": {
+        "name": "Bell",
+        "state_attributes": {
+          "event_type": {
+            "state": {
+              "ring": "Rings",
+              "answered": "Answered",
+              "unanswered": "Nobody answered",
+              "button": "Button touched",
+              "ended": "Ended",
+              "failed": "No connection"
+            }
+          }
+        }
+      }
+    },
+    "button": {
+      "ring": {
+        "name": "Ring for a try"
+      }
     }
   },
   "options": {
     "step": {
       "init": {
         "title": "Options",
+        "data": {
+          "phones": "Phones",
+          "sound": "Sound before announcements",
+          "check_updates": "Look for new versions of the launcher",
+          "everybody": "Name for calling all tablets",
+          "ring_time": "Tablets ring for"
+        },
+        "data_description": {
+          "phones": "Get the messages nobody answers at a tablet, if the message asks for it.",
+          "sound": "An address, or a path in Home Assistant such as {example}.",
+          "check_updates": "Asks GitHub once a day. Installed is at the tablet.",
+          "everybody": "Offered from three tablets on. Whoever answers first gets the call. Empty: not offered."
+        },
+        "menu_options": {
+          "messages": "Messages and announcements",
+          "intercom": "Intercom"
+        }
+      },
+      "times": {
+        "title": "When",
+        "data": {
+          "from": "From",
+          "until": "Until"
+        },
+        "description": "**{what}** between these times."
+      },
+      "entity": {
+        "title": "When",
+        "description": "**{what}** while this is on.",
+        "data": {
+          "entity": "Entity"
+        },
+        "data_description": {
+          "entity": "For example a schedule or a switch. If it is not available, the tablet is not quiet, and can be called."
+        }
+      },
+      "messages": {
+        "title": "Messages and announcements",
         "description": "Alarms and timers always ring. What is marked as urgent always comes through.",
         "data": {
           "quiet": "Quiet time",
           "then": "Messages in quiet times",
-          "announce_volume": "Volume of announcements",
-          "phones": "Phones",
-          "sound": "Sound before announcements",
-          "check_updates": "Look for new versions of the launcher"
+          "announce_volume": "Volume of announcements"
         },
         "data_description": {
           "quiet": "Announcements are left out then.",
-          "announce_volume": "Empty: as set at the tablet.",
-          "phones": "Get the messages nobody answers at a tablet, if the message asks for it.",
-          "sound": "An address, or a path in Home Assistant such as {example}.",
-          "check_updates": "Asks GitHub once a day. Installed is at the tablet."
+          "announce_volume": "Empty: as set at the tablet."
         }
       },
-      "times": {
-        "title": "Quiet time",
+      "intercom": {
+        "title": "Intercom",
+        "description": "The tablet needs the intercom switched on as well, in its settings under Voice and sound. The microphone opens only when somebody touches the tablet.",
         "data": {
-          "from": "From",
-          "until": "Until"
-        }
-      },
-      "entity": {
-        "title": "Quiet time",
-        "data": {
-          "entity": "Quiet while this is on"
+          "on": "Takes part in the intercom",
+          "name": "Name the others see",
+          "whom": "Whom it can call",
+          "reachable": "The others can call it",
+          "calls": "It can call others",
+          "doors": "Doors ring here"
         },
         "data_description": {
-          "entity": "For example a schedule or a switch. If it is not available, the tablet is not quiet."
+          "name": "Empty: the name of its room.",
+          "whom": "None chosen means everybody.",
+          "doors": "Doors of Home Assistant. A door at the telephone system rings whenever it calls."
         }
       }
     }
@@ -1083,6 +1176,108 @@
       },
       "abort": {
         "reconfigure_successful": "The message was changed."
+      }
+    },
+    "door": {
+      "entry_type": "Door",
+      "initiate_flow": {
+        "user": "Add door",
+        "reconfigure": "Change door"
+      },
+      "step": {
+        "user": {
+          "title": "Door",
+          "description": "What rings is chosen in an automation, best with the blueprint for doorbells.",
+          "data": {
+            "name": "Name",
+            "camera": "Camera of the door",
+            "cameras": "More cameras",
+            "sip": "Numbers or names at the telephone system",
+            "buttons": "Buttons",
+            "confirm": "Lock or contact"
+          },
+          "data_description": {
+            "camera": "With its sound, and with yours if it can do that.",
+            "cameras": "Shown beside it, in this order, without sound.",
+            "sip": "When one of these calls by telephone, the tablet shows the cameras of this door.",
+            "buttons": "Up to four. The first one is for opening. What they do is chosen in the automation.",
+            "confirm": "After the first button the tablet says whether the door has really opened."
+          }
+        },
+        "where": {
+          "title": "Where it rings",
+          "data": {
+            "tablets": "Tablets",
+            "ring_time": "Rings for",
+            "more_tablets": "If nobody answers, also at",
+            "more_after": "After",
+            "bring_in": "Others can be brought into the conversation"
+          },
+          "data_description": {
+            "tablets": "None chosen means all. Each tablet can have times of its own in its options.",
+            "bring_in": "They see and hear the door then. Only one tablet speaks with it at a time."
+          }
+        },
+        "camera_talks": {
+          "title": "The camera",
+          "description": "{camera} has a picture, sound, and can be spoken with.",
+          "menu_options": {
+            "save": "Save",
+            "again": "Look again"
+          }
+        },
+        "camera_listens": {
+          "title": "The camera",
+          "description": "{camera} has a picture and sound. It cannot be spoken with: the camera or its integration does not offer it.",
+          "menu_options": {
+            "save": "Save",
+            "again": "Look again"
+          }
+        },
+        "camera_labs": {
+          "title": "The camera",
+          "description": "{camera} has a picture and sound, and could be spoken with. Switch on Two-way audio under Settings, System, Labs.",
+          "menu_options": {
+            "save": "Save",
+            "again": "Look again"
+          }
+        },
+        "camera_silent": {
+          "title": "The camera",
+          "description": "{camera} has a picture but no sound, because Home Assistant offers no WebRTC for it.",
+          "menu_options": {
+            "save": "Save",
+            "again": "Look again"
+          }
+        },
+        "camera_picture": {
+          "title": "The camera",
+          "description": "{camera} shows single pictures only, without sound.",
+          "menu_options": {
+            "save": "Save",
+            "again": "Look again"
+          }
+        },
+        "camera_gone": {
+          "title": "The camera",
+          "description": "{camera} is not available now, so nothing can be said about it.",
+          "menu_options": {
+            "save": "Save",
+            "again": "Look again"
+          }
+        }
+      },
+      "error": {
+        "no_name": "Give it a name.",
+        "name_taken": "There is one with this name.",
+        "no_time": "Say after how long.",
+        "too_late": "It would hardly ring any more. Choose less, or let it ring longer.",
+        "button_without_label": "A button has no name.",
+        "button_twice": "Two buttons have the same name.",
+        "too_many_buttons": "Four buttons at most."
+      },
+      "abort": {
+        "reconfigure_successful": "The door was changed."
       }
     }
   }

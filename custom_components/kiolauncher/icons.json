@@ -38,6 +38,9 @@
     },
     "send_template": {
       "service": "mdi:message-star"
+    },
+    "ring": {
+      "service": "mdi:doorbell"
     }
   },
   "triggers": {
@@ -49,6 +52,9 @@
     },
     "timer": {
       "trigger": "mdi:timer"
+    },
+    "door_button": {
+      "trigger": "mdi:gesture-tap-button"
     }
   },
   "entity": {
@@ -79,6 +85,16 @@
       },
       "last_announcement": {
         "default": "mdi:bullhorn"
+      }
+    },
+    "button": {
+      "ring": {
+        "default": "mdi:bell-ring"
+      }
+    },
+    "event": {
+      "bell": {
+        "default": "mdi:doorbell"
       }
     }
   }

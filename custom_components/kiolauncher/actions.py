@@ -227,6 +227,22 @@ async def _control_alarm(call: ServiceCall) -> None:
 
 type Handler = Callable[[ServiceCall], Awaitable[Any]]
 
+async def _ring(call: ServiceCall) -> ServiceResponse:
+    house = the_house(call.hass)
+    wanted = call.data["door"]
+    device = dr.async_get(call.hass).async_get(wanted)
+    names = {name for domain, name in device.identifiers if domain == DOMAIN} if device else set()
+    doors = house.intercom.doors()
+    door = next((door for ident, door in doors.items() if ident in names or door.title.casefold() == wanted.casefold()), None)
+    if door is None:
+        raise ServiceValidationError(
+            translation_domain=DOMAIN, translation_key="no_door", translation_placeholders={"name": wanted}
+        )
+    aimed = any(call.data.get(str(key)) for key in _TARGET)
+    where = await house.intercom.ring(door, _need_tablets(call) if aimed else None)
+    return {"tablets": [tablet.name for tablet in where]}
+
+
 _ACTIONS: dict[str, tuple[Handler, dict[Any, Any], SupportsResponse]] = {
     "send_message": (_send_message, _MESSAGE, SupportsResponse.OPTIONAL),
     "send_template": (
@@ -282,6 +298,7 @@ _ACTIONS: dict[str, tuple[Handler, dict[Any, Any], SupportsResponse]] = {
         _TARGET | {vol.Required("page"): cv.string, vol.Optional("duration"): cv.positive_time_period},
         SupportsResponse.NONE,
     ),
+    "ring": (_ring, _TARGET | {vol.Required("door"): cv.string}, SupportsResponse.OPTIONAL),
     "start_timer": (
         _start_timer,
         _TARGET | {

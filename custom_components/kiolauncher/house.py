@@ -18,6 +18,7 @@ from . import keyfile, speech
 from .const import CONF_KEY, CONF_TOPIC, DOMAIN, HOUSE, HOUSE_ID, OPT_SOUND, SUB_GROUP, SUB_TEMPLATE
 from .courier import Courier, Sending
 from .downloads import DownloadView
+from .intercom import Intercom
 from .messages import MAX_TEXT, shorten
 from .mosquitto import Certificate
 from .pages import Showing
@@ -53,6 +54,7 @@ class House:
         self._changed: list[CALLBACK_TYPE] = []
         self.courier = Courier(self)
         self.showing = Showing(hass)
+        self.intercom = Intercom(self)
         # Launcher that is offered on GitHub, once somebody has looked.
         self.newest: str | None = None
         self.last_announcement: dict[str, str] | None = None

@@ -5,13 +5,13 @@ from __future__ import annotations
 
 from typing import override
 
-from homeassistant.config_entries import ConfigEntry
+from homeassistant.config_entries import ConfigEntry, ConfigSubentry
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers.device_registry import DeviceEntryType, DeviceInfo
 from homeassistant.helpers.entity import Entity
 from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
 
-from .const import DOMAIN, HOUSE_ID
+from .const import DOMAIN, DOOR_MODEL, HOUSE_ID
 from .house import House, the_house
 from .tablet import Tablet
 
@@ -69,3 +69,26 @@ def add_for_groups(
     add([kind(house, HOUSE_ID, entry.title) for kind in kinds])  # type: ignore[call-arg]
     for subentry_id, subentry in house.groups().items():
         add([kind(house, subentry_id, subentry.title) for kind in kinds], config_subentry_id=subentry_id)  # type: ignore[call-arg]
+
+
+class DoorEntity(Entity):
+    """An entity of a door."""
+
+    _attr_has_entity_name = True
+    _attr_should_poll = False
+
+    def __init__(self, house: House, door: ConfigSubentry, key: str) -> None:
+        """Make the device for the door."""
+        self.house, self.door = house, door
+        self._attr_unique_id = f"{door.subentry_id}_{key}"
+        self._attr_translation_key = key
+        self._attr_device_info = DeviceInfo(
+            identifiers={(DOMAIN, door.subentry_id)}, name=door.title, manufacturer="KioLauncher", model=DOOR_MODEL
+        )
+
+
+def add_for_doors(hass: HomeAssistant, add: AddConfigEntryEntitiesCallback, kind: type[DoorEntity]) -> None:
+    """Add an entity for each door."""
+    house = the_house(hass)
+    for ident, door in house.intercom.doors().items():
+        add([kind(house, door)], config_subentry_id=ident)  # type: ignore[call-arg, arg-type]

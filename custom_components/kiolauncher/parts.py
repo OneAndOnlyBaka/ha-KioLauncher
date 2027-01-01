@@ -10,9 +10,10 @@ from homeassistant.config_entries import SOURCE_RECONFIGURE, ConfigSubentryFlow,
 from homeassistant.exceptions import HomeAssistantError, TemplateError
 from homeassistant.helpers import selector as sel
 
-from . import messages, templates
+from . import messages, templates, words
 from .const import SUB_TEMPLATE
 from .house import the_house
+from .intercom import RING_TIME
 from .messages import Unfit
 from .options import choice, suggested
 
@@ -30,6 +31,11 @@ class _Part(ConfigSubentryFlow):
         if groups:
             options += [sel.SelectOptionDict(value=ident, label=group.title) for ident, group in house.groups().items()]
         return sel.SelectSelector(sel.SelectSelectorConfig(options=options, multiple=True))
+
+    def _known(self, ids: list[str]) -> list[str]:
+        house = the_house(self.hass)
+        known = {entry.entry_id for entry in house.tablet_entries()} | set(house.groups())
+        return [ident for ident in ids if ident in known]
 
     def _is_taken(self, name: str) -> bool:
         """Whether another part of this kind has the name. It is what actions and people call it by."""
@@ -89,7 +95,7 @@ class TemplateFlow(_Part):
 
     async def async_step_user(self, user_input: dict[str, Any] | None = None) -> SubentryFlowResult:
         """Ask what to begin with: a ready one, one of their own, or nothing."""
-        ready = await self.hass.async_add_executor_job(templates.ready, self.hass.config.language)
+        ready = words.templates(self.hass.config.language)
         own = {ident: part for ident, part in self._get_entry().subentries.items() if part.subentry_type == SUB_TEMPLATE}
         if user_input is not None:
             start = user_input["start"]
@@ -101,8 +107,7 @@ class TemplateFlow(_Part):
             return await self.async_step_text()
         options = [sel.SelectOptionDict(value=key, label=fields["name"]) for key, fields in ready.items()]
         options += [sel.SelectOptionDict(value=ident, label=part.title) for ident, part in own.items()]
-        empty = "Leer" if self.hass.config.language.startswith("de") else "Empty"
-        options.append(sel.SelectOptionDict(value=OWN, label=empty))
+        options.append(sel.SelectOptionDict(value=OWN, label=words.word(self.hass, "empty")))
         start = sel.SelectSelector(sel.SelectSelectorConfig(options=options, mode=sel.SelectSelectorMode.LIST))
         return self.async_show_form(step_id="user", data_schema=vol.Schema({vol.Required("start"): start}))
 
@@ -189,11 +194,6 @@ class TemplateFlow(_Part):
             }
         return self.async_show_form(step_id="when", data_schema=vol.Schema(schema), errors=errors)
 
-    def _known(self, ids: list[str]) -> list[str]:
-        house = the_house(self.hass)
-        known = {entry.entry_id for entry in house.tablet_entries()} | set(house.groups())
-        return [ident for ident in ids if ident in known]
-
     async def async_step_check(self, user_input: dict[str, Any] | None = None) -> SubentryFlowResult:
         """Show what it says now."""
         return self._show_check("")
@@ -232,3 +232,133 @@ class TemplateFlow(_Part):
         """Keep it."""
         return self._store(self._name, self._data)
 
+
+
+class DoorFlow(_Part):
+    """A door with a bell."""
+
+    def __init__(self) -> None:
+        """Begin with an empty one."""
+        self._name = ""
+        self._data: dict[str, Any] = {}
+
+    async def async_step_user(self, user_input: dict[str, Any] | None = None) -> SubentryFlowResult:
+        """Ask what there is at the door."""
+        errors: dict[str, str] = {}
+        names = ("camera", "cameras", "sip", "buttons", "confirm")
+        if user_input is not None:
+            self._name = user_input["name"].strip()
+            kept = {key: value for key, value in self._data.items() if key not in names}
+            self._data = kept | {key: user_input[key] for key in names if user_input.get(key)}
+            if not self._name:
+                errors["name"] = "no_name"
+            elif self._is_taken(self._name):
+                errors["name"] = "name_taken"
+            else:
+                try:
+                    self._data["buttons"] = [button["label"] for button in messages.buttons(self._data.get("buttons"))]
+                except Unfit as err:
+                    errors["buttons"] = err.key
+            if not errors:
+                return await self.async_step_where()
+        old = self._data
+        several = sel.TextSelector(sel.TextSelectorConfig(multiple=True))
+        openers = sel.EntitySelectorConfig(domain=["lock", "cover", "binary_sensor"])
+        schema = vol.Schema(
+            {
+                vol.Required("name", default=self._name): TEXT,
+                vol.Optional("camera", description=suggested(old.get("camera"))): sel.EntitySelector(
+                    sel.EntitySelectorConfig(domain="camera")
+                ),
+                vol.Optional("cameras", default=old.get("cameras", [])): sel.EntitySelector(
+                    sel.EntitySelectorConfig(domain="camera", multiple=True)
+                ),
+                vol.Optional("sip", default=old.get("sip", [])): several,
+                vol.Optional("buttons", default=old.get("buttons", [])): several,
+                vol.Optional("confirm", description=suggested(old.get("confirm"))): sel.EntitySelector(openers),
+            }
+        )
+        return self.async_show_form(step_id="user", data_schema=schema, errors=errors)
+
+    async def async_step_reconfigure(self, user_input: dict[str, Any] | None = None) -> SubentryFlowResult:
+        """Change one."""
+        old = self._get_reconfigure_subentry()
+        self._name, self._data = old.title, dict(old.data)
+        return await self.async_step_user()
+
+    async def async_step_where(self, user_input: dict[str, Any] | None = None) -> SubentryFlowResult:
+        """Ask where it rings."""
+        names = ("tablets", "ring_time", "more_tablets", "more_after", "bring_in")
+        errors: dict[str, str] = {}
+        if user_input is not None:
+            kept = {key: value for key, value in self._data.items() if key not in names}
+            self._data = kept | {key: user_input[key] for key in names if user_input.get(key)}
+            self._data["ring_time"] = int(user_input["ring_time"])
+            if self._data.get("more_tablets") and not self._data.get("more_after"):
+                errors["more_after"] = "no_time"
+            elif self._data.get("more_tablets") and messages.seconds(templates.span(self._data["more_after"]) or 0) > (
+                self._data["ring_time"] - 10
+            ):
+                errors["more_after"] = "too_late"
+            elif self._data.get("camera"):
+                return await self.async_step_camera()
+            else:
+                return self._store(self._name, self._data)
+        old = self._data
+        tablets = self._tablets(groups=True)
+        schema = vol.Schema(
+            {
+                vol.Optional("tablets", default=self._known(old.get("tablets", []))): tablets,
+                vol.Required("ring_time", default=old.get("ring_time", RING_TIME)): sel.NumberSelector(
+                    sel.NumberSelectorConfig(min=10, max=300, step=5, unit_of_measurement="s")
+                ),
+                vol.Optional("more_tablets", default=self._known(old.get("more_tablets", []))): tablets,
+                vol.Optional("more_after", description=suggested(old.get("more_after"))): sel.DurationSelector(),
+                vol.Optional("bring_in", default=old.get("bring_in", False)): sel.BooleanSelector(),
+            }
+        )
+        return self.async_show_form(step_id="where", data_schema=schema, errors=errors)
+
+    async def async_step_camera(self, user_input: dict[str, Any] | None = None) -> SubentryFlowResult:
+        """Say what the camera can do, and what is missing."""
+        # Each finding has a text of its own, so each is a step.
+        found = self._look_at(self._data["camera"])
+        return self.async_show_menu(
+            step_id=f"camera_{found}", menu_options=["save", "again"], description_placeholders={"camera": self._data["camera"]}
+        )
+
+    def _look_at(self, entity_id: str) -> str:
+        # Without any camera Home Assistant may not even have what this needs.
+        if "camera" not in self.hass.config.components:
+            return "gone"
+        from homeassistant.components.camera.const import StreamType
+        from homeassistant.components.camera.helper import get_camera_from_entity_id
+
+        try:
+            camera = get_camera_from_entity_id(self.hass, entity_id)
+        except HomeAssistantError:
+            return "gone"
+        able = camera.camera_capabilities
+        if not able.frontend_stream_types:
+            return "picture"
+        if StreamType.WEB_RTC not in able.frontend_stream_types:
+            return "silent"
+        if able.two_way_audio:
+            return "talks"
+        return "labs" if camera.camera_entity_capabilities.two_way_audio else "listens"
+
+    async def async_step_again(self, user_input: dict[str, Any] | None = None) -> SubentryFlowResult:
+        """Look again, after somebody has changed something."""
+        return await self.async_step_camera()
+
+    async def async_step_save(self, user_input: dict[str, Any] | None = None) -> SubentryFlowResult:
+        """Keep it."""
+        return self._store(self._name, self._data)
+
+
+def _camera_steps() -> None:
+    for found in ("gone", "picture", "silent", "talks", "listens", "labs"):
+        setattr(DoorFlow, f"async_step_camera_{found}", DoorFlow.async_step_camera)
+
+
+_camera_steps()

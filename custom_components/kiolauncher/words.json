@@ -1,0 +1,168 @@
+{
+  "templates": {
+    "machine": {
+      "kind": "card",
+      "icon": "mdi:washing-machine",
+      "tone": "done",
+      "state": "off",
+      "for": {
+        "minutes": 1
+      }
+    },
+    "window": {
+      "kind": "clock",
+      "icon": "mdi:window-open-variant",
+      "tone": "warning",
+      "state": "on",
+      "for": {
+        "minutes": 10
+      }
+    },
+    "bin": {
+      "kind": "clock",
+      "icon": "mdi:trash-can",
+      "tone": "info",
+      "state": "on"
+    },
+    "parcel": {
+      "kind": "card",
+      "icon": "mdi:package-variant",
+      "tone": "info",
+      "state": "on"
+    },
+    "battery": {
+      "kind": "clock",
+      "icon": "mdi:battery-alert",
+      "tone": "warning",
+      "below": 20
+    },
+    "alarm": {
+      "kind": "card",
+      "icon": "mdi:shield-alert",
+      "tone": "alarm",
+      "state": "triggered",
+      "urgent": true
+    },
+    "door": {
+      "kind": "card",
+      "icon": "mdi:doorbell",
+      "tone": "info",
+      "state": "on",
+      "timeout": {
+        "minutes": 1
+      }
+    }
+  },
+  "texts": {
+    "en": {
+      "machine": {
+        "name": "Washing machine finished",
+        "title": "{{ name }}",
+        "message": "The laundry is ready.",
+        "buttons": [
+          "OK"
+        ]
+      },
+      "window": {
+        "name": "Window open",
+        "message": "{{ name }} is open"
+      },
+      "bin": {
+        "name": "Put the bin out",
+        "message": "Put out: {{ state_attr(entity_id, 'message') or name }}"
+      },
+      "parcel": {
+        "name": "Parcel",
+        "title": "A parcel has arrived",
+        "message": "{{ name }}",
+        "buttons": [
+          "OK"
+        ]
+      },
+      "battery": {
+        "name": "Battery low",
+        "message": "{{ name }}: {{ state | round(0) }} %"
+      },
+      "alarm": {
+        "name": "Alarm system",
+        "title": "Alarm!",
+        "message": "{{ name }} has gone off.",
+        "buttons": [
+          "OK"
+        ]
+      },
+      "door": {
+        "name": "Somebody at the door",
+        "title": "Somebody is at the door",
+        "message": "{{ name }}"
+      }
+    },
+    "de": {
+      "machine": {
+        "name": "Waschmaschine fertig",
+        "title": "{{ name }}",
+        "message": "Die Wäsche ist fertig.",
+        "buttons": [
+          "OK"
+        ]
+      },
+      "window": {
+        "name": "Fenster offen",
+        "message": "{{ name }} ist offen"
+      },
+      "bin": {
+        "name": "Müll rausstellen",
+        "message": "Rausstellen: {{ state_attr(entity_id, 'message') or name }}"
+      },
+      "parcel": {
+        "name": "Paket",
+        "title": "Ein Paket ist da",
+        "message": "{{ name }}",
+        "buttons": [
+          "OK"
+        ]
+      },
+      "battery": {
+        "name": "Akku leer",
+        "message": "{{ name }}: {{ state | round(0) }} %"
+      },
+      "alarm": {
+        "name": "Alarmanlage",
+        "title": "Alarm!",
+        "message": "{{ name }} hat ausgelöst.",
+        "buttons": [
+          "OK"
+        ]
+      },
+      "door": {
+        "name": "Jemand an der Tür",
+        "title": "Jemand ist an der Tür",
+        "message": "{{ name }}"
+      }
+    }
+  },
+  "words": {
+    "en": {
+      "all_tablets": "All tablets",
+      "empty": "Empty",
+      "everybody": "Everybody",
+      "opened": "The door is open.",
+      "not_opened": "The door has not confirmed that it is open.",
+      "reachable": "The others can call it",
+      "calls": "It can call others",
+      "doors": "Doors ring here",
+      "quiet": "Quiet time"
+    },
+    "de": {
+      "all_tablets": "Alle Tablets",
+      "empty": "Leer",
+      "everybody": "Alle",
+      "opened": "Die Tür ist offen.",
+      "not_opened": "Die Tür hat nicht bestätigt, dass sie offen ist.",
+      "reachable": "Andere dürfen es anrufen",
+      "calls": "Es darf andere anrufen",
+      "doors": "Türen klingeln hier",
+      "quiet": "Ruhezeit"
+    }
+  }
+}

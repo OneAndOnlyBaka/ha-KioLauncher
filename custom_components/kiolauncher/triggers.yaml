@@ -42,3 +42,18 @@ timer:
             - "finished"
             - "stopped"
             - "cancelled"
+door_button:
+  target:
+    entity:
+      integration: kiolauncher
+  fields:
+    door:
+      selector:
+        device:
+          integration: kiolauncher
+          model: Door
+    button:
+      selector:
+        number:
+          min: 1
+          max: 4

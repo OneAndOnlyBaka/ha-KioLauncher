@@ -10,36 +10,11 @@ from homeassistant.helpers import config_validation as cv
 from homeassistant.helpers import entity_registry as er
 from homeassistant.helpers.trigger import async_initialize_triggers, async_validate_trigger_config
 
-from custom_components.kiolauncher import templates
-from custom_components.kiolauncher.const import DOMAIN, HOUSE
+from custom_components.kiolauncher import templates, words
+from custom_components.kiolauncher.const import DOMAIN
+from tests.conftest import add_part, walk
 
 ENTITY = "binary_sensor.window"
-
-
-@pytest.fixture
-async def house(hass, add_tablet):
-    """Two tablets and the entry for both, which the first one has made."""
-    one, first = await add_tablet()
-    other, second = await add_tablet("m4n5b6v7", "Hall")
-    await hass.async_block_till_done()
-    made = hass.data[HOUSE]
-    assert made.entry is not None
-    return made, one, other, first, second
-
-
-async def walk(flows, handler, context, *answers):
-    """Go through an assistant; a text chooses from a menu."""
-    result = await flows.async_init(handler, context=context)
-    for answer in answers:
-        given = {"next_step_id": answer} if isinstance(answer, str) else answer
-        result = await flows.async_configure(result["flow_id"], given)
-    return result
-
-
-async def add_part(hass, house, kind, *answers):
-    result = await walk(hass.config_entries.subentries, (house.entry.entry_id, kind), {"source": "user"}, *answers)
-    await hass.async_block_till_done()
-    return result
 
 
 async def call(hass, action, fields, answer=False):
@@ -49,7 +24,7 @@ async def call(hass, action, fields, answer=False):
 async def test_quiet_times(hass, house):
     made, one, _, first, _ = house
     flows = hass.config_entries.options
-    result = await walk(flows, first.entry.entry_id, {}, {"quiet": "times", "then": "silent", "announce_volume": 30})
+    result = await walk(flows, first.entry.entry_id, {}, "messages", {"quiet": "times", "then": "silent", "announce_volume": 30})
     assert result["step_id"] == "times"
     result = await flows.async_configure(result["flow_id"], {"from": "00:00:00", "until": "00:00:00"})
     assert result["type"] == "create_entry"
@@ -58,7 +33,7 @@ async def test_quiet_times(hass, house):
     assert made.courier.is_quiet(first)
     await call(hass, "send_message", {"device_id": first.device.id, "message": "Psst"})
     assert one.heard("notify")[-1]["wake"] is False
-    await walk(flows, first.entry.entry_id, {}, {"quiet": "never", "then": "wait"})
+    await walk(flows, first.entry.entry_id, {}, "messages", {"quiet": "never", "then": "wait"})
     assert "announce_volume" not in first.entry.options
     assert not made.courier.is_quiet(first)
 
@@ -66,7 +41,8 @@ async def test_quiet_times(hass, house):
 async def test_quiet_while_something_is_on(hass, house):
     made, _, _, first, _ = house
     flows = hass.config_entries.options
-    result = await walk(flows, first.entry.entry_id, {}, {"quiet": "entity", "then": "wait"}, {"entity": "input_boolean.sleep"})
+    answers = ({"quiet": "entity", "then": "wait"}, {"entity": "input_boolean.sleep"})
+    result = await walk(flows, first.entry.entry_id, {}, "messages", *answers)
     assert result["type"] == "create_entry"
     assert not made.courier.is_quiet(first)
     hass.states.async_set("input_boolean.sleep", "on")
@@ -75,13 +51,13 @@ async def test_quiet_while_something_is_on(hass, house):
 
 async def test_options_for_all(hass, house):
     made, *_ = house
-    fields = {"phones": [], "sound": "/local/gong.mp3", "check_updates": False}
+    fields = {"phones": [], "sound": "/local/gong.mp3", "everybody": "All", "ring_time": 30, "check_updates": False}
     assert (await walk(hass.config_entries.options, made.entry.entry_id, {}, fields))["type"] == "create_entry"
     await hass.async_block_till_done()
     assert made.entry.options == fields
-    await walk(hass.config_entries.options, made.entry.entry_id, {}, {"phones": [], "check_updates": True})
+    await walk(hass.config_entries.options, made.entry.entry_id, {}, {"phones": [], "ring_time": 45, "check_updates": True})
     await hass.async_block_till_done()
-    assert made.entry.options == {"phones": [], "check_updates": True}
+    assert made.entry.options == {"phones": [], "everybody": "", "ring_time": 45, "check_updates": True}
 
 
 async def test_group(hass, house):
@@ -116,7 +92,7 @@ async def test_group(hass, house):
 @pytest.mark.parametrize("language", ["en", "de"])
 def test_the_ready_ones_fit(hass, language):
     hass.states.async_set("sensor.thing", "12.7", {"friendly_name": "Küche"})
-    for key, data in templates.ready(language).items():
+    for key, data in words.templates(language).items():
         built = templates.payload(data, templates.fields(hass, data | {"entity": "sensor.thing"}), "x")
         assert "Küche" in str(built), key
         assert "{" not in (built.get("text") or built["title"] + built["message"])

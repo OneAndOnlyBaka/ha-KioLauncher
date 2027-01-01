@@ -355,3 +355,14 @@ control_alarm:
           options:
             - "snooze"
             - "dismiss"
+ring:
+  target:
+    entity:
+      integration: kiolauncher
+  fields:
+    door:
+      required: true
+      selector:
+        device:
+          integration: kiolauncher
+          model: Door

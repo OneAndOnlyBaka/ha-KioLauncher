@@ -3,12 +3,9 @@
 
 from __future__ import annotations
 
-import json
 import logging
 from collections.abc import Iterable, Mapping
 from datetime import datetime, timedelta
-from functools import cache
-from pathlib import Path
 from typing import TYPE_CHECKING, Any
 
 from homeassistant.config_entries import ConfigEntry, ConfigSubentry
@@ -35,19 +32,6 @@ WRITTEN = ("title", "message", "progress")
 # What the form for the text asks, and what the form for where and when asks.
 TEXT_FIELDS = ("kind", "title", "message", "buttons", "cameras", "icon", "tone", "progress")
 _UNKNOWN = (None, "unknown", "unavailable")
-
-
-@cache
-def _ready() -> dict[str, Any]:
-    made: dict[str, Any] = json.loads(Path(__file__).with_name("ready.json").read_text(encoding="utf-8"))
-    return made
-
-
-def ready(language: str) -> dict[str, dict[str, Any]]:
-    """Return the templates that come along, in a language or else in English. Reads a file the first time."""
-    made = _ready()
-    texts = made["texts"].get(language) or made["texts"].get(language.partition("-")[0]) or made["texts"]["en"]
-    return {key: fields | texts[key] for key, fields in made["templates"].items()}
 
 
 def span(value: Any) -> timedelta | None:

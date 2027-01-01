@@ -96,7 +96,7 @@ def make_entry(domain: str, data: dict | None = None, options: dict | None = Non
 
 
 @pytest.fixture
-async def hass(tmp_path: Path) -> AsyncIterator[HomeAssistant]:
+async def hass(tmp_path: Path, caplog: pytest.LogCaptureFixture) -> AsyncIterator[HomeAssistant]:
     (tmp_path / "custom_components").symlink_to(Path(__file__).parent.parent / "custom_components")
     hass = HomeAssistant(str(tmp_path))
     hass.config.config_dir = str(tmp_path)
@@ -111,6 +111,8 @@ async def hass(tmp_path: Path) -> AsyncIterator[HomeAssistant]:
     assert await async_setup_component(hass, "homeassistant", {})
     yield hass
     await hass.async_stop(force=True)
+    # What Home Assistant says will stop working stops the work here at once.
+    assert "will stop working" not in caplog.text
 
 
 @pytest.fixture
@@ -157,4 +159,30 @@ async def add_tablet(hass: HomeAssistant, broker: Broker):
     return add
 
 
-__all__ = ["KEY", "Broker", "FakeTablet", "Signer", "make_entry"]
+@pytest.fixture
+async def house(hass, add_tablet):
+    """Two tablets and the entry for both, which the first one has made."""
+    one, first = await add_tablet()
+    other, second = await add_tablet("m4n5b6v7", "Hall")
+    await hass.async_block_till_done()
+    made = hass.data[HOUSE]
+    assert made.entry is not None
+    return made, one, other, first, second
+
+
+async def walk(flows, handler, context, *answers):
+    """Go through an assistant; a text chooses from a menu."""
+    result = await flows.async_init(handler, context=context)
+    for answer in answers:
+        given = {"next_step_id": answer} if isinstance(answer, str) else answer
+        result = await flows.async_configure(result["flow_id"], given)
+    return result
+
+
+async def add_part(hass, house, kind, *answers):
+    result = await walk(hass.config_entries.subentries, (house.entry.entry_id, kind), {"source": "user"}, *answers)
+    await hass.async_block_till_done()
+    return result
+
+
+__all__ = ["KEY", "Broker", "FakeTablet", "Signer", "add_part", "make_entry", "walk"]

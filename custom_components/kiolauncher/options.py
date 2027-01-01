@@ -10,7 +10,21 @@ from homeassistant.config_entries import ConfigFlowResult, OptionsFlow
 from homeassistant.helpers import selector as sel
 
 from . import quiet
-from .const import OPT_ANNOUNCE_VOLUME, OPT_PHONES, OPT_QUIET, OPT_SOUND, OPT_UPDATES
+from .const import (
+    CONF_ROLE,
+    OPT_ANNOUNCE_VOLUME,
+    OPT_EVERYBODY,
+    OPT_INTERCOM,
+    OPT_PHONES,
+    OPT_QUIET,
+    OPT_RING_TIME,
+    OPT_SOUND,
+    OPT_UPDATES,
+    ROLE_ALARM_CLOCK,
+)
+from .house import the_house
+from .intercom import RING_TIME
+from .words import word
 
 WAIT = "wait"
 SILENT = "silent"
@@ -43,61 +57,112 @@ def entity_schema(rule: dict[str, Any]) -> vol.Schema:
     return vol.Schema({entity: sel.EntitySelector(sel.EntitySelectorConfig(domain=domains))})
 
 
+RULES = ("reachable", "calls", "doors")
+
+
 class TabletOptions(OptionsFlow):
     """One tablet."""
 
     def __init__(self) -> None:
         """Begin with nothing chosen."""
-        self._chosen: dict[str, Any] = {}
-        self._rule: dict[str, Any] = {}
-
-    @property
-    def _old(self) -> dict[str, Any]:
-        return dict(self.config_entry.options.get(OPT_QUIET) or {})
+        # What is being changed, where it is stored, and the rules that still need their times or their entity.
+        self._key = ""
+        self._data: dict[str, Any] = {}
+        self._rest: dict[str, Any] = {}
+        self._old: dict[str, Any] = {}
+        self._open: list[str] = []
 
     @override
     async def async_step_init(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
+        """Ask what it is about."""
+        return self.async_show_menu(step_id="init", menu_options=["messages", "intercom"])
+
+    async def async_step_messages(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
         """Ask when the tablet is to be left alone."""
         options = self.config_entry.options
+        old = dict(options.get(OPT_QUIET) or {})
         if user_input is not None:
-            self._rule = {"mode": user_input["quiet"], "then": user_input["then"]}
-            self._chosen = {key: value for key, value in options.items() if key != OPT_ANNOUNCE_VOLUME}
+            rest: dict[str, Any] = {OPT_ANNOUNCE_VOLUME: None}
             if (volume := user_input.get(OPT_ANNOUNCE_VOLUME)) is not None:
-                self._chosen[OPT_ANNOUNCE_VOLUME] = int(volume)
-            if self._rule["mode"] == quiet.TIMES:
-                return await self.async_step_times()
-            if self._rule["mode"] == quiet.ENTITY:
-                return await self.async_step_entity()
-            return self._save()
+                rest[OPT_ANNOUNCE_VOLUME] = int(volume)
+            rule = {"mode": user_input["quiet"], "then": user_input["then"]}
+            return await self._ask(OPT_QUIET, {"quiet": rule}, {"quiet": old}, rest)
         percent = sel.NumberSelector(sel.NumberSelectorConfig(min=0, max=100, step=1, unit_of_measurement="%"))
         volume = vol.Optional(OPT_ANNOUNCE_VOLUME, description=suggested(options.get(OPT_ANNOUNCE_VOLUME)))
         schema = vol.Schema(
             {
-                vol.Required("quiet", default=self._old.get("mode", quiet.NEVER)): choice(
+                vol.Required("quiet", default=old.get("mode", quiet.NEVER)): choice(
                     [quiet.NEVER, quiet.TIMES, quiet.ENTITY, quiet.ALWAYS], "quiet"
                 ),
-                vol.Required("then", default=self._old.get("then", WAIT)): choice([WAIT, SILENT], "then"),
+                vol.Required("then", default=old.get("then", WAIT)): choice([WAIT, SILENT], "then"),
                 volume: percent,
             }
         )
-        return self.async_show_form(step_id="init", data_schema=schema)
+        return self.async_show_form(step_id="messages", data_schema=schema)
+
+    async def async_step_intercom(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
+        """Ask who may reach whom, and when."""
+        old = dict(self.config_entry.options.get(OPT_INTERCOM) or {})
+        if user_input is not None:
+            data = {name: user_input[name] for name in ("on", "name", "whom") if user_input.get(name)}
+            rules = {name: {"mode": user_input[name]} for name in RULES}
+            return await self._ask(OPT_INTERCOM, data | rules, old, {})
+        house = the_house(self.hass)
+        others = [
+            sel.SelectOptionDict(value=entry.entry_id, label=entry.title)
+            for entry in house.tablet_entries() if entry.entry_id != self.config_entry.entry_id
+        ]
+        others += [sel.SelectOptionDict(value=ident, label=group.title) for ident, group in house.groups().items()]
+        known = {option["value"] for option in others}
+        modes = choice([quiet.ALWAYS, quiet.TIMES, quiet.ENTITY, quiet.NEVER], "when")
+        # An alarm clock in a bedroom is not to be rung at, unless somebody wants it.
+        first = quiet.NEVER if self.config_entry.options.get(CONF_ROLE) == ROLE_ALARM_CLOCK else quiet.ALWAYS
+        schema: dict[Any, Any] = {
+            vol.Required("on", default=old.get("on", False)): sel.BooleanSelector(),
+            vol.Optional("name", description=suggested(old.get("name"))): sel.TextSelector(),
+            vol.Optional("whom", default=[ident for ident in old.get("whom", []) if ident in known]): sel.SelectSelector(
+                sel.SelectSelectorConfig(options=others, multiple=True)
+            ),
+        }
+        schema |= {vol.Required(name, default=(old.get(name) or {}).get("mode", first)): modes for name in RULES}
+        return self.async_show_form(step_id="intercom", data_schema=vol.Schema(schema))
+
+    async def _ask(self, key: str, data: dict[str, Any], old: dict[str, Any], rest: dict[str, Any]) -> ConfigFlowResult:
+        """Go on with the rules that need more than a choice."""
+        self._key, self._data, self._old, self._rest = key, data, old, rest
+        self._open = [
+            name for name, rule in data.items() if isinstance(rule, dict) and rule.get("mode") in (quiet.TIMES, quiet.ENTITY)
+        ]
+        return await self._next()
+
+    async def _next(self) -> ConfigFlowResult:
+        if self._open:
+            return self._form(self._data[self._open[0]]["mode"])
+        chosen = {name: value for name, value in ({**self.config_entry.options} | self._rest).items() if value is not None}
+        # Quiet time is stored by itself, the rules of the intercom together.
+        return self.async_create_entry(data=chosen | {self._key: self._data.get(self._key, self._data)})
+
+    def _form(self, mode: str) -> ConfigFlowResult:
+        name = self._open[0]
+        old = dict(self._old.get(name) or {})
+        schema = times_schema(old) if mode == quiet.TIMES else entity_schema(old)
+        return self.async_show_form(
+            step_id=mode, data_schema=schema, description_placeholders={"what": word(self.hass, name)}
+        )
 
     async def async_step_times(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
         """Ask between which times."""
-        if user_input is None:
-            return self.async_show_form(step_id="times", data_schema=times_schema(self._old))
-        self._rule |= user_input
-        return self._save()
+        return await self._take(user_input)
 
     async def async_step_entity(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
         """Ask which entity decides."""
-        if user_input is None:
-            return self.async_show_form(step_id="entity", data_schema=entity_schema(self._old))
-        self._rule |= user_input
-        return self._save()
+        return await self._take(user_input)
 
-    def _save(self) -> ConfigFlowResult:
-        return self.async_create_entry(data=self._chosen | {OPT_QUIET: self._rule})
+    async def _take(self, user_input: dict[str, Any] | None) -> ConfigFlowResult:
+        if user_input is None:
+            return self._form(self._data[self._open[0]]["mode"])
+        self._data[self._open.pop(0)] |= user_input
+        return await self._next()
 
 
 class HouseOptions(OptionsFlow):
@@ -108,13 +173,21 @@ class HouseOptions(OptionsFlow):
         """Ask for what is common to all of them."""
         if user_input is not None:
             kept = {key: value for key, value in self.config_entry.options.items() if key != OPT_SOUND}
-            return self.async_create_entry(data=kept | {key: value for key, value in user_input.items() if value != ""})
+            user_input[OPT_RING_TIME] = int(user_input[OPT_RING_TIME])
+            # An emptied name means that nobody can call everybody, which is not the same as never asked.
+            return self.async_create_entry(data=kept | {OPT_EVERYBODY: ""} | user_input)
         options = self.config_entry.options
         phones = sel.DeviceSelector(sel.DeviceSelectorConfig(integration="mobile_app", multiple=True))
         schema = vol.Schema(
             {
                 vol.Optional(OPT_PHONES, default=list(options.get(OPT_PHONES, []))): phones,
                 vol.Optional(OPT_SOUND, description=suggested(options.get(OPT_SOUND))): sel.TextSelector(),
+                vol.Optional(OPT_EVERYBODY, description=suggested(options.get(OPT_EVERYBODY, word(self.hass, "everybody")))): (
+                    sel.TextSelector()
+                ),
+                vol.Required(OPT_RING_TIME, default=options.get(OPT_RING_TIME, RING_TIME)): sel.NumberSelector(
+                    sel.NumberSelectorConfig(min=10, max=80, step=5, unit_of_measurement="s")
+                ),
                 vol.Required(OPT_UPDATES, default=options.get(OPT_UPDATES, True)): sel.BooleanSelector(),
             }
         )
