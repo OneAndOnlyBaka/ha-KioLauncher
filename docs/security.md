@@ -11,6 +11,7 @@
 - **Accounts:** each tablet gets a user without administrator rights and a login at the broker for its own topics only.
   With the app Mosquitto broker of Home Assistant OS that user is the login at the broker as well, and the app lets every login read and write all topics.
   Commands to the tablets are protected by their signatures there; what other devices say at this broker is not.
+  After a tablet was lost, delete it with its user and **start the app again**: a connection that is open already may go on otherwise.
 
 ## What is stored in Home Assistant
 
@@ -21,7 +22,8 @@
 | Look, tiles and alarms of each tablet, the last ten times | In `.storage` |
 | When a tablet was last heard of, and which signed reports were used | In `.storage` |
 
-**Not stored:** the password at the broker, the access token, the telephone account and the codes of doors. They go straight to the tablet.
+**Not stored:** the password at the broker, the access token, the telephone account and the codes of doors. They go straight to the tablet. Of a user that is the login at the
+Mosquitto app as well, Home Assistant keeps the password as a hash, as it does for everybody.
 
 Everything of this is in the backups of Home Assistant as well. Keep those safe: **whoever has the keys can command the tablets.**
 

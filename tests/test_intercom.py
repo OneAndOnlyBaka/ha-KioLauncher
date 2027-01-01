@@ -157,6 +157,26 @@ async def test_others_ring_if_nobody_answers(hass, both, monkeypatch):
     assert told(other, "ring")[-1]["timeout"] == 30
 
 
+async def test_pushing_again_does_not_keep_the_others_from_ringing(hass, both, monkeypatch):
+    made, _, _, first, second = both
+    later = []
+
+    def call_later(hass, delay, act):
+        later.append(delay)
+        return lambda: None
+
+    monkeypatch.setattr("custom_components.kiolauncher.intercom.async_call_later", call_later)
+    where = {"tablets": [first.entry.entry_id], "more_tablets": [second.entry.entry_id], "more_after": {"seconds": 15}}
+    door = await add_door(hass, made, where)
+    await made.intercom.ring(door)
+    for waited in (10, 20):
+        (ring,) = made.intercom._rings.values()
+        ring.begun, ring.first = ring.begun - 10, ring.first - 10
+        later.clear()
+        await made.intercom.ring(door)
+        assert later[0] == pytest.approx(max(0, 15 - waited), abs=0.5)
+
+
 async def test_a_ring_at_one_tablet_does_not_keep_the_bell_from_the_others(hass, both):
     made, one, other, first, _ = both
     door = await add_door(hass, made)

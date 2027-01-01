@@ -59,3 +59,23 @@ async def test_an_address_inside_a_container_is_not_proposed(
         patch.object(places, "is_docker_env", return_value=container),
     ):
         assert places.suggest_home_assistant(hass, DOMAIN) == proposed
+
+
+@pytest.mark.parametrize(
+    ("supervised", "known_as", "host", "is_app"),
+    [
+        (True, "core-mosquitto", "192.0.2.7", True),
+        (True, "core-mosquitto", "192.0.2.77", False),
+        (True, "core-mosquitto", "no such name", False),
+        (True, "192.0.2.7", "192.0.2.7", False),
+        (False, "core-mosquitto", "192.0.2.7", False),
+    ],
+)
+async def test_only_the_app_of_this_computer_counts(hass, broker, monkeypatch, supervised, known_as, host, is_app):
+    async def own(hass):
+        return ["192.0.2.7", "2001:db8::7"]
+
+    monkeypatch.setattr(places, "is_hassio", lambda hass: supervised)
+    monkeypatch.setattr(places.network, "async_get_announce_addresses", own)
+    hass.config_entries.async_update_entry(broker.entry, data={"broker": known_as})
+    assert await places.is_mosquitto_app(hass, host) is is_app

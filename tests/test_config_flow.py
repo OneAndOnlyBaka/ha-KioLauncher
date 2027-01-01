@@ -13,10 +13,11 @@ from homeassistant.data_entry_flow import FlowResultType
 from homeassistant.helpers import area_registry as ar
 from homeassistant.helpers.service_info.zeroconf import ZeroconfServiceInfo
 
-from custom_components.kiolauncher import access, config_flow, mosquitto
+from custom_components.kiolauncher import access, async_setup, config_flow, mosquitto
 from custom_components.kiolauncher.api import CannotConnect, Refused, SessionOver, WrongCode
 from custom_components.kiolauncher.broker import Answer, Seen
 from custom_components.kiolauncher.const import DOMAIN, HOUSE, HOUSE_ID
+from custom_components.kiolauncher.leftovers import Unfinished
 from tests.conftest import KEY, FakeTablet
 
 REAL = {"create": access.create, "remove": access.remove}
@@ -199,7 +200,9 @@ async def to_the_broker(hass) -> Assistant:
     flow = Assistant(hass)
     assert await flow.begin() == "user"
     assert await flow.go("pair") == "pair"
-    assert await flow.go(host="https://192.0.2.10:8765/", code=CODE.lower()) == "place"
+    if await flow.go(host="https://192.0.2.10:8765/", code=CODE.lower()) == "connected":
+        await flow.go("place")
+    assert flow.at["step_id"] == "place"
     assert await flow.go(name="Kitchen panel", role="alarm_clock") == "broker"
     return flow
 
@@ -669,7 +672,10 @@ async def test_a_new_tablet_takes_the_place_of_another(hass, world, add_tablet, 
 @pytest.fixture
 def home_assistant_os(monkeypatch):
     """Home Assistant OS, where the broker is an app."""
-    monkeypatch.setattr("custom_components.kiolauncher.config_flow.is_hassio", lambda hass: True)
+    async def is_mosquitto_app(hass, host):
+        return True
+
+    monkeypatch.setattr(config_flow.places, "is_mosquitto_app", is_mosquitto_app)
 
 
 @pytest.fixture
@@ -731,6 +737,89 @@ async def test_no_user_is_the_login_without_encryption(hass, world, home_assista
     assert await flow.go(confirm=True) == "login_app"
     assert await flow.go("new_login") == "new_login_app"
     assert logins(hass) == []
+
+
+async def test_another_broker_never_gets_a_password_for_home_assistant(hass, world, real_access):
+    world.patch.setattr("custom_components.kiolauncher.places.is_hassio", lambda hass: True)
+    flow = await to_the_broker(hass)
+    assert await flow.go(host="192.0.2.77", port=8883) == "login"
+    assert await flow.go("new_login") == "new_login"
+    assert logins(hass) == []
+
+
+async def app_login(hass) -> Assistant:
+    flow = await to_the_broker(hass)
+    await flow.go(host="broker.example", port=8883)
+    assert await flow.go("new_login") == "home_assistant"
+    return flow
+
+
+async def test_the_user_goes_when_another_login_is_typed_or_added_by_hand(hass, world, home_assistant_os, real_access):
+    world.client.home = "unreachable"
+    world.client.mqtt = [{"state": "connected"}]
+    for by_hand in (True, False):
+        flow = await app_login(hass)
+        assert await flow.go(url="https://home.example", dashboard="", create=True) == "trouble_home_unreachable"
+        await flow.go("broker")
+        await flow.go(host="broker.example", port=8883)
+        if by_hand:
+            good = world.seen
+            world.seen = [Seen(Answer.REFUSED, PRINT)]
+            assert await flow.go("new_login") == "new_login_app"
+            world.seen = good
+            assert await flow.go() == "home_assistant"
+        else:
+            await flow.go("known_login")
+            assert await flow.go(username="kio", password="pw") == "home_assistant"
+        assert logins(hass) == []
+        hass.config_entries.flow.async_abort(flow.at["flow_id"])
+        await hass.async_block_till_done()
+
+
+async def test_a_login_does_not_outlast_the_setting_up_again(hass, world, home_assistant_os, real_access, add_tablet):
+    world.client.mqtt = [{"state": "connected"}]
+    before = await access.create_login(hass, "KioLauncher Kitchen", "kiolauncher-k3m8p2q7-0000", "secret")
+    await add_tablet("k3m8p2q7", "Kitchen", user_id=before)
+    flow = await to_the_broker(hass)
+    await flow.go(host="broker.example", port=8883)
+    await flow.go("known_login")
+    await flow.go(username="kio", password="pw")
+    assert await flow.go(url="https://home.example", dashboard="", create=True) == "set_up_again"
+    assert logins(hass) == []
+    assert await hass.auth.async_get_user(before) is None
+    (entry,) = [entry for entry in hass.config_entries.async_entries(DOMAIN) if entry.unique_id == "k3m8p2q7"]
+    assert await hass.auth.async_get_user(entry.data["user_id"])
+
+
+async def test_a_tablet_goes_on_with_the_login_it_was_sent(hass, world, home_assistant_os, real_access, add_tablet):
+    world.client.mqtt = [{"state": "connected"}]
+    world.client.home = "unreachable"
+    before = await access.create_login(hass, "KioLauncher Kitchen", "kiolauncher-k3m8p2q7-0000", "secret")
+    await add_tablet("k3m8p2q7", "Kitchen", user_id=before)
+    flow = await app_login(hass)
+    assert await flow.go(url="https://home.example", dashboard="", create=True) == "trouble_home_unreachable"
+    hass.config_entries.flow.async_abort(flow.at["flow_id"])
+    await hass.async_block_till_done()
+    assert logins(hass) == [world.client.sent["mqtt_user"]]
+    (entry,) = [entry for entry in hass.config_entries.async_entries(DOMAIN) if entry.unique_id == "k3m8p2q7"]
+    assert (await hass.auth.async_get_user(entry.data["user_id"])).credentials
+
+
+async def test_a_user_does_not_outlive_a_restart_in_the_middle(hass, real_access, add_tablet):
+    made = await access.create_login(hass, "KioLauncher Hall", "kiolauncher-m4n5b6v7-0000", "secret")
+    mine = await access.create_login(hass, "KioLauncher Attic", "kiolauncher-m4n5b6v8-0000", "secret")
+    stored = await access.create_login(hass, "KioLauncher Kitchen", "kiolauncher-k3m8p2q7-0000", "secret")
+    before = Unfinished(hass)
+    await before.add(made)
+    await before.add(stored)
+    await add_tablet("k3m8p2q7", "Kitchen", user_id=stored)
+    hass.data[HOUSE].unfinished = now = Unfinished(hass)
+    await now.add(mine)
+    assert await async_setup(hass, {})
+    assert await hass.auth.async_get_user(made) is None
+    assert await hass.auth.async_get_user(mine)
+    assert await hass.auth.async_get_user(stored)
+    assert await Unfinished(hass).old() == [mine]
 
 
 async def test_the_page_stays_on_while_somebody_works_at_the_broker(hass, world):

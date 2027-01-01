@@ -28,9 +28,19 @@ async def create_login(hass: HomeAssistant, name: str, username: str, password: 
         await provider.async_add_auth(username, password)
     except InvalidUser:
         return None
-    user = await hass.auth.async_create_user(name, group_ids=[GROUP_ID_USER])
-    await hass.auth.async_link_user(user, await provider.async_get_or_create_credentials({"username": username}))
+    try:
+        user = await hass.auth.async_create_user(name, group_ids=[GROUP_ID_USER])
+        await hass.auth.async_link_user(user, await provider.async_get_or_create_credentials({"username": username}))
+    except BaseException:
+        await provider.async_remove_auth(username)
+        raise
     return user.id
+
+
+async def has_login(hass: HomeAssistant, user_id: str) -> bool:
+    """Return whether this user can sign in with a password as well, which outlasts a new token."""
+    user = await hass.auth.async_get_user(user_id)
+    return user is not None and bool(user.credentials)
 
 
 async def _token(hass: HomeAssistant, user: User) -> str:

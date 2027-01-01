@@ -24,7 +24,6 @@ from homeassistant.exceptions import HomeAssistantError
 from homeassistant.helpers import selector as sel
 from homeassistant.helpers.aiohttp_client import async_get_clientsession
 from homeassistant.helpers.event import async_track_time_interval
-from homeassistant.helpers.hassio import is_hassio
 from homeassistant.helpers.service_info.zeroconf import ZeroconfServiceInfo
 from homeassistant.setup import async_setup_component
 from yarl import URL
@@ -137,6 +136,11 @@ class KioLauncherFlow(TalkSteps, domain=DOMAIN):
         self._user_id: str | None = None
         # Whether that user is the login at the broker as well.
         self._app_login = False
+        # Whether the broker is the Mosquitto app of this Home Assistant OS.
+        self._at_app = False
+        # Whether the tablet has the login and the token by now, and whether the assistant was closed.
+        self._sent = False
+        self._closed = False
         self._plain: set[str] = set()
         self._keep = False
         self._key: tuple[str, str] | None = None
@@ -368,6 +372,7 @@ class KioLauncherFlow(TalkSteps, domain=DOMAIN):
 
     async def async_step_look(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
         """Look at the broker, again if somebody has changed something there."""
+        self._at_app = await places.is_mosquitto_app(self.hass, self._broker["host"])
         seen = await broker.look(self._broker["host"], self._broker["port"], tls=True)
         self._seen = seen.fingerprint
         if seen.answer is broker.Answer.UNREACHABLE:
@@ -430,7 +435,7 @@ class KioLauncherFlow(TalkSteps, domain=DOMAIN):
             for name in ("crt", "key")
         }
         return self.async_show_form(
-            step_id="secure_app" if is_hassio(self.hass) else "secure",
+            step_id="secure_app" if self._at_app else "secure",
             data_schema=vol.Schema({}),
             description_placeholders={
                 "certificate": links["crt"],
@@ -460,7 +465,7 @@ class KioLauncherFlow(TalkSteps, domain=DOMAIN):
 
     async def async_step_login(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
         """Ask for a login at the broker, or offer one for this tablet alone."""
-        step = "login_app" if is_hassio(self.hass) else "login"
+        step = "login_app" if self._at_app else "login"
         return self.async_show_menu(step_id=step, menu_options=["new_login", "known_login"])
 
     async def async_step_login_app(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
@@ -469,8 +474,8 @@ class KioLauncherFlow(TalkSteps, domain=DOMAIN):
 
     async def _user_as_login(self, device_id: str) -> bool:
         """Make a user as the login, for the Mosquitto app lets in every user of Home Assistant. False if it does not."""
-        if self._seen is None:
-            # Nobody could say here whether the login works, or it is not encrypted: this password opens Home Assistant, too.
+        if not self._at_app or self._seen is None:
+            # This password opens Home Assistant, too: not for another broker, one nobody has seen, or an open line.
             return False
         if self._app_login:
             return await self._try_login(*self._login) is None
@@ -478,21 +483,36 @@ class KioLauncherFlow(TalkSteps, domain=DOMAIN):
         made = await access.create_login(self.hass, f"KioLauncher {self._name}", user, password)
         if made is None:
             return False
-        if await self._try_login(user, password) is not None:
-            await access.remove(self.hass, made)
-            return False
         # One made at an attempt before has no login at the broker.
-        if self._user_id:
-            await access.remove(self.hass, self._user_id)
-        self._user_id, self._app_login, self._token = made, True, ""
+        await self._drop_user()
+        await self._keep_user(made)
+        if self._closed or await self._try_login(user, password) is not None or self._closed:
+            await self._drop_user()
+            return False
+        self._app_login = True
         return True
+
+    async def _keep_user(self, user_id: str) -> None:
+        """Note the user as ours, so that it goes when nobody finishes."""
+        self._user_id = user_id
+        await the_house(self.hass).unfinished.add(user_id)
+
+    async def _drop_user(self) -> None:
+        """Remove the user of an attempt before, whose login or token is not wanted any more."""
+        if (user_id := self._user_id) is None:
+            return
+        self._user_id, self._app_login, self._sent = None, False, False
+        if not self._pasted:
+            self._token = ""
+        await access.remove(self.hass, user_id)
+        await the_house(self.hass).unfinished.done(user_id)
 
     async def async_step_new_login(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
         """Show the lines that give this tablet a login of its own."""
         # One that replaces another will have the id and the topics of that one.
         given = self._entry.data if self._replaces and self._entry else self._info
         topic, device_id = str(given[CONF_TOPIC]), str(given[CONF_DEVICE_ID])
-        if user_input is None and is_hassio(self.hass) and await self._user_as_login(device_id):
+        if user_input is None and await self._user_as_login(device_id):
             return await self.async_step_home_assistant()
         if self._new_login is None:
             user, password = f"kiolauncher-{device_id}", mosquitto.new_password()
@@ -501,10 +521,12 @@ class KioLauncherFlow(TalkSteps, domain=DOMAIN):
         errors: dict[str, str] = {}
         if user_input is not None:
             if (error := await self._try_login(user, password)) is None:
+                if self._app_login:
+                    await self._drop_user()
                 return await self.async_step_home_assistant()
             errors["base"] = error
         return self.async_show_form(
-            step_id="new_login_app" if is_hassio(self.hass) else "new_login",
+            step_id="new_login_app" if self._at_app else "new_login",
             data_schema=vol.Schema({}),
             errors=errors,
             description_placeholders={
@@ -525,8 +547,7 @@ class KioLauncherFlow(TalkSteps, domain=DOMAIN):
             user, password = user_input["username"].strip(), user_input["password"]
             if (error := await self._try_login(user, password)) is None:
                 if self._app_login:
-                    await access.remove(self.hass, self._user_id)
-                    self._user_id, self._app_login = None, False
+                    await self._drop_user()
                 return await self.async_step_home_assistant()
             errors["base"] = error
         schema = vol.Schema({vol.Required("username", default=self._login[0]): TEXT, vol.Required("password"): SECRET})
@@ -683,16 +704,19 @@ class KioLauncherFlow(TalkSteps, domain=DOMAIN):
                 return
 
     async def _send_connections(self, client: SetupClient) -> None:
-        if self._pasted and self._user_id and not self._app_login:
+        if self._pasted and not self._app_login:
             # Made at an attempt before, and perhaps sent to a wrong address.
-            await access.remove(self.hass, self._user_id)
-            self._user_id = None
+            await self._drop_user()
         if not self._token:
-            known = self._user_id or (self._entry.data.get(CONF_USER) if self._entry else None)
+            known = self._user_id
+            if known is None and self._entry and (before := self._entry.data.get(CONF_USER)):
+                # A password would outlast the new token. Then there is a new user, and the one before goes at the end.
+                known = None if await access.has_login(self.hass, before) else before
             if known and (token := await access.renew(self.hass, known)):
                 self._token = token
             else:
-                self._user_id, self._token = await access.create(self.hass, f"KioLauncher {self._name}")
+                made, self._token = await access.create(self.hass, f"KioLauncher {self._name}")
+                await self._keep_user(made)
         user, password = self._login
         await client.change(
             {
@@ -709,6 +733,7 @@ class KioLauncherFlow(TalkSteps, domain=DOMAIN):
                 "dashboard_url": f"{self._ha_url}/{self._dashboard}",
             }
         )
+        self._sent = True
 
     async def _wait_for_broker(self, client: SetupClient) -> None:
         state: dict[str, Any] = {}
@@ -832,6 +857,8 @@ class KioLauncherFlow(TalkSteps, domain=DOMAIN):
         data[CONF_PLAIN] = sorted(self._plain)
         options = self.old_options() | {CONF_ROLE: self._role} | self.sound_options()
         self._stored = True
+        if self._user_id:
+            await the_house(self.hass).unfinished.done(self._user_id)
         await self._take_up(data, goes_on=self._keep)
         if old:
             return self.async_update_reload_and_abort(
@@ -862,8 +889,21 @@ class KioLauncherFlow(TalkSteps, domain=DOMAIN):
             self._task.cancel()
         the_house(self.hass).downloads.pop(self.flow_id, None)
         self.hass.async_create_task(self._leave())
+        self._closed = True
         if self._user_id and not self._stored:
-            self.hass.async_create_task(access.remove(self.hass, self._user_id))
+            self.hass.async_create_task(self._give_up())
+
+    async def _give_up(self) -> None:
+        """Remove the user nobody needs, or the one before if a tablet that is stored already goes on with the new one."""
+        user_id, entry = self._user_id, self._entry
+        if not (self._sent and entry and not self._replaces and user_id):
+            await self._drop_user()
+            return
+        before = entry.data.get(CONF_USER)
+        self.hass.config_entries.async_update_entry(entry, data={**entry.data, CONF_USER: user_id})
+        await the_house(self.hass).unfinished.done(user_id)
+        if before:
+            await access.remove(self.hass, before)
 
     async def _stay(self, _: datetime) -> None:
         """Keep the setup page on while somebody works at the broker. The tablet ends it after half an hour all the same."""

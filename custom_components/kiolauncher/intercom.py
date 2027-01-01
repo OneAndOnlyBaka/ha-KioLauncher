@@ -52,6 +52,8 @@ class Ring:
     # Other tablets are still to ring.
     more_due: bool = False
     begun: float = field(default_factory=monotonic)
+    # When somebody pushed first, however often they have pushed again since.
+    first: float = field(default_factory=monotonic)
     stops: list[CALLBACK_TYPE] = field(default_factory=list)
 
 
@@ -237,18 +239,23 @@ class Intercom:
         if camera := data.get("camera"):
             command["camera"] = camera
         ring = self._rings[ident] = Ring(ident, door, command, set(where), aimed=tablets is not None)
+        if before:
+            ring.first = before.first
         for tablet in where:
             await tablet.send("intercom/command", command)
         self._tell(door, "ring")
         after = messages.seconds(span(data.get("more_after")) or 0) if data.get("more_tablets") and tablets is None else 0
         if 0 < after < timeout - 5 or (after and not where):
             ring.more_due = True
+            # Counted from the first push, or an impatient visitor keeps the others from ringing.
+            waited = monotonic() - ring.first if before else 0
+            delay = max(0, after - waited) if where else 0
 
             async def more(now: datetime) -> None:
                 ring.more_due = False
-                await self._ring_more(ring, max(10, timeout - after))
+                await self._ring_more(ring, max(10, int(timeout - delay)))
 
-            ring.stops.append(async_call_later(self.hass, after if where else 0, more))
+            ring.stops.append(async_call_later(self.hass, delay, more))
 
         @callback
         def nobody(now: datetime) -> None:

@@ -24,7 +24,7 @@ from .courier import Courier, Sending
 from .downloads import DownloadView
 from .health import Health
 from .intercom import Intercom
-from .leftovers import Leftovers
+from .leftovers import Leftovers, Unfinished
 from .messages import MAX_TEXT, shorten
 from .mosquitto import Certificate
 from .music import Music
@@ -75,6 +75,7 @@ class House:
         self.profiles = Profiles(self)
         self.health = Health(self)
         self.leftovers = Leftovers(hass)
+        self.unfinished = Unfinished(hass)
         # Which events of a tablet have counted already, by its id.
         self._used: Store[dict[str, dict[str, int]]] = Store(hass, 1, f"{DOMAIN}.events", private=True)
         self._events: dict[str, dict[str, int]] | None = None

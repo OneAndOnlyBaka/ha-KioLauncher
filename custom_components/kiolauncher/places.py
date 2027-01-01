@@ -4,10 +4,12 @@
 from __future__ import annotations
 
 import ipaddress
+import socket
 from contextlib import suppress
 
-from homeassistant.components import mqtt
+from homeassistant.components import mqtt, network
 from homeassistant.core import HomeAssistant
+from homeassistant.helpers.hassio import is_hassio
 from homeassistant.helpers.http import current_request
 from homeassistant.helpers.network import NoURLAvailableError, get_url
 from homeassistant.util.package import is_docker_env
@@ -15,6 +17,8 @@ from yarl import URL
 
 from .const import CONF_BROKER, CONF_HA_URL
 
+# How Home Assistant OS calls its Mosquitto app.
+_APP = "core-mosquitto"
 # Where Docker and Podman put the networks between containers.
 BETWEEN_CONTAINERS = [ipaddress.ip_network(net) for net in ("172.16.0.0/12", "10.88.0.0/13")]
 
@@ -78,3 +82,16 @@ def suggest_broker(hass: HomeAssistant, domain: str) -> str:
             return host
     # A broker known by the name of its container runs on the same computer more often than not.
     return next((url.host for url in _seen_here(hass) if url.host), "")
+
+
+async def is_mosquitto_app(hass: HomeAssistant, host: str) -> bool:
+    """Return whether the broker at this address is the app of this Home Assistant OS, and not another one somewhere else."""
+    ours = {entry.data.get(mqtt.CONF_BROKER) for entry in hass.config_entries.async_entries(mqtt.DOMAIN)}
+    if not is_hassio(hass) or _APP not in ours:
+        return False
+    try:
+        found = {str(at[4][0]) for at in await hass.loop.getaddrinfo(host, None, type=socket.SOCK_STREAM)}
+    except OSError, UnicodeError:
+        return False
+    own = {str(address) for address in await network.async_get_announce_addresses(hass)}
+    return bool(found) and found <= own

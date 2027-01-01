@@ -15,7 +15,7 @@ from homeassistant.helpers import device_registry as dr
 from homeassistant.helpers import issue_registry as ir
 from homeassistant.helpers.typing import ConfigType
 
-from . import actions, releases, templates, words
+from . import access, actions, releases, templates, words
 from .const import CONF_AREA, CONF_DEVICE_ID, CONF_TOPIC, CONF_USER, DOMAIN, HOUSE, HOUSE_ID, OPT_UPDATES, SUB_TEMPLATE
 from .house import the_house
 from .tablet import Tablet
@@ -31,8 +31,13 @@ HOUSE_PLATFORMS = [
 async def async_setup(hass: HomeAssistant, config: ConfigType) -> bool:
     """Get ready for the tablets."""
     await hass.async_add_executor_job(words.load)
-    the_house(hass)
+    house = the_house(hass)
     actions.register(hass)
+    used = {entry.data.get(CONF_USER) for entry in house.tablet_entries()}
+    for user_id in await house.unfinished.old():
+        if user_id not in used:
+            await access.remove(hass, user_id)
+        await house.unfinished.done(user_id)
     return True
 
 

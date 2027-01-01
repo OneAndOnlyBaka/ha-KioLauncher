@@ -28,6 +28,40 @@ class Leftover(TypedDict):
     user_id: str | None
 
 
+class Unfinished:
+    """Knows the users an assistant has made before its tablet is stored, so that none outlives a restart in between."""
+
+    def __init__(self, hass: HomeAssistant) -> None:
+        """Begin without any."""
+        self._store: Store[list[str]] = Store(hass, 1, f"{DOMAIN}.unfinished", private=True)
+        self._users: list[str] | None = None
+        # Made since the start, so an assistant is still at it.
+        self._fresh: set[str] = set()
+
+    async def _read(self) -> list[str]:
+        if self._users is None:
+            left = await self._store.async_load() or []
+            if self._users is None:
+                self._users = left
+        return self._users
+
+    async def old(self) -> list[str]:
+        """Return those whose assistant ended with the run of Home Assistant before."""
+        return [user_id for user_id in await self._read() if user_id not in self._fresh]
+
+    async def add(self, user_id: str) -> None:
+        """Note a user that is not in any entry yet."""
+        self._fresh.add(user_id)
+        (await self._read()).append(user_id)
+        await self._store.async_save(await self._read())
+
+    async def done(self, user_id: str) -> None:
+        """Forget a user that is stored now, or gone."""
+        if user_id in (users := await self._read()):
+            users.remove(user_id)
+            await self._store.async_save(users)
+
+
 class Leftovers:
     """Asks about each, again after every start."""
 
