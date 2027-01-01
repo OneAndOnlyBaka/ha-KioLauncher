@@ -1,0 +1,48 @@
+# Two things make a release, and both wait for the checks:
+#
+#   a merge into main            the version in manifest.json
+#   a tag from the owner         a build to try out, published as a pre-release: v1.1.0-feature.1 or v1.0.1-bug.1
+#
+# Its text is the section of that version in CHANGELOG.md; without one nothing is published. The Marketplace fetches
+# kiolauncher.zip (hacs.json). Actions are named by commit, so that a moved tag of theirs changes nothing here.
+name: release
+on:
+  push:
+    branches: [main]
+    tags: ["v*"]
+permissions:
+  contents: read
+jobs:
+  check:
+    uses: ./.github/workflows/check.yml
+  release:
+    needs: check
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Publish
+        run: |
+          set -euo pipefail
+          if [ "$GITHUB_REF_TYPE" = tag ]; then
+            test "$GITHUB_ACTOR" = "$GITHUB_REPOSITORY_OWNER" || { echo "::error::Tags v* are for the owner of the repository"; exit 1; }
+            git branch -r --contains "$GITHUB_SHA" --format='%(refname:short)' | grep -qE '^origin/(develop|(feature|release|bugfix|hotfix)/)' ||
+              { echo "::error::The tag is on no branch of this repository"; exit 1; }
+          fi
+          { git tag --list | grep -vxF "$GITHUB_REF_NAME" || true; } | python3 dev/release-version.py "$GITHUB_REF_TYPE" "$GITHUB_REF_NAME" > version.txt
+          name=$(sed -n 's/^name=//p' version.txt)
+          mkdir dist
+          python3 dev/package.py "$name" dist/kiolauncher.zip
+          dev/release-notes.sh "$name" "$(sed -n 's/^before=//p' version.txt)" > notes.md
+          { printf '\n### Checksums (SHA-256)\n\n```\n'; (cd dist && sha256sum -- *); printf '```\n'; } >> notes.md
+          if [ "$GITHUB_REF_TYPE" = tag ]; then
+            gh release create "v$name" dist/* --verify-tag --title "KioLauncher for Home Assistant v$name" --notes-file notes.md --prerelease
+          else
+            gh release create "v$name" dist/* --target "$GITHUB_SHA" --title "KioLauncher for Home Assistant v$name" --notes-file notes.md
+          fi

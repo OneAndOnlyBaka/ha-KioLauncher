@@ -1,15 +1,30 @@
 name: check
 on:
   push:
-    branches: [main, develop, "feature/**", "bugfix/**", "hotfix/**"]
+    branches: [develop, "feature/**", "bugfix/**", "hotfix/**"]
   pull_request:
   schedule:
     # The beta of Home Assistant, once a week: to hear of a change before everybody has it.
     - cron: "17 5 * * 1"
   workflow_dispatch:
+  # By a release, before anything is published.
+  workflow_call:
 permissions:
   contents: read
 jobs:
+  branch:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Only develop, release/* and hotfix/* go to main
+        if: github.event_name == 'pull_request' && github.base_ref == 'main'
+        env:
+          HEAD_REF: ${{ github.head_ref }}
+          SAME_REPO: ${{ github.event.pull_request.head.repo.full_name == github.repository }}
+        run: |
+          case "$SAME_REPO $HEAD_REF" in
+            "true develop" | "true release/"* | "true hotfix/"*) ;;
+            *) echo "::error::main takes pull requests from develop, release/* and hotfix/* of this repository only"; exit 1 ;;
+          esac
   test:
     runs-on: ubuntu-latest
     strategy:
