@@ -76,8 +76,6 @@ class House:
         self.health = Health(self)
         self.leftovers = Leftovers(hass)
         self.unfinished = Unfinished(hass)
-        # A user was removed that a tablet in no entry may still be connected with.
-        self.cut_off = False
         # Which events of a tablet have counted already, by its id.
         self._used: Store[dict[str, dict[str, int]]] = Store(hass, 1, f"{DOMAIN}.events", private=True)
         self._events: dict[str, dict[str, int]] | None = None
@@ -102,7 +100,6 @@ class House:
         needed = await self.users()
         for user_id in old:
             if user_id not in needed:
-                self.cut_off = True
                 await access.remove(self.hass, user_id)
             await self.unfinished.done(user_id)
 

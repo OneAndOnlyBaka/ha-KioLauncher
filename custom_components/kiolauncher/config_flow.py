@@ -304,11 +304,21 @@ class KioLauncherFlow(TalkSteps, domain=DOMAIN):
         if self._replaces and self._entry:
             self._name = self._entry.title
         self._role = self._entry.options.get(CONF_ROLE, ROLE_WALL) if self._entry else ROLE_WALL
-        # It may still be connected with a user that is gone. That would end with the next connection.
-        works = self._status.get("mqtt", {}).get("state") in _CONNECTED and (self._entry or not the_house(self.hass).cut_off)
-        if works and not self._replaces:
+        if self._status.get("mqtt", {}).get("state") in _CONNECTED and not self._replaces and await self._may_keep():
             return await self.async_step_connected()
         return await self.async_step_place()
+
+    async def _may_keep(self) -> bool:
+        """Return whether what it is connected with will last."""
+        if self._entry is None and await the_house(self.hass).unfinished.any():
+            # Perhaps the user of another assistant, who goes with that one.
+            return False
+        assert self._client is not None
+        try:
+            # It stays connected with a user that is gone, up to the next time. Asked once: Home Assistant may ban who repeats it.
+            return await self._client.home_assistant() != "bad_token"
+        except SetupError:
+            return True
 
     async def async_step_connected(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
         """Offer to leave the connections of the tablet alone, for they work."""
@@ -761,7 +771,8 @@ class KioLauncherFlow(TalkSteps, domain=DOMAIN):
     async def _was_sent(self) -> None:
         """Note at once what the tablet goes on with, finished or not, and only then remove what it had before."""
         before, self._used = {self._used}, self._user_id
-        if self._entry and not self._replaces:
+        if self._entry:
+            # One that replaces another has taken its id by now.
             data = dict(self._entry.data)
             before.add(data.pop(CONF_USER, None))
             if self._used:
@@ -896,14 +907,10 @@ class KioLauncherFlow(TalkSteps, domain=DOMAIN):
             # Then Home Assistant drops what comes from here, and the users have been seen to.
             raise UnknownFlow
         if old:
-            before = old.data.get(CONF_USER)
             result = self.async_update_reload_and_abort(
                 old, unique_id=self._info["device_id"], title=self._name, data=data, options=options, reason="set_up_again"
             )
             self._stored = True
-            if before and before != data.get(CONF_USER):
-                # That of the tablet this one replaces. Its token would stay good for years.
-                await self._remove_user(before)
             return result
         # The user stays noted until the entry is loaded with it.
         self._stored = True
@@ -945,8 +952,6 @@ class KioLauncherFlow(TalkSteps, domain=DOMAIN):
         if self._stored:
             needed.add(self._used)
         for user_id in self._made - needed:
-            if user_id == self._used:
-                house.cut_off = True
             await self._remove_user(user_id)
 
     async def _stay(self, _: datetime) -> None:

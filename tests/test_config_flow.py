@@ -945,12 +945,48 @@ async def test_closing_while_it_is_stored_leaves_nobody(hass, world, home_assist
 
 async def test_connections_of_a_user_that_is_gone_are_not_offered(hass, world, real_access):
     world.client.mqtt = [{"state": "connected"}]
-    made = await access.create_login(hass, "KioLauncher Hall", "kiolauncher-k3m8p2q7-0000", "secret")
-    await Unfinished(hass).add(made)
+    world.client.home = "bad_token"
     flow = Assistant(hass)
     await flow.begin()
     await flow.go("pair")
     assert await flow.go(host="192.0.2.10", code=CODE) == "place"
+
+
+async def test_connections_of_another_assistant_are_not_offered(hass, world, home_assistant_os, real_access):
+    flow = await app_login(hass)
+    world.client.mqtt = [{"state": "connected"}]
+    world.client.home = "unreachable"
+    assert await flow.go(url="https://home.example", dashboard="", create=True) == "trouble_home_unreachable"
+    second = Assistant(hass)
+    await second.begin()
+    await second.go("pair")
+    assert await second.go(host="192.0.2.10", code=CODE) == "place"
+
+
+async def test_closing_a_replacement_leaves_what_the_new_tablet_has(
+    hass, world, home_assistant_os, real_access, add_tablet
+):
+    before = await access.create_login(hass, "KioLauncher Hall", "kiolauncher-m4n5b6v7-0000", "secret")
+    fake, old = await add_tablet("m4n5b6v7", "Hall", user_id=before)
+    fake.say("availability", "offline")
+    world.client.home = "unreachable"
+    flow = Assistant(hass)
+    await flow.begin()
+    await flow.go("pair")
+    await flow.go(host="192.0.2.10", code=CODE)
+    await flow.go("replace")
+    await flow.go(tablet=old.entry.entry_id)
+    await flow.go(name="Hall", role="desk")
+    await flow.go(host="broker.example", port=8883)
+    assert await flow.go("new_login") == "home_assistant"
+    world.client.mqtt = [{"state": "connected"}]
+    await flow.go(url="http://home.example", dashboard="", create=True)
+    assert await flow.go(confirm=True) == "trouble_home_unreachable"
+    await close(hass, flow)
+    assert logins(hass) == [world.client.sent["mqtt_user"]]
+    user = hass.auth.async_validate_access_token(world.client.sent["ha_token"]).user
+    assert old.entry.data["user_id"] == user.id
+    assert old.entry.data["plain"] == ["home_assistant"]
 
 
 async def test_the_user_of_a_removed_tablet_waits_for_an_answer(hass, real_access, add_tablet):

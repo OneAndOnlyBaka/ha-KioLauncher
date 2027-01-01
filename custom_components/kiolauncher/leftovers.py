@@ -45,6 +45,10 @@ class Unfinished:
                 self._users = left
         return self._users
 
+    async def any(self) -> bool:
+        """Return whether there is a user in no entry."""
+        return bool(await self._read())
+
     async def old(self) -> list[str]:
         """Return those whose assistant ended with the run of Home Assistant before."""
         return [user_id for user_id in await self._read() if user_id not in self._fresh]
