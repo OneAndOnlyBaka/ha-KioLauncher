@@ -30,6 +30,9 @@ async def test_only_what_it_signed_counts(add_tablet):
     sealed = fake.sealed("notify/response", {"event_type": "action", "id": "door", "action": "open"})
     fake.say("announce/result", sealed)
     assert heard == []
+    # As one that was put at the broker to be heard again after a start.
+    fake.broker.say(f"{fake.topic}/notify/response", sealed, True)
+    assert heard == []
     fake.say("notify/response", sealed)
     fake.say("notify/response", sealed)
     assert heard == [{"event_type": "action", "id": "door", "action": "open"}]

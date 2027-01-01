@@ -5,6 +5,7 @@ from __future__ import annotations
 
 from collections.abc import Callable, Iterator
 from datetime import UTC, datetime, timedelta
+from hashlib import sha256
 from time import monotonic
 from typing import TYPE_CHECKING
 
@@ -87,8 +88,10 @@ class Health:
                 if is_so(tablet):
                     yield f"{kind}_{tablet.id}", lasting, kind, {"name": tablet.name, "level": tablet.states.get("battery", "")}
         for host, expires in self._expires.items():
+            # Ids are in every file of diagnostics, addresses are not to be.
             if (left := expires - datetime.now(UTC)) < _BEFORE_IT_EXPIRES:
-                yield f"certificate_{host}", 0, "certificate", {"host": host, "days": str(max(0, left.days))}
+                ident = f"certificate_{sha256(host.encode()).hexdigest()[:12]}"
+                yield ident, 0, "certificate", {"host": host, "days": str(max(0, left.days))}
         if self._house.tablets and (names := self._old_intercom()):
             yield "old_intercom", 0, "old_intercom", {"names": ", ".join(names)}
 

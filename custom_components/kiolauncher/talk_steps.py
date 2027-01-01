@@ -242,14 +242,14 @@ class TalkSteps(ConfigFlow):
         if "player_entity" not in self._there or music.source() is None:
             return await self.async_step_photos()
         if user_input is not None:
-            self._player_room = user_input[OPT_PLAYER_ROOM]
+            self._player_room = user_input[OPT_PLAYER_ROOM] and user_input.get("player", "")
             self._talk |= {"player_entity": user_input.get("player", ""), "player_autostart": user_input["autostart"]}
             return await self.async_step_photos()
         known = self._value("player_entity")
         given = {
             "player": known or music.guess(self._name, None),
             "autostart": self._value("player_autostart", True) if known else True,
-            OPT_PLAYER_ROOM: self.old_options().get(OPT_PLAYER_ROOM, True),
+            OPT_PLAYER_ROOM: bool(self.old_options().get(OPT_PLAYER_ROOM, True)),
         }
         return self.async_show_form(
             step_id="music", data_schema=vol.Schema(player_fields(given)),
@@ -293,7 +293,7 @@ class TalkSteps(ConfigFlow):
         """Bring the telephone to the tablet and wait until it is signed in. Returns what is wrong, and more about it."""
         if not self._phone:
             return None
-        await client.change(self._phone | ({"allow_plain": True} if "phone" in self._plain else {}))
+        await client.change(self._phone)
         state: dict[str, Any] = {}
         for second in range(_SIGN_IN):
             state = (await client.status()).get("phone", {})

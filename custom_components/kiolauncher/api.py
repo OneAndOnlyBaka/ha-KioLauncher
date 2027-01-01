@@ -5,6 +5,7 @@ from __future__ import annotations
 
 import asyncio
 import hashlib
+import json
 import secrets
 import ssl
 from typing import Any
@@ -208,16 +209,23 @@ class SetupClient:
     ) -> dict[str, Any]:
         assert self._digest is not None
         headers = {"Authorization": f"Bearer {self._token}"} if self._token else {}
+        headers["Accept-Encoding"] = "identity"
         try:
             # The fingerprint is compared after the handshake, before anything is sent.
             async with self._session.request(
                 method, self._base + path, json=body, headers=headers, timeout=limits,
                 ssl=aiohttp.Fingerprint(self._digest), allow_redirects=False,
             ) as response:
-                if response.content_type != "application/json" or (response.content_length or 0) > _MAX_ANSWER:
+                if response.content_type != "application/json" or "Content-Encoding" in response.headers:
                     raise NotATablet
+                # Nothing is proved yet at the first ones: whoever answers may go on without end.
+                body = bytearray()
+                async for part in response.content.iter_any():
+                    body += part
+                    if len(body) > _MAX_ANSWER:
+                        raise NotATablet
                 try:
-                    answer = await response.json()
+                    answer = json.loads(body)
                 except ValueError as err:
                     raise NotATablet from err
                 status = response.status

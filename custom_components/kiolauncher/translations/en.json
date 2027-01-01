@@ -155,6 +155,13 @@
           "confirm": "The certificate is that of my broker"
         }
       },
+      "broker_certificate": {
+        "title": "Is this your broker?",
+        "description": "At {host} this certificate is shown. It was not made by the assistant, and no authority vouches for it:\n\n`{fingerprint}`\n\nCompare it with that of your broker, for the login goes to whoever has it. The command for it is `openssl x509 -in server.crt -noout -fingerprint -sha256`.",
+        "data": {
+          "confirm": "The certificate is that of my broker"
+        }
+      },
       "trouble": {
         "title": "That did not work",
         "description": "The tablet says: {detail}",
@@ -387,7 +394,7 @@
       },
       "replace": {
         "title": "Which one does it replace?",
-        "description": "It gets the name, room, entities, look and alarms of the old one, and automations go on working. Key, token and login are new, so the old tablet is locked out.\n\nOnly tablets that are not connected are offered: switch the old one off first. Behind each name is the day of its last backup.\n\nMicrophone, motion detection, the telephone with its doors, and photos stored on the tablet itself have to be set up again.",
+        "description": "It gets the name, room, entities, look and alarms of the old one, and automations go on working. It has a key of its own, and a token the assistant made for the old one stops working.\n\nA token or a broker login you have typed in yourself goes on working for the old tablet. Delete the token in the profile of its user and the login at the broker.\n\nOnly tablets that are not connected are offered: switch the old one off first. Behind each name is the day of its last backup.\n\nMicrophone, motion detection, the telephone with its doors, and photos stored on the tablet itself have to be set up again.",
         "data": {
           "tablet": "Tablet"
         }

@@ -278,6 +278,9 @@ class Tablet:
 
     @callback
     def _on_event(self, message: mqtt.ReceiveMessage) -> None:
+        # Never kept by the broker: somebody has put an old one there, to have it count again after a start.
+        if message.retain:
+            return
         what = self._below(message)
         window = ANSWER_MS if what == "intercom/event" else 60_000
         fields = self._seen.event(message.topic, str(message.payload), now_ms(), window)

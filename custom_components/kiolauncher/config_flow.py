@@ -5,7 +5,6 @@ from __future__ import annotations
 
 import asyncio
 import logging
-import re
 from datetime import UTC, datetime, timedelta
 from typing import Any, override
 
@@ -21,7 +20,6 @@ from homeassistant.config_entries import (
 )
 from homeassistant.core import callback
 from homeassistant.exceptions import HomeAssistantError
-from homeassistant.helpers import issue_registry as ir
 from homeassistant.helpers import selector as sel
 from homeassistant.helpers.aiohttp_client import async_get_clientsession
 from homeassistant.helpers.hassio import is_hassio
@@ -29,7 +27,7 @@ from homeassistant.helpers.service_info.zeroconf import ZeroconfServiceInfo
 from homeassistant.setup import async_setup_component
 from yarl import URL
 
-from . import access, broker, mosquitto, pages, places
+from . import access, broker, keyfile, mosquitto, pages, places
 from .album_steps import AlbumFlow
 from .albums import TABLET
 from .api import CertificateChanged, Refused, SessionOver, SetupClient, SetupError
@@ -64,7 +62,6 @@ from .options import HouseOptions, TabletOptions
 from .pairing import is_device_id, is_hex64, normalize_code
 from .parts import AlarmFlow, DoorFlow, GroupFlow, PhoneFlow, TemplateFlow
 from .profile_steps import ProfileFlow
-from .repairs import REMOVED
 from .signing import Seen, Signer
 from .tablet import discovery_node, now_ms
 from .talk_steps import TalkSteps
@@ -72,8 +69,7 @@ from .talk_steps import TalkSteps
 _LOGGER = logging.getLogger(__name__)
 
 _WAIT = 40
-_CONNECTED = ("connected", "connected_old", "unprotected")
-_TOPIC = re.compile(r"[^#+\s/]+(/[^#+\s/]+)*")
+_CONNECTED = ("connected", "connected_old")
 
 TEXT = sel.TextSelector()
 SECRET = sel.TextSelector(sel.TextSelectorConfig(type=sel.TextSelectorType.PASSWORD))
@@ -123,12 +119,16 @@ class KioLauncherFlow(TalkSteps, domain=DOMAIN):
         self._seen: str | None = None
         self._accepted: str | None = None
         self._offered: str | None = None
+        # Certificates somebody has compared, or that need no comparing.
+        self._trusted: set[str] = set()
         self._login: tuple[str, str] = ("", "")
         self._new_login: tuple[str, str, str] | None = None
         self._certificate: mosquitto.Certificate | None = None
         self._ha_url = ""
         self._dashboard = ""
         self._token = ""
+        # Typed in, and not made here.
+        self._pasted = False
         self._user_id: str | None = None
         self._plain: set[str] = set()
         self._keep = False
@@ -293,7 +293,14 @@ class KioLauncherFlow(TalkSteps, domain=DOMAIN):
 
     async def async_step_keep(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
         """Leave the connections of the tablet as they are."""
+        assert self._client is not None
         self._keep = True
+        # They were not chosen here, but an exception stays one and is to be seen.
+        there = await self._client.settings()
+        if (there.get("mqtt_tls") or {}).get("value") is False:
+            self._plain.add("mqtt")
+        if str((there.get("ha_url") or {}).get("value") or "").casefold().startswith("http:"):
+            self._plain.add("home_assistant")
         return await self.async_step_place()
 
     async def async_step_by_hand(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
@@ -301,7 +308,7 @@ class KioLauncherFlow(TalkSteps, domain=DOMAIN):
         errors: dict[str, str] = {}
         if user_input is not None:
             topic, key = user_input[CONF_TOPIC].strip().strip("/"), user_input[CONF_KEY].strip().lower()
-            if not _TOPIC.fullmatch(topic):
+            if not keyfile.is_base(topic):
                 errors[CONF_TOPIC] = "topic_form"
             elif not is_hex64(key):
                 errors[CONF_KEY] = "key_form"
@@ -359,7 +366,33 @@ class KioLauncherFlow(TalkSteps, domain=DOMAIN):
             return await self.async_step_unreachable()
         if seen.fingerprint is None:
             return await self.async_step_no_tls()
+        if not await self._is_trusted(seen.fingerprint):
+            return await self.async_step_broker_certificate()
         return await self.async_step_login()
+
+    async def _is_trusted(self, fingerprint: str) -> bool:
+        """Return whether nobody has to compare it: made here, accepted for another tablet, or confirmed by an authority."""
+        host, port = self._broker["host"], self._broker["port"]
+        if fingerprint in self._trusted or (self._certificate and mosquitto.fingerprint(self._certificate) == fingerprint):
+            return True
+        known = [entry.data.get(CONF_BROKER) or {} for entry in the_house(self.hass).tablet_entries()]
+        if any((at.get("host"), at.get("port"), at.get("certificate")) == (host, port, fingerprint) for at in known):
+            return True
+        return await broker.is_verified(host, port, fingerprint)
+
+    async def async_step_broker_certificate(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
+        """Show whom the login would go to. Whoever answers in place of the broker would get it otherwise."""
+        errors: dict[str, str] = {}
+        if user_input is not None:
+            if user_input["confirm"]:
+                assert self._seen is not None
+                self._trusted.add(self._seen)
+                return await self.async_step_login()
+            errors["confirm"] = "not_confirmed"
+        return self.async_show_form(
+            step_id="broker_certificate", data_schema=vol.Schema(CONFIRM), errors=errors,
+            description_placeholders={"fingerprint": self._seen or "", "host": self._broker["host"]},
+        )
 
     async def async_step_unreachable(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
         """Say that nobody answers; the tablet may still get there."""
@@ -496,6 +529,7 @@ class KioLauncherFlow(TalkSteps, domain=DOMAIN):
                 errors["token"] = "token_missing"
             else:
                 self._ha_url = url
+                self._pasted = not user_input["create"]
                 if user_input["create"]:
                     self._token = ""
                 self._plain.discard("home_assistant")
@@ -609,9 +643,14 @@ class KioLauncherFlow(TalkSteps, domain=DOMAIN):
                 return
 
     async def _send_connections(self, client: SetupClient) -> None:
+        if self._pasted and self._user_id:
+            # Made at an attempt before, and perhaps sent to a wrong address.
+            await access.remove(self.hass, self._user_id)
+            self._user_id = None
         if not self._token:
-            if self._entry and (known := self._entry.data.get(CONF_USER)) and (token := await access.renew(self.hass, known)):
-                self._user_id, self._token = None, token
+            known = self._user_id or (self._entry.data.get(CONF_USER) if self._entry else None)
+            if known and (token := await access.renew(self.hass, known)):
+                self._token = token
             else:
                 self._user_id, self._token = await access.create(self.hass, f"KioLauncher {self._name}")
         user, password = self._login
@@ -625,7 +664,8 @@ class KioLauncherFlow(TalkSteps, domain=DOMAIN):
                 "device_name": self._name,
                 "ha_url": self._ha_url,
                 "ha_token": self._token,
-                "allow_plain": bool(self._plain),
+                # The telephone has a choice of its own, and this would open the way for everything else.
+                "allow_plain": bool(self._plain - {"phone"}),
                 "dashboard_url": f"{self._ha_url}/{self._dashboard}",
             }
         )
@@ -738,22 +778,29 @@ class KioLauncherFlow(TalkSteps, domain=DOMAIN):
             data[CONF_PHOTOS] = self._photos
         if not self._keep:
             data |= {
-                CONF_BROKER: {"host": self._broker["host"], "port": self._broker["port"]} if self._broker["tls"] else None,
+                CONF_BROKER: self._broker_for_others(),
                 CONF_HA_URL: self._ha_url if "home_assistant" not in self._plain else None,
-                CONF_PLAIN: sorted(self._plain),
             }
             if self._user_id:
                 data[CONF_USER] = self._user_id
-        elif "phone" in self._plain:
-            data[CONF_PLAIN] = sorted({*(data.get(CONF_PLAIN) or []), "phone"})
+            elif self._pasted and (gone := data.pop(CONF_USER, None)):
+                # Its token is used no more, and would stay good for years.
+                await access.remove(self.hass, gone)
+        data[CONF_PLAIN] = sorted(self._plain)
         options = self.old_options() | {CONF_ROLE: self._role} | self.sound_options()
         self._stored = True
-        ir.async_delete_issue(self.hass, DOMAIN, f"{REMOVED}{data[CONF_DEVICE_ID]}")
+        await the_house(self.hass).leftovers.settle(device_id=data[CONF_DEVICE_ID])
         if old:
             return self.async_update_reload_and_abort(
                 old, unique_id=self._info["device_id"], title=self._name, data=data, options=options, reason="set_up_again"
             )
         return self.async_create_entry(title=self._name, data=data, options=options)
+
+    def _broker_for_others(self) -> dict[str, Any] | None:
+        """Return what the next tablet can take over. An exception is not among it."""
+        if not self._broker["tls"]:
+            return None
+        return {"host": self._broker["host"], "port": self._broker["port"], "certificate": self._seen or self._accepted}
 
     # Leaving
 

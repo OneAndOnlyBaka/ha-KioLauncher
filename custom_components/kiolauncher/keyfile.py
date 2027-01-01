@@ -17,6 +17,11 @@ _BEGIN = re.compile(r"^\{%-? set keys = \{[ \t]*$", re.MULTILINE)
 _BASE = re.compile(r"[A-Za-z0-9_/-]{1,80}")
 
 
+def is_base(topic: str) -> bool:
+    """Return whether this can stand in the file."""
+    return _BASE.fullmatch(topic) is not None
+
+
 class UnknownFile(Exception):
     """There is a file, but not one the launcher or this integration made."""
 
@@ -28,7 +33,7 @@ def keys(text: str) -> dict[str, str]:
 
 def with_key(text: str, base: str, key: str) -> str:
     """Return the file with this line, in place of the one there was."""
-    if not _BASE.fullmatch(base):
+    if not is_base(base):
         raise ValueError(base)
     if keys(text).get(base) == key:
         return text
@@ -50,6 +55,13 @@ def _template() -> str:
 def update(config: Path, wanted: dict[str, str], gone: set[str]) -> bool:
     """Bring the file in line with the tablets; returns whether it was changed. Not for the event loop."""
     path = config / "custom_templates" / NAME
+    # The key of a tablet that is gone is not to live on in the copy.
+    if gone and (copy := path.with_name(COPY)).exists():
+        old = text = copy.read_text()
+        for base in gone:
+            text = without_key(text, base)
+        if text != old:
+            _write(copy, text)
     before = path.read_text() if path.exists() else None
     if before is None and not wanted:
         return False

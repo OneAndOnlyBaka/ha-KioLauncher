@@ -18,6 +18,8 @@ from cryptography.hazmat.primitives import hashes, serialization
 from cryptography.hazmat.primitives.asymmetric import ec
 from cryptography.x509.oid import ExtendedKeyUsageOID, NameOID
 
+from .pairing import fingerprint_text
+
 DAYS = 3650
 _ROUNDS = 101
 
@@ -44,6 +46,11 @@ class Certificate:
 
     certificate: str
     key: str
+
+
+def fingerprint(made: Certificate) -> str:
+    """Return how a tablet or a broker shows this certificate."""
+    return fingerprint_text(x509.load_pem_x509_certificate(made.certificate.encode()).fingerprint(hashes.SHA256()))
 
 
 def make_certificate(host: str, now: datetime) -> Certificate:

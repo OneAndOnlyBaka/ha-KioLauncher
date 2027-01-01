@@ -48,6 +48,7 @@ async def test_a_broker_with_tls(serve):
     assert again.answer is Answer.OK
     assert b"kio" in got[-1]
     count = len(got)
+    assert not await broker.is_verified("127.0.0.1", port, seen.fingerprint)
     changed = await broker.look("127.0.0.1", port, tls=True, user="kio", password="hidden", expected="AB")
     assert changed.answer is Answer.CHANGED
     await asyncio.sleep(0.05)

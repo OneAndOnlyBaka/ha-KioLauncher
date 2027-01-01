@@ -18,7 +18,6 @@ from homeassistant.helpers.typing import ConfigType
 from . import actions, releases, templates, words
 from .const import CONF_AREA, CONF_DEVICE_ID, CONF_TOPIC, CONF_USER, DOMAIN, HOUSE, HOUSE_ID, OPT_UPDATES, SUB_TEMPLATE
 from .house import the_house
-from .repairs import ask_after_removal
 from .tablet import Tablet
 from .voice import Voice
 
@@ -87,6 +86,7 @@ async def _load_house(hass: HomeAssistant, entry: ConfigEntry) -> None:
     entry.async_on_unload(house.sentences.start())
     house.music.start(entry)
     await house.archive.load()
+    await house.leftovers.load()
     house.health.start(entry)
     await house.profiles.start(entry)
     if entry.options.get(OPT_UPDATES, True):
@@ -128,4 +128,6 @@ async def async_remove_entry(hass: HomeAssistant, entry: ConfigEntry) -> None:
     if entry.unique_id != HOUSE_ID:
         ir.async_delete_issue(hass, DOMAIN, f"no_player_{entry.data[CONF_DEVICE_ID]}")
         the_house(hass).health.forget(entry.data[CONF_DEVICE_ID])
-        ask_after_removal(hass, entry.data[CONF_DEVICE_ID], entry.data[CONF_TOPIC], entry.title, entry.data.get(CONF_USER))
+        await the_house(hass).leftovers.add(
+            entry.data[CONF_DEVICE_ID], entry.data[CONF_TOPIC], entry.title, entry.data.get(CONF_USER)
+        )

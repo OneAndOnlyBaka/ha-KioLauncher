@@ -9,6 +9,7 @@ import secrets
 from collections.abc import Callable, Iterable
 from dataclasses import dataclass, field
 from datetime import datetime, timedelta
+from hmac import compare_digest
 from typing import TYPE_CHECKING, Any
 
 from homeassistant.components.binary_sensor import BinarySensorDeviceClass
@@ -49,6 +50,8 @@ class Sending:
     where: set[Tablet]
     phones: list[str] = field(default_factory=list)
     on_phones: bool = False
+    # Only the phones know it. Any user can claim that a button was touched on a phone.
+    secret: str = field(default_factory=lambda: secrets.token_hex(8))
     answer: asyncio.Future[dict[str, Any]] | None = None
     stops: list[CALLBACK_TYPE] = field(default_factory=list)
 
@@ -259,7 +262,7 @@ class Courier:
         if self._open.get(sending.id) is not sending:
             return
         actions = [
-            {"action": f"{_PHONE_PREFIX}|{sending.id}|{number}", "title": button["label"]}
+            {"action": f"{_PHONE_PREFIX}|{sending.secret}|{number}", "title": button["label"]}
             for number, button in enumerate(sending.payload.get("actions", []))
         ]
         data = {
@@ -282,12 +285,15 @@ class Courier:
     @callback
     def _on_phone(self, event: Event) -> None:
         prefix, _, rest = str(event.data.get("action", "")).partition("|")
-        ident, _, number = rest.rpartition("|")
-        if prefix != _PHONE_PREFIX or (sending := self._open.get(ident)) is None:
+        said, _, number = rest.rpartition("|")
+        if prefix != _PHONE_PREFIX:
+            return
+        known = (sending for sending in self._open.values() if sending.on_phones and compare_digest(sending.secret, said))
+        if (sending := next(known, None)) is None:
             return
         choices = [button["id"] for button in sending.payload.get("actions", [])]
         if number.isdecimal() and int(number) < len(choices):
-            self._settle(sending, None, {"event_type": "action", "id": ident, "action": choices[int(number)]})
+            self._settle(sending, None, {"event_type": "action", "id": sending.id, "action": choices[int(number)]})
 
     # Announcements
 

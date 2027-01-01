@@ -12,7 +12,7 @@ from typing import TYPE_CHECKING, Any
 
 from homeassistant.config_entries import SIGNAL_CONFIG_ENTRY_CHANGED, ConfigEntry, ConfigEntryChange, ConfigEntryState
 from homeassistant.const import STATE_UNAVAILABLE, STATE_UNKNOWN
-from homeassistant.core import CALLBACK_TYPE, Event, EventStateChangedData, HomeAssistant, callback
+from homeassistant.core import CALLBACK_TYPE, Event, EventStateChangedData, HomeAssistant, callback, valid_entity_id
 from homeassistant.exceptions import HomeAssistantError, ServiceValidationError
 from homeassistant.helpers import device_registry as dr
 from homeassistant.helpers import entity_registry as er
@@ -21,6 +21,7 @@ from homeassistant.helpers.dispatcher import async_dispatcher_connect
 from homeassistant.helpers.event import async_call_later, async_track_state_change_event, async_track_time_interval
 from yarl import URL
 
+from .acting import context
 from .const import DOMAIN, OPT_PLAYER_ROOM
 from .places import inside_container, usable
 from .words import word
@@ -209,7 +210,8 @@ class Music:
             self._look_for_trouble(tablet)
             if player := self.player_of(tablet):
                 players.add(player)
-                if tablet.entry.options.get(OPT_PLAYER_ROOM):
+                # Only the one somebody has chosen here: which one the tablet names is not signed.
+                if tablet.entry.options.get(OPT_PLAYER_ROOM) == player:
                     self._move(player, tablet.area_id)
         wanted = frozenset(players)
         if self._followed and self._followed[0] == wanted:
@@ -238,7 +240,8 @@ class Music:
         elif self.hass.is_running:
             ir.async_create_issue(
                 self.hass, DOMAIN, issue, is_fixable=False, severity=ir.IssueSeverity.WARNING,
-                translation_key="no_player", translation_placeholders={"name": tablet.name, "player": player},
+                translation_key="no_player",
+                translation_placeholders={"name": tablet.name, "player": player if valid_entity_id(player) else "?"},
             )
 
     # What plays
@@ -305,7 +308,7 @@ class Music:
         return list(dict.fromkeys(players))
 
     async def _ask(self, domain: str, action: str, players: str | list[str], **fields: Any) -> None:
-        await self.hass.services.async_call(domain, action, {"entity_id": players, **fields}, blocking=True)
+        await self.hass.services.async_call(domain, action, {"entity_id": players, **fields}, blocking=True, context=context())
 
     async def play(
         self, tablets: list[Tablet], wanted: str, *, volume: int | None = None, shuffle: bool | None = None, together: bool = True

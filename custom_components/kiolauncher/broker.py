@@ -14,6 +14,7 @@ from datetime import datetime
 from enum import StrEnum
 
 from cryptography import x509
+from homeassistant.util.ssl import get_default_context
 
 from .pairing import fingerprint_text
 
@@ -107,6 +108,18 @@ async def look(
         return Seen(Answer.NO_BROKER, fingerprint)
     finally:
         writer.close()
+
+
+async def is_verified(host: str, port: int, fingerprint: str) -> bool:
+    """Return whether the certificate with this fingerprint is one a browser would accept for the address."""
+    try:
+        async with asyncio.timeout(_SECONDS):
+            _, writer = await asyncio.open_connection(host, port, ssl=get_default_context(), server_hostname=host)
+    except OSError, TimeoutError, UnicodeError:
+        return False
+    shown = writer.get_extra_info("ssl_object").getpeercert(binary_form=True)
+    writer.close()
+    return fingerprint_text(hashlib.sha256(shown or b"").digest()) == fingerprint
 
 
 async def expires(host: str, port: int) -> datetime | None:

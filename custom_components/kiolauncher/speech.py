@@ -12,6 +12,7 @@ from homeassistant.core import HomeAssistant
 from homeassistant.exceptions import HomeAssistantError
 from homeassistant.util.language import matches
 
+from .acting import context
 from .messages import Unfit
 
 _LOGGER = logging.getLogger(__name__)
@@ -65,5 +66,5 @@ async def on_speakers(
         "media_content_type": "music",
         "announce": True,
     }
-    await hass.services.async_call("media_player", "play_media", data)
+    await hass.services.async_call("media_player", "play_media", data, context=context())
     return True

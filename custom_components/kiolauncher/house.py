@@ -23,6 +23,7 @@ from .courier import Courier, Sending
 from .downloads import DownloadView
 from .health import Health
 from .intercom import Intercom
+from .leftovers import Leftovers
 from .messages import MAX_TEXT, shorten
 from .mosquitto import Certificate
 from .music import Music
@@ -72,6 +73,7 @@ class House:
         self.archive = Archive(self)
         self.profiles = Profiles(self)
         self.health = Health(self)
+        self.leftovers = Leftovers(hass)
         self.sentences = Sentences(self)
         # Launcher that is offered on GitHub, once somebody has looked.
         self.newest: str | None = None
@@ -206,6 +208,10 @@ class House:
         """Keep the keys of all tablets in the file the templates sign with."""
         wanted = {entry.data[CONF_TOPIC]: entry.data[CONF_KEY] for entry in self.tablet_entries()}
         wanted.pop(gone, None)
+        # One that cannot stand in the file must not keep the others out of it.
+        for topic in [topic for topic in wanted if not keyfile.is_base(topic)]:
+            _LOGGER.warning("The topic of a tablet has signs the file for signing cannot have; its entities cannot sign")
+            del wanted[topic]
         try:
             changed = await self.hass.async_add_executor_job(
                 partial(keyfile.update, Path(self.hass.config.config_dir), wanted, {gone} if gone else set())

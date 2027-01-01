@@ -171,10 +171,13 @@ async def test_the_phone_helps_out(hass, two, monkeypatch):
     await call(hass, "send_message", {**fields, "phones_after": timedelta(minutes=1)})
     await asyncio.sleep(0.05)
     await hass.async_block_till_done()
-    assert sent[0]["data"]["actions"][1] == {"action": "KIO|q|1", "title": "Yes"}
+    button = sent[0]["data"]["actions"][1]
+    assert button["title"] == "Yes"
+    secret = button["action"].split("|")[1]
+    assert secret != "q"
     heard = []
     courier.on_answer(lambda tablet, fields: heard.append((tablet, fields["action"])))
-    for action in ("KIO|q|9", "KIO|x|1", "OTHER|q|1", "KIO|q|1", "KIO|q|0"):
+    for action in (f"KIO|{secret}|9", "KIO|q|1", "KIO|x|1", f"OTHER|{secret}|1", f"KIO|{secret}|1", f"KIO|{secret}|0"):
         hass.bus.async_fire("mobile_app_notification_action", {"action": action})
     await hass.async_block_till_done()
     assert heard == [(None, "yes")]

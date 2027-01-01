@@ -200,10 +200,14 @@ async def test_actions(hass, music):
 async def test_the_player_goes_where_its_tablet_goes(hass, music):
     _, _, first, _ = music
     area = ar.async_get(hass).async_create("Kitchen")
-    hass.config_entries.async_update_entry(first.entry, options={"player_room": True})
+    # A player nobody has chosen here stays where it is, whatever the tablet seems to say.
+    hass.config_entries.async_update_entry(first.entry, options={"player_room": "media_player.other"})
     dr.async_get(hass).async_update_device(first.device.id, area_id=area.id)
     await hass.async_block_till_done()
     player = er.async_get(hass).async_get("media_player.player_k3m8p2q7")
+    assert dr.async_get(hass).async_get(player.device_id).area_id is None
+    hass.config_entries.async_update_entry(first.entry, options={"player_room": "media_player.player_k3m8p2q7"})
+    await hass.async_block_till_done()
     assert dr.async_get(hass).async_get(player.device_id).area_id == area.id
 
 

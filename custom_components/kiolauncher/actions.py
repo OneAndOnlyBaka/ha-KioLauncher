@@ -16,6 +16,7 @@ from homeassistant.helpers import entity_registry as er
 from homeassistant.helpers.target import TargetSelection, async_extract_referenced_entity_ids
 
 from . import messages, speech, templates
+from .acting import acting_for
 from .const import DOMAIN
 from .house import House, the_house
 from .messages import Unfit
@@ -397,8 +398,16 @@ _ACTIONS: dict[str, tuple[Handler, dict[Any, Any], SupportsResponse]] = {
 }
 
 
+def _for_caller(act: Handler) -> Handler:
+    async def handle(call: ServiceCall) -> Any:
+        with acting_for(call.context):
+            return await act(call)
+
+    return handle
+
+
 @callback
 def register(hass: HomeAssistant) -> None:
     """Offer the actions, whether a tablet is there yet or not."""
     for name, (act, fields, answers) in _ACTIONS.items():
-        hass.services.async_register(DOMAIN, name, act, vol.Schema(fields), supports_response=answers)
+        hass.services.async_register(DOMAIN, name, _for_caller(act), vol.Schema(fields), supports_response=answers)

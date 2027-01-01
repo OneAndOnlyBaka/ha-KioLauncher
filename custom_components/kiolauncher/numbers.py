@@ -54,7 +54,8 @@ def doors_of(config: dict[str, Any]) -> dict[int, dict[str, str]]:
 def missing(config: dict[str, Any], targets: list[str], doors: dict[str, str]) -> dict[str, Any]:
     """Return what a tablet would have to change to have these; nothing if it has them all.
 
-    `doors` are names by number. What a tablet has besides is left alone.
+    `doors` are names by number. What a tablet has besides is left alone. Numbers it seems to have are never said back to
+    it: what it reports of its settings is not signed, and with our signature somebody else's number would look like ours.
     """
     wanted: dict[str, Any] = {}
     if targets and targets != config.get("sip_targets"):
@@ -65,7 +66,7 @@ def missing(config: dict[str, Any], targets: list[str], doors: dict[str, str]) -
         slot = next((slot for slot, door in known.items() if number in (door["number"], door["call"])), None)
         if slot is not None:
             if known[slot]["name"] != name:
-                changes.append({"slot": slot, **known[slot], "name": name})
+                changes.append({"slot": slot, "name": name})
         elif free:
             changes.append({"slot": free.pop(0), "name": name, "number": number, "call": ""})
     return wanted | ({"doors": changes} if changes else {})

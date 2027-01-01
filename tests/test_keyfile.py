@@ -39,6 +39,9 @@ def test_what_others_wrote_stays(tmp_path: Path):
     assert (tmp_path / FOLDER / keyfile.COPY).read_text() == mine
     keyfile.update(tmp_path, {}, {"kiolauncher/abcd"})
     assert path.read_text() == mine
+    # A tablet of before us that is gone is gone from the copy too.
+    keyfile.update(tmp_path, {}, {"kitchen"})
+    assert B not in (tmp_path / FOLDER / keyfile.COPY).read_text()
 
 
 def test_a_file_of_another_kind_is_left_alone(tmp_path: Path):

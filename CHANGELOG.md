@@ -11,7 +11,8 @@ them together.
 
 - An assistant connects a tablet by a code: broker, address and a user of its own, all encrypted and signed. It
   switches the setup page on the tablet off again when it is done, or when you give up.
-- If the broker does not encrypt yet, the assistant makes the certificate and shows every line Mosquitto needs.
+- If the broker does not encrypt yet, the assistant makes the certificate and shows every line Mosquitto needs. A certificate
+  nobody vouches for is shown for you to compare before the login is sent.
 - Messages with buttons and live cameras on one tablet, a room, a floor or all. Answered once, a message is gone
   everywhere. If you want, it appears only where somebody is, and goes to your phones if nobody answers.
 - Messages written once, in the entry for all tablets: seven ready ones, such as a window left open or the washing
@@ -47,8 +48,10 @@ them together.
   that does not fit, no encryption or signatures, a certificate of the broker that expires.
 - Backups: look, tiles and alarms of each tablet, the last ten times something changed. Put one back whenever you like.
 - A new tablet can take the place of a broken one: same name, room, entities and alarms, so automations go on working. The
-  old one is locked out.
+  new one has a key and a token of its own, and the old token stops working if the assistant made it.
 - A report to attach when you ask for help, without keys, addresses, names or numbers.
+- Blueprints to import: a doorbell, a view when something happens, the display when somebody is there, gentle charging, a light
+  before the alarm, and warnings everywhere.
 - An overview of the state of each tablet, and a note when there is a new launcher.
 
 ### Works with

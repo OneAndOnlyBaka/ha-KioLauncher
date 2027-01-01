@@ -112,7 +112,7 @@ async def test_a_certificate_that_expires(hass, add_tablet, monkeypatch, days, s
     made = hass.data[DOMAIN]
     await made.health._look_at_certificates()
     made.health.look()
-    assert ("certificate_broker.example" in issues(hass)) is said
+    assert (issues(hass) == {"certificate_7b97b36cd77b"}) is said
 
 
 async def test_the_old_blueprint(hass, house, monkeypatch):

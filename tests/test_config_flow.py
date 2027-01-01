@@ -11,7 +11,7 @@ from homeassistant.data_entry_flow import FlowResultType
 from homeassistant.helpers import area_registry as ar
 from homeassistant.helpers.service_info.zeroconf import ZeroconfServiceInfo
 
-from custom_components.kiolauncher import access, config_flow
+from custom_components.kiolauncher import access, config_flow, mosquitto
 from custom_components.kiolauncher.api import CannotConnect, Refused, SessionOver, WrongCode
 from custom_components.kiolauncher.broker import Answer, Seen
 from custom_components.kiolauncher.const import DOMAIN, HOUSE, HOUSE_ID
@@ -140,7 +140,12 @@ async def world(hass, broker, monkeypatch):
 
     monkeypatch.setattr(config_flow, "async_get_clientsession", lambda hass: None)
     monkeypatch.setattr(config_flow, "SetupClient", lambda session, host: made.client)
+    async def is_verified(host, port, fingerprint):
+        return made.verified
+
+    made.verified = True
     monkeypatch.setattr(config_flow.broker, "look", look)
+    monkeypatch.setattr(config_flow.broker, "is_verified", is_verified)
     monkeypatch.setattr(config_flow.asyncio, "sleep", no_wait)
     monkeypatch.setattr(config_flow, "async_sign_path", lambda hass, path, expiration: path)
     monkeypatch.setattr(access, "create", create)
@@ -249,6 +254,72 @@ async def test_another_certificate_is_never_accepted(hass, world):
     await hass.async_block_till_done()
     assert not world.client.is_on
     assert world.users[-1] == "-user-1"
+
+
+async def test_nobody_gets_the_login_unseen(hass, world, add_tablet):
+    world.verified = False
+    world.seen = [Seen(Answer.OK, PRINT)]
+    flow = await to_the_broker(hass)
+    assert await flow.go(host="broker.example", port=8883) == "broker_certificate"
+    assert flow.at["description_placeholders"]["fingerprint"] == PRINT
+    assert await flow.go(confirm=False) == "broker_certificate"
+    assert all("password" not in more for _, _, more in world.looked)
+    assert await flow.go(confirm=True) == "login"
+    hass.config_entries.flow.async_abort(flow.at["flow_id"])
+    # Accepted for one tablet it is good for the next, at the same place only.
+    await add_tablet("m4n5b6v7", "Hall", broker={"host": "broker.example", "port": 8883, "certificate": PRINT})
+    flow = await to_the_broker(hass)
+    assert await flow.go(host="broker.example", port=8884) == "broker_certificate"
+    hass.config_entries.flow.async_abort(flow.at["flow_id"])
+    flow = await to_the_broker(hass)
+    assert await flow.go(host="broker.example", port=8883) == "login"
+
+
+async def test_the_certificate_made_here_needs_no_comparing(hass, world):
+    world.verified = False
+    world.seen = [Seen(Answer.NO_TLS)]
+    flow = await to_the_broker(hass)
+    await flow.go(host="broker.example", port=8883)
+    await flow.go("secure")
+    (made,) = hass.data[HOUSE].downloads.values()
+    world.seen = [Seen(Answer.OK, mosquitto.fingerprint(made))]
+    assert await flow.go() == "login"
+
+
+async def test_an_account_of_an_attempt_before_does_not_stay(hass, world):
+    renewed = []
+
+    async def renew(hass, user_id):
+        renewed.append(user_id)
+        return "second-token"
+
+    world.patch.setattr(access, "renew", renew)
+    flow = await to_home(hass)
+    world.client.home = "unreachable"
+    world.client.mqtt = [{"state": "connected"}]
+    assert await flow.go(url="https://wrong.example", dashboard="", create=True) == "trouble_home_unreachable"
+    await flow.go("home_assistant")
+    assert await flow.go(url="https://wrong.example", dashboard="", create=True) == "trouble_home_unreachable"
+    assert renewed == ["user-1"]
+    assert world.client.sent["ha_token"] == "second-token"
+    world.client.home = "ok"
+    await flow.go("home_assistant")
+    assert await flow.go(url="https://home.example", dashboard="", create=False, token="typed") == FlowResultType.CREATE_ENTRY
+    assert world.users == ["KioLauncher Kitchen panel", "-user-1"]
+    assert "user_id" not in flow.at["result"].data
+
+
+async def test_an_exception_that_is_kept_is_still_seen(hass, world):
+    world.client.mqtt = [{"state": "connected"}]
+    world.client.more = {"mqtt_tls": {"value": False}, "ha_url": {"value": "http://home.example:8123"}}
+    flow = Assistant(hass)
+    await flow.begin()
+    await flow.go("pair")
+    assert await flow.go(host="192.0.2.10", code=CODE) == "connected"
+    assert await flow.go("keep") == "place"
+    assert await flow.go(name="Kitchen panel", role="wall") == FlowResultType.CREATE_ENTRY
+    assert flow.at["result"].data["plain"] == ["home_assistant", "mqtt"]
+    assert "allow_plain" not in world.client.sent
 
 
 async def test_a_broker_only_the_tablet_reaches(hass, world):
@@ -480,7 +551,8 @@ async def test_a_telephone_without_encryption_or_without_luck(hass, world):
     assert await flow.go(confirm=True) == "phone_doors"
     assert await flow.go("doors_done") == "trouble_phone_failed"
     assert flow.at["description_placeholders"]["detail"] == "403 Forbidden"
-    assert world.client.sent["allow_plain"] is True
+    # The telephone is no reason to let everything else go without encryption.
+    assert world.client.sent["allow_plain"] is False
     assert await flow.go("no_phone") == FlowResultType.CREATE_ENTRY
     assert world.client.sent["allow_plain"] is False
 
@@ -491,7 +563,7 @@ async def test_a_telephone_that_works_is_left_alone(hass, world):
     world.client.mqtt = [{"state": "connected"}]
     assert await flow.go(url="https://home.example", dashboard="lovelace", create=True) == "phone"
     assert await flow.go("no_phone") == FlowResultType.CREATE_ENTRY
-    assert world.client.sent["allow_plain"] is True
+    assert world.client.sent["allow_plain"] is False
     assert "sip_server" not in world.client.sent
     assert flow.at["data"]["plain"] == ["phone"]
 

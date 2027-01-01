@@ -38,6 +38,10 @@ plainly what was checked and what was not.
 - Microphone, answering a call and handing it on need a touch at the tablet. Nothing here may work around that.
 - Which photos a tablet shows is decided in the albums, by administrators. It is never part of a command, a profile or a
   backup. Folders only within `media_dirs`; what is in them is never moved or deleted.
+- What a tablet reports without a signature (`config`, `state/…`) is never signed back to it, and never decides what
+  happens in Home Assistant beyond what is shown.
+- Every file of diagnostics holds the ids of our notes under Repairs, and a persistent note whole: no names or
+  addresses in an id, nothing persistent (`leftovers.py`).
 - Setting up is for administrators; showing pages, messages and music is for every user, and gives no key, number or
   code back.
 - The integration never touches a broker, a container or a firewall by itself. It shows what to do.

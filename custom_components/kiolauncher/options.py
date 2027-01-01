@@ -215,7 +215,9 @@ class TabletOptions(OptionsFlow):
             player = user_input.get("player", "")
             await tablet.send("config/set", {"player_entity": player, "player_autostart": user_input["autostart"]})
             if not (user_input["try"] and player):
-                return self.async_create_entry(data={**self.config_entry.options, OPT_PLAYER_ROOM: user_input[OPT_PLAYER_ROOM]})
+                return self.async_create_entry(
+                    data={**self.config_entry.options, OPT_PLAYER_ROOM: user_input[OPT_PLAYER_ROOM] and player}
+                )
             language = self.hass.config.language
             heard = await speech.on_speakers(self.hass, [player], reply(language, "here_is", name=tablet.name), language)
             given = user_input
@@ -223,7 +225,7 @@ class TabletOptions(OptionsFlow):
             player = music.player_of(tablet) or await self._find_player(tablet)
             given = {
                 "player": player, "autostart": tablet.config.get("player_autostart", True) or not music.player_of(tablet),
-                OPT_PLAYER_ROOM: self.config_entry.options.get(OPT_PLAYER_ROOM, True),
+                OPT_PLAYER_ROOM: bool(self.config_entry.options.get(OPT_PLAYER_ROOM, True)),
             }
         schema = player_fields(given) | {vol.Required("try", default=False): sel.BooleanSelector()}
         # Without a voice there is nothing to hear, and that must not look like the wrong tablet.

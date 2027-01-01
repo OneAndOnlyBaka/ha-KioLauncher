@@ -6,6 +6,7 @@ from homeassistant.helpers import issue_registry as ir
 
 from custom_components.kiolauncher import access, keyfile, repairs
 from custom_components.kiolauncher.const import DOMAIN
+from custom_components.kiolauncher.leftovers import Leftovers
 
 
 @pytest.mark.parametrize("delete", [True, False])
@@ -18,13 +19,18 @@ async def test_a_removed_tablet_leaves_nothing_behind_if_somebody_says_so(hass, 
     other, _ = await add_tablet("m4n5b6v7", "Hall")
     await hass.config_entries.async_remove(tablet.entry.entry_id)
     await hass.async_block_till_done()
-    issue = ir.async_get(hass).async_get_issue(DOMAIN, "removed_k3m8p2q7")
-    assert issue.is_persistent
+    (issue,) = [one for one in ir.async_get(hass).issues.values() if one.translation_key == "removed"]
+    # This is what gets into a file of diagnostics.
+    assert not {"Kitchen", "k3m8p2q7", user_id} & set(str(issue.to_json()).replace("'", "_").split("_"))
+    left = Leftovers(hass)
+    await left.load()
+    assert left.get(issue.issue_id)["topic"] == fake.topic
     assert await hass.auth.async_get_user(user_id)
     flow = await repairs.async_create_fix_flow(hass, issue.issue_id, issue.data)
     flow.hass, flow.flow_id, flow.handler = hass, "1", DOMAIN
     assert (await flow.async_step_init())["type"] == "form"
     await flow.async_step_init({"delete": delete})
+    assert ir.async_get(hass).async_get_issue(DOMAIN, issue.issue_id) is None
     assert (fake.topic in keyfile.keys(file.read_text())) is not delete
     assert other.topic in keyfile.keys(file.read_text())
     assert (await hass.auth.async_get_user(user_id) is None) is delete

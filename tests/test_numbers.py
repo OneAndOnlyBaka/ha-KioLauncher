@@ -17,7 +17,7 @@ def test_what_is_missing():
     assert missing(config, ["Office=31"], {"210": "Garden", "22": "Cellar"}) == {
         "targets": ["Office=31"],
         "doors": [
-            {"slot": 3, "name": "Garden", "number": "21", "call": "210"},
+            {"slot": 3, "name": "Garden"},
             {"slot": 2, "name": "Cellar", "number": "22", "call": ""},
         ],
     }

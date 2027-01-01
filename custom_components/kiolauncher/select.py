@@ -7,10 +7,11 @@ from typing import override
 
 from homeassistant.components.select import SelectEntity
 from homeassistant.config_entries import ConfigEntry
-from homeassistant.core import HomeAssistant, callback
+from homeassistant.core import Context, HomeAssistant, callback
 from homeassistant.exceptions import ServiceValidationError
 from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
 
+from .acting import acting_for
 from .const import DOMAIN, HOUSE_ID, PAGE_CLOCK, PAGE_TILES
 from .entity import HouseEntity, TabletEntity, add_for_groups
 from .house import House, the_house
@@ -142,7 +143,7 @@ class TabletMusic(TabletEntity, SelectEntity):
     @override
     async def async_select_option(self, option: str) -> None:
         """Play it, or stop."""
-        await _play(self.house, [self.tablet], option)
+        await _play(self.house, [self.tablet], option, self._context)
 
 
 class HouseMusic(HouseEntity, SelectEntity):
@@ -177,11 +178,12 @@ class HouseMusic(HouseEntity, SelectEntity):
     @override
     async def async_select_option(self, option: str) -> None:
         """Play it everywhere, or stop."""
-        await _play(self.house, self.tablets, option)
+        await _play(self.house, self.tablets, option, self._context)
 
 
-async def _play(house: House, tablets: list[Tablet], option: str) -> None:
-    if option == OFF:
-        await house.music.stop(tablets)
-    else:
-        await house.music.play(tablets, option)
+async def _play(house: House, tablets: list[Tablet], option: str, context: Context | None) -> None:
+    with acting_for(context):
+        if option == OFF:
+            await house.music.stop(tablets)
+        else:
+            await house.music.play(tablets, option)

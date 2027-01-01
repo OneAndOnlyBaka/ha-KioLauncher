@@ -199,7 +199,7 @@ class Watch:
             return payload(self.data, fields(self.hass, self.data), self.ident)
         except (TemplateError, Unfit) as err:
             if not self._complained:
-                _LOGGER.warning("The message %s cannot be shown: %s", self.name, err)
+                _LOGGER.warning("A message cannot be shown; its preview says why (%s)", type(err).__name__)
             self._complained = True
             return None
 
@@ -207,7 +207,7 @@ class Watch:
         try:
             await show(self.house, self.data, built, self.ident, tablets)
         except HomeAssistantError as err:
-            _LOGGER.warning("The message %s could not be sent: %s", self.name, err)
+            _LOGGER.warning("A message could not be sent: %s", err)
 
     async def _show(self) -> None:
         if built := self._build():
@@ -234,7 +234,7 @@ class Watch:
         try:
             await hide(self.house, self.data, self.ident, self._tablets())
         except HomeAssistantError as err:
-            _LOGGER.warning("The message %s could not be removed: %s", self.name, err)
+            _LOGGER.warning("A message could not be removed: %s", err)
 
     @callback
     def _on_tablets(self) -> None:
