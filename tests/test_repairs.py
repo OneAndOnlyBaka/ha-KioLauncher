@@ -62,3 +62,34 @@ async def test_a_tablet_that_comes_back_takes_up_its_user(hass, add_tablet, know
     assert data.get("user_id") == (user_id if known else None)
     assert (await hass.auth.async_get_user(user_id) is not None) is known
     assert not [one for one in ir.async_get(hass).issues.values() if one.translation_key == "removed"]
+
+
+@pytest.mark.parametrize("known", [True, False])
+async def test_a_tablet_added_by_hand_is_known_by_its_topic(hass, add_tablet, known):
+    await hass.auth.async_create_user("The first one is the owner")
+    user_id, _ = await access.create(hass, "KioLauncher Kitchen")
+    fake, tablet = await add_tablet(user_id=user_id)
+    await hass.config_entries.async_remove(tablet.entry.entry_id)
+    await hass.async_block_till_done()
+    flow = config_flow.KioLauncherFlow()
+    flow.hass = hass
+    data = {"device_id": "kitchen", "topic": fake.topic if known else "kiolauncher/other"}
+    await flow._take_up(data, goes_on=True)
+    assert data.get("user_id") == (user_id if known else None)
+    assert await hass.auth.async_get_user(user_id)
+
+
+async def test_what_is_in_use_stays_on_record(hass, house):
+    await hass.auth.async_create_user("The first one is the owner")
+    user_id, _ = await access.create(hass, "KioLauncher Kitchen")
+    fake = house[1]
+    left = house[0].leftovers
+    await left.add("before", fake.topic, "Kitchen", user_id)
+    (ident,) = left._left
+    flow = await repairs.async_create_fix_flow(hass, ident, None)
+    flow.hass, flow.flow_id, flow.handler = hass, "1", DOMAIN
+    await flow.async_step_init({"delete": True})
+    assert left.get(ident)
+    assert await hass.auth.async_get_user(user_id)
+    await flow.async_step_init({"delete": False})
+    assert left.get(ident) is None

@@ -59,12 +59,15 @@ class Leftovers:
         """Return what this note is about."""
         return (self._left or {}).get(ident)
 
-    async def settle(self, *, ident: str | None = None, device_id: str | None = None) -> set[str]:
+    async def settle(self, *, ident: str | None = None, device_id: str | None = None, topic: str | None = None) -> set[str]:
         """Ask no more: it is dealt with, or the tablet is here again. Returns the users that were left behind."""
         await self.load()
         assert self._left is not None
         users = set()
-        for one in [one for one, left in self._left.items() if one == ident or left["device_id"] == device_id]:
+        # A tablet that was added by hand is known by its topic only.
+        for one in [
+            one for one, left in self._left.items() if one == ident or left["device_id"] == device_id or left["topic"] == topic
+        ]:
             if user_id := self._left.pop(one)["user_id"]:
                 users.add(user_id)
             ir.async_delete_issue(self.hass, DOMAIN, one)

@@ -798,7 +798,7 @@ class KioLauncherFlow(TalkSteps, domain=DOMAIN):
 
     async def _take_up(self, data: dict[str, Any], *, goes_on: bool) -> None:
         """Take up again what this tablet has left when it was removed: its user is still in use, or nobody's."""
-        for user_id in await the_house(self.hass).leftovers.settle(device_id=data[CONF_DEVICE_ID]):
+        for user_id in await the_house(self.hass).leftovers.settle(device_id=data[CONF_DEVICE_ID], topic=data[CONF_TOPIC]):
             if goes_on and CONF_USER not in data:
                 data[CONF_USER] = user_id
             elif user_id != data.get(CONF_USER):

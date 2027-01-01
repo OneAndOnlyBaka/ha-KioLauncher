@@ -157,6 +157,16 @@ async def test_others_ring_if_nobody_answers(hass, both, monkeypatch):
     assert told(other, "ring")[-1]["timeout"] == 30
 
 
+async def test_a_ring_at_one_tablet_does_not_keep_the_bell_from_the_others(hass, both):
+    made, one, other, first, _ = both
+    door = await add_door(hass, made)
+    await made.intercom.ring(door, [first])
+    assert told(other, "ring") == []
+    await made.intercom.ring(door)
+    await made.intercom.ring(door)
+    assert (len(told(one, "ring")), len(told(other, "ring"))) == (2, 1)
+
+
 async def test_times_for_doors(hass, both):
     made, one, other, first, _ = both
     await take_part(hass, first, doors="never")

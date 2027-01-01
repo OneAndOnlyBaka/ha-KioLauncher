@@ -47,6 +47,8 @@ class Ring:
     where: set[Tablet]
     talking: set[Tablet] = field(default_factory=set)
     answered: bool = False
+    # Somebody chose the tablets, so the others have not heard it.
+    aimed: bool = False
     # Other tablets are still to ring.
     more_due: bool = False
     begun: float = field(default_factory=monotonic)
@@ -215,7 +217,7 @@ class Intercom:
         """Ring at the tablets of a door, or at these. Returns where it rings."""
         data = door.data
         # An automation that rings when the bell of this very door says so would never end.
-        rings = (ring for ring in self._rings.values() if ring.door.subentry_id == door.subentry_id)
+        rings = (ring for ring in self._rings.values() if ring.door.subentry_id == door.subentry_id and not ring.aimed)
         if tablets is None and (again := next((ring for ring in rings if monotonic() - ring.begun < _SAME_RING), None)):
             return list(again.where)
         wanted = chosen(self._house, data.get("tablets", ())) if tablets is None else tablets
@@ -229,7 +231,7 @@ class Intercom:
         }
         if camera := data.get("camera"):
             command["camera"] = camera
-        ring = self._rings[ident] = Ring(ident, door, command, set(where))
+        ring = self._rings[ident] = Ring(ident, door, command, set(where), aimed=tablets is not None)
         for tablet in where:
             await tablet.send("intercom/command", command)
         self._tell(door, "ring")

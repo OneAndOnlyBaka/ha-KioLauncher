@@ -28,7 +28,10 @@ class RemovedFlow(RepairsFlow):
             schema = vol.Schema({vol.Required("delete", default=True): bool})
             return self.async_show_form(step_id="init", data_schema=schema, description_placeholders={"name": self._left["name"]})
         house = the_house(self.hass)
-        if user_input["delete"] and self._left["topic"] not in {entry.data["topic"] for entry in house.tablet_entries()}:
+        if user_input["delete"]:
+            if self._left["topic"] in {entry.data["topic"] for entry in house.tablet_entries()}:
+                # Somebody uses all this. It stays on record, and is asked about again after the next start.
+                return self.async_create_entry(data={})
             await house.update_key_file(gone=self._left["topic"])
             await access.remove(self.hass, self._left["user_id"])
             house.archive.forget(self._left["device_id"])
