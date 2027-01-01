@@ -33,6 +33,7 @@ from . import access, broker, mosquitto, pages, places
 from .album_steps import AlbumFlow
 from .albums import TABLET
 from .api import CertificateChanged, Refused, SessionOver, SetupClient, SetupError
+from .archive import day_of
 from .const import (
     CONF_AREA,
     CONF_BROKER,
@@ -133,6 +134,8 @@ class KioLauncherFlow(TalkSteps, domain=DOMAIN):
         self._task: asyncio.Task[None] | None = None
         self._trouble: Trouble | None = None
         self._stored = False
+        # The new tablet takes the place of the one in the entry, and has not been told yet.
+        self._replaces = False
 
     @override
     @staticmethod
@@ -237,9 +240,46 @@ class KioLauncherFlow(TalkSteps, domain=DOMAIN):
                 ),
                 None,
             )
+        if self._entry is None and self._absent():
+            return await self.async_step_new()
+        return await self._begin()
+
+    async def async_step_new(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
+        """Ask whether it is one more tablet."""
+        return self.async_show_menu(step_id="new", menu_options=["another", "replace"])
+
+    def _absent(self) -> dict[str, str]:
+        """Return the tablets a new one could take the place of: two with the same name would push each other out."""
+        house = the_house(self.hass)
+        entries = {entry.entry_id: entry.title for entry in house.tablet_entries()}
+        return {ident: name for ident, name in entries.items() if not ((tablet := house.by_entry(ident)) and tablet.online)}
+
+    async def async_step_another(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
+        """Take it as one more tablet."""
+        return await self._begin()
+
+    async def async_step_replace(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
+        """Ask whose place it takes."""
+        house = the_house(self.hass)
+        absent = self._absent()
+        if user_input is not None and user_input["tablet"] in absent:
+            self._entry = self.hass.config_entries.async_get_known_entry(user_input["tablet"])
+            self._replaces = True
+            return await self._begin()
+        await house.archive.load()
+        options = []
+        for ident, name in absent.items():
+            states = house.archive.of(self.hass.config_entries.async_get_known_entry(ident))
+            options.append(sel.SelectOptionDict(value=ident, label=f"{name} ({day_of(states[0]) if states else '–'})"))
+        tablets = sel.SelectSelector(sel.SelectSelectorConfig(options=options, mode=sel.SelectSelectorMode.LIST))
+        return self.async_show_form(step_id="replace", data_schema=vol.Schema({vol.Required("tablet"): tablets}))
+
+    async def _begin(self) -> ConfigFlowResult:
         self._name = str(self._info.get("name") or "")
+        if self._replaces and self._entry:
+            self._name = self._entry.title
         self._role = self._entry.options.get(CONF_ROLE, ROLE_WALL) if self._entry else ROLE_WALL
-        if self._status.get("mqtt", {}).get("state") in _CONNECTED:
+        if self._status.get("mqtt", {}).get("state") in _CONNECTED and not self._replaces:
             return await self.async_step_connected()
         return await self.async_step_place()
 
@@ -381,8 +421,11 @@ class KioLauncherFlow(TalkSteps, domain=DOMAIN):
 
     async def async_step_new_login(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
         """Show the lines that give this tablet a login of its own."""
+        # One that replaces another will have the id and the topics of that one.
+        given = self._entry.data if self._replaces and self._entry else self._info
+        topic, device_id = str(given[CONF_TOPIC]), str(given[CONF_DEVICE_ID])
         if self._new_login is None:
-            user, password = f"kiolauncher-{self._info['device_id']}", mosquitto.new_password()
+            user, password = f"kiolauncher-{device_id}", mosquitto.new_password()
             self._new_login = (user, password, mosquitto.password_line(user, password))
         user, password, line = self._new_login
         errors: dict[str, str] = {}
@@ -390,14 +433,13 @@ class KioLauncherFlow(TalkSteps, domain=DOMAIN):
             if (error := await self._try_login(user, password)) is None:
                 return await self.async_step_home_assistant()
             errors["base"] = error
-        topic = str(self._info["topic"])
         return self.async_show_form(
             step_id="new_login_app" if is_hassio(self.hass) else "new_login",
             data_schema=vol.Schema({}),
             errors=errors,
             description_placeholders={
                 "line": line,
-                "access": mosquitto.access_lines(user, topic, discovery_node(topic, str(self._info["device_id"]))),
+                "access": mosquitto.access_lines(user, topic, discovery_node(topic, device_id)),
                 "login": f"- username: {user}\n  password: {password}",
             },
         )
@@ -518,6 +560,8 @@ class KioLauncherFlow(TalkSteps, domain=DOMAIN):
     async def _apply(self) -> None:
         client = self._client
         assert client is not None
+        if self._replaces:
+            await self._take_over(client)
         if not self._keep:
             await self._send_connections(client)
             await self._wait_for_broker(client)
@@ -535,6 +579,16 @@ class KioLauncherFlow(TalkSteps, domain=DOMAIN):
         await self._send_photos(client)
         # On from the beginning, unless somebody has switched it off at the tablet.
         await client.off()
+
+    async def _take_over(self, client: SetupClient) -> None:
+        """Make the tablet the one it replaces. Key, token and login are new, so those of the old one stop working."""
+        assert self._entry is not None
+        wanted = self._entry.data[CONF_DEVICE_ID]
+        if self._info["device_id"] != wanted:
+            await client.restore(the_house(self.hass).archive.for_successor(self._entry, self._ha_url), replaces=True)
+            self._info = await client.tablet()
+            if self._info["device_id"] != wanted:
+                raise Trouble("trouble", "device_id")
 
     async def _send_photos(self, client: SetupClient) -> None:
         """Tell the tablet where its album is, or that it has none here any more."""

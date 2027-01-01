@@ -41,6 +41,12 @@ them together.
 - Photos for the clock: albums for one tablet, several or all, made of a folder you upload to, other folders and network
   drives, or albums of services that Home Assistant shows among its media. Added and deleted photos follow by themselves,
   within ten minutes. Nobody can change them over the broker.
+- A note under Repairs when a tablet needs somebody: not heard of for an hour, battery almost empty, a wrong clock, a key
+  that does not fit, no encryption or signatures, a certificate of the broker that expires.
+- Backups: look, tiles and alarms of each tablet, the last ten times something changed. Put one back whenever you like.
+- A new tablet can take the place of a broken one: same name, room, entities and alarms, so automations go on working. The
+  old one is locked out.
+- A report to attach when you ask for help, without keys, addresses, names or numbers.
 - An overview of the state of each tablet, and a note when there is a new launcher.
 
 ### Works with

@@ -86,6 +86,8 @@ async def _load_house(hass: HomeAssistant, entry: ConfigEntry) -> None:
     house.alarms.look()
     entry.async_on_unload(house.sentences.start())
     house.music.start(entry)
+    await house.archive.load()
+    house.health.start(entry)
     if entry.options.get(OPT_UPDATES, True):
         releases.watch(hass, entry, house)
     for part in entry.subentries.values():
@@ -124,4 +126,5 @@ async def async_remove_entry(hass: HomeAssistant, entry: ConfigEntry) -> None:
     """Ask what is to become of the key and the user of a tablet that is gone."""
     if entry.unique_id != HOUSE_ID:
         ir.async_delete_issue(hass, DOMAIN, f"no_player_{entry.data[CONF_DEVICE_ID]}")
+        the_house(hass).health.forget(entry.data[CONF_DEVICE_ID])
         ask_after_removal(hass, entry.data[CONF_DEVICE_ID], entry.data[CONF_TOPIC], entry.title, entry.data.get(CONF_USER))

@@ -86,6 +86,8 @@ class Tablet:
     # Whether the tablet and we have the same key: None until it answered.
     key_fits: bool | None = None
     refusal: str | None = None
+    # How far its clock is ahead of ours, in milliseconds.
+    clock_gap: int | None = None
 
     def __post_init__(self) -> None:
         """Take what the entry holds."""
@@ -250,6 +252,9 @@ class Tablet:
     @callback
     def _on_signed(self, message: mqtt.ReceiveMessage) -> None:
         key = self._below(message).removeprefix("signed/")
+        # What the broker has kept says nothing about the clock.
+        if not message.retain and (sealed := self._seen.genuine(message.topic, str(message.payload))):
+            self.clock_gap = sealed["t"] - now_ms()
         fields = self._seen.fresh(message.topic, str(message.payload), now_ms())
         # Not an older one again: somebody at the broker could have kept it.
         if fields is None or fields["t"] < self._signed_at.get(key, 0):

@@ -110,11 +110,11 @@
       },
       "new_login": {
         "title": "A login for this tablet",
-        "description": "1. Add this line to the password file of the broker (`passwd`):\n```\n{line}\n```\n2. Add this to the file with the access rights (`acl`):\n```\n{access}\n```\n3. Start the broker again.\n\nThe password itself goes straight to the tablet; nobody has to type it. Then go on: the assistant tries the login."
+        "description": "1. Add this line to the password file of the broker (`passwd`). If one for the same name is there already, this one takes its place:\n```\n{line}\n```\n2. Add this to the file with the access rights (`acl`), if it is not there yet:\n```\n{access}\n```\n3. Start the broker again.\n\nThe password itself goes straight to the tablet; nobody has to type it. Then go on: the assistant tries the login."
       },
       "new_login_app": {
         "title": "A login for this tablet",
-        "description": "Add this under **Settings → Apps → Mosquitto broker → Configuration → Logins**, and start the app again:\n```\n{login}\n```\nThen go on: the assistant tries the login."
+        "description": "Add this under **Settings → Apps → Mosquitto broker → Configuration → Logins**, and start the app again. If this name is there already, change only its password:\n```\n{login}\n```\nThen go on: the assistant tries the login."
       },
       "known_login": {
         "title": "Login at the broker",
@@ -375,6 +375,21 @@
         "menu_options": {
           "apply": "Try again",
           "no_photos": "Go on without photos"
+        }
+      },
+      "new": {
+        "title": "A new tablet",
+        "description": "Is this one more tablet, or does it take the place of one that is broken or gone?",
+        "menu_options": {
+          "another": "One more tablet",
+          "replace": "It replaces another one"
+        }
+      },
+      "replace": {
+        "title": "Which one does it replace?",
+        "description": "It gets the name, room, entities, look and alarms of the old one, and automations go on working. Key, token and login are new, so the old tablet is locked out.\n\nOnly tablets that are not connected are offered: switch the old one off first. Behind each name is the day of its last backup.\n\nMicrophone, motion detection, the telephone with its doors, and photos stored on the tablet itself have to be set up again.",
+        "data": {
+          "tablet": "Tablet"
         }
       }
     },
@@ -646,6 +661,42 @@
     "no_player": {
       "title": "The music player of {name} is gone",
       "description": "The tablet plays through `{player}`, which Home Assistant does not know. Alarms with music ring with their tone until that is put right.\n\nIf Music Assistant was removed or the player has another name now, choose it in the options of the tablet under Music."
+    },
+    "away": {
+      "title": "{name} has not been heard of for an hour",
+      "description": "Alarms and timers ring there all the same, but messages do not arrive. Is it switched on, and in the wireless network? If it works otherwise, look at its settings under Connection.\n\n[Open KioLauncher]({page})"
+    },
+    "battery": {
+      "title": "The battery of {name} is almost empty",
+      "description": "{level} % are left and it is not charging. Look at the plug and the cable."
+    },
+    "accessibility": {
+      "title": "{name} cannot switch its display off any more",
+      "description": "Android has switched the accessibility service of KioLauncher off. That happens after the app was stopped or by some cleaning apps. At the tablet, open the settings of the launcher under Device and switch it on again."
+    },
+    "clock": {
+      "title": "The clock of {name} is wrong",
+      "description": "It differs by more than 45 seconds from the one of Home Assistant. Signed commands are refused then, so that nobody can repeat old ones. Let both take the time from the network. In a network of its own the tablet needs a way to a time server (UDP port 123)."
+    },
+    "key": {
+      "title": "The key of {name} does not fit",
+      "description": "The tablet does not take commands from here. Most likely somebody has made a new key at the tablet, or it was reset. Set it up again: open the tablet here and choose to configure it again.\n\n[Open KioLauncher]({page})"
+    },
+    "unsigned": {
+      "title": "{name} takes commands from everybody at the broker",
+      "description": "Somebody has switched signed commands off at the tablet. Whoever has a login at your broker can control it, and open a door through it. The intercom and shared alarms do not work like this.\n\nAt the tablet, open the settings under Connection and switch signed commands on, or set it up again.\n\n[Open KioLauncher]({page})"
+    },
+    "plain": {
+      "title": "{name} is connected without encryption",
+      "description": "This was confirmed when it was set up. Whoever listens in your network can read passwords, messages and who rings when.\n\nTo secure it now, touch Connect with Home Assistant at the tablet, then open the tablet here and choose to configure it again. The assistant shows what the broker needs.\n\n[Open KioLauncher]({page})"
+    },
+    "certificate": {
+      "title": "The certificate of the broker {host} expires soon",
+      "description": "It is good for {days} more days. After that tablets may no longer connect. Renew it, then set the tablets up again so that they take the new one. If the assistant made it, it makes the next one as well: choose to configure a tablet again, and there not to keep the connection.\n\n[Open KioLauncher]({page})"
+    },
+    "old_intercom": {
+      "title": "The intercom runs twice",
+      "description": "These automations are made from the blueprint this integration replaces: {names}. Everything would ring twice. Switch them off once the intercom works through the integration."
     }
   },
   "services": {
@@ -1246,7 +1297,8 @@
           "intercom": "Intercom",
           "directory": "Telephone directory",
           "music": "Music",
-          "photos": "Photos"
+          "photos": "Photos",
+          "backup": "Put a backup back"
         }
       },
       "times": {
@@ -1356,6 +1408,13 @@
         },
         "data_description": {
           "show": "The photos are also seen while the tablet is locked."
+        }
+      },
+      "backup": {
+        "title": "Put a backup back",
+        "description": "The look, the tiles and the alarms of the tablet are kept once a day if something has changed, the last ten times. Passwords, keys, numbers, door codes and the choice of photos are never in it.\n\nAlarms made since then stay.",
+        "data": {
+          "state": "From"
         }
       }
     },

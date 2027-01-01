@@ -11,6 +11,7 @@ from homeassistant.config_entries import ConfigFlowResult, OptionsFlow
 from homeassistant.helpers import selector as sel
 
 from . import quiet, speech
+from .archive import day_of
 from .const import (
     CONF_ROLE,
     OPT_ANNOUNCE_VOLUME,
@@ -103,8 +104,9 @@ class TabletOptions(OptionsFlow):
         tablet = the_house(self.hass).by_entry(self.config_entry.entry_id)
         music = ["music"] if tablet and the_house(self.hass).music.source() else []
         photos = ["photos"] if tablet and "photo_seconds" in tablet.config else []
+        backup = ["backup"] if tablet and tablet.online and the_house(self.hass).archive.of(self.config_entry) else []
         telephone = ["directory"] if tablet and "sip_targets" in tablet.config else []
-        options = ["messages", "voice", "timers", *music, *photos, "intercom", *telephone]
+        options = ["messages", "voice", "timers", *music, *photos, "intercom", *telephone, *backup]
         return self.async_show_menu(step_id="init", menu_options=options)
 
     async def async_step_messages(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
@@ -254,6 +256,19 @@ class TabletOptions(OptionsFlow):
         return self.async_show_form(
             step_id="photos", data_schema=schema, description_placeholders={"album": album.title if album else "–"}
         )
+
+    async def async_step_backup(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
+        """Ask which state the tablet is to get back."""
+        house = the_house(self.hass)
+        if (tablet := house.by_entry(self.config_entry.entry_id)) is None or not tablet.online:
+            return self.async_abort(reason="not_online")
+        states = {str(state["at"]): state for state in house.archive.of(self.config_entry)}
+        if user_input is not None:
+            await house.archive.put_back(tablet, states[user_input["state"]])
+            return self.async_create_entry(data=dict(self.config_entry.options))
+        options = [sel.SelectOptionDict(value=at, label=day_of(state)) for at, state in states.items()]
+        which = sel.SelectSelector(sel.SelectSelectorConfig(options=options, mode=sel.SelectSelectorMode.LIST))
+        return self.async_show_form(step_id="backup", data_schema=vol.Schema({vol.Required("state"): which}))
 
     async def async_step_directory(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
         """Ask for its number, and whose numbers it is to have."""

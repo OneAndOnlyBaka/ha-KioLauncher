@@ -10,7 +10,10 @@ import asyncio
 import hashlib
 import ssl
 from dataclasses import dataclass
+from datetime import datetime
 from enum import StrEnum
+
+from cryptography import x509
 
 from .pairing import fingerprint_text
 
@@ -102,6 +105,23 @@ async def look(
             return Seen(Answer.OK if answer[3] == 0 else Answer.REFUSED, fingerprint)
     except TimeoutError, OSError, asyncio.IncompleteReadError:
         return Seen(Answer.NO_BROKER, fingerprint)
+    finally:
+        writer.close()
+
+
+async def expires(host: str, port: int) -> datetime | None:
+    """Return until when the certificate of the broker is good; None if there is nobody to ask."""
+    context = await asyncio.get_running_loop().run_in_executor(None, _context)
+    try:
+        async with asyncio.timeout(_SECONDS):
+            _, writer = await asyncio.open_connection(host, port, ssl=context, server_hostname=host)
+    except OSError, TimeoutError, UnicodeError:
+        return None
+    try:
+        shown = writer.get_extra_info("ssl_object").getpeercert(binary_form=True)
+        return x509.load_der_x509_certificate(shown).not_valid_after_utc if shown else None
+    except ValueError:
+        return None
     finally:
         writer.close()
 

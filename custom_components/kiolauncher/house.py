@@ -17,9 +17,11 @@ from homeassistant.helpers import issue_registry as ir
 from . import keyfile, speech
 from .alarms import Alarms
 from .albums import Albums
+from .archive import Archive
 from .const import CONF_KEY, CONF_TOPIC, DOMAIN, HOUSE, HOUSE_ID, OPT_SOUND, SUB_GROUP, SUB_TEMPLATE
 from .courier import Courier, Sending
 from .downloads import DownloadView
+from .health import Health
 from .intercom import Intercom
 from .messages import MAX_TEXT, shorten
 from .mosquitto import Certificate
@@ -66,6 +68,8 @@ class House:
         self.timers = Timers(self)
         self.music = Music(self)
         self.albums = Albums(self)
+        self.archive = Archive(self)
+        self.health = Health(self)
         self.sentences = Sentences(self)
         # Launcher that is offered on GitHub, once somebody has looked.
         self.newest: str | None = None

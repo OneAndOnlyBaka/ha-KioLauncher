@@ -23,7 +23,7 @@ def ask_after_removal(hass: HomeAssistant, device_id: str, topic: str, name: str
     ir.async_create_issue(
         hass, DOMAIN, f"{REMOVED}{device_id}", is_fixable=True, is_persistent=True, severity=ir.IssueSeverity.WARNING,
         translation_key="removed", translation_placeholders={"name": name},
-        data={"topic": topic, "user_id": user_id, "name": name},
+        data={"device_id": device_id, "topic": topic, "user_id": user_id, "name": name},
     )
 
 
@@ -44,6 +44,7 @@ class RemovedFlow(RepairsFlow):
         if user_input["delete"] and self._data["topic"] not in {entry.data["topic"] for entry in house.tablet_entries()}:
             await house.update_key_file(gone=self._data["topic"])
             await access.remove(self.hass, self._data["user_id"])
+            house.archive.forget(self._data["device_id"])
         return self.async_create_entry(data={})
 
 

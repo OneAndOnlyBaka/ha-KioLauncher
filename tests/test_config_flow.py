@@ -14,7 +14,7 @@ from homeassistant.helpers.service_info.zeroconf import ZeroconfServiceInfo
 from custom_components.kiolauncher import access, config_flow
 from custom_components.kiolauncher.api import CannotConnect, Refused, SessionOver, WrongCode
 from custom_components.kiolauncher.broker import Answer, Seen
-from custom_components.kiolauncher.const import DOMAIN, HOUSE_ID
+from custom_components.kiolauncher.const import DOMAIN, HOUSE, HOUSE_ID
 from tests.conftest import KEY, FakeTablet
 
 CODE = "0K10-T4VN-CH3R"
@@ -45,6 +45,7 @@ class FakeClient:
         self.photo_state: str | None = None
         self.photo_sources: list[str] = []
         self.photos_open = True
+        self.restored: list[dict] = []
 
     async def pair(self, code):
         if self.problem:
@@ -80,6 +81,12 @@ class FakeClient:
     async def home_assistant(self):
         return self.home
 
+    async def restore(self, backup, *, replaces):
+        assert replaces
+        self.restored.append(backup)
+        self.device_id = backup["tablet"]["device_id"]
+        return []
+
     async def photos(self, source):
         if not self.photos_open:
             raise Refused("cannot open")
@@ -98,14 +105,17 @@ class FakeClient:
 
 @pytest.fixture
 async def world(hass, broker, monkeypatch):
-    made = SimpleNamespace(client=FakeClient(), seen=[Seen(Answer.REFUSED, PRINT), Seen(Answer.OK, PRINT)], looked=[], users=[])
+    seen = [Seen(Answer.REFUSED, PRINT), Seen(Answer.OK, PRINT)]
+    made = SimpleNamespace(patch=monkeypatch, client=FakeClient(), seen=seen, looked=[], users=[])
 
     # Answers a signed command as the tablet does; what the broker has kept and what others say does not count.
-    tablet = FakeTablet(broker, "k3m8p2q7")
+    tablet = made.tablet = FakeTablet(broker, "k3m8p2q7")
     publish = config_flow.mqtt.async_publish
 
     async def answer(hass, topic, payload, qos=0, retain=False):
         await publish(hass, topic, payload, qos, retain)
+        if not topic.startswith(f"{tablet.topic}/"):
+            return
         broker.say(f"{tablet.topic}/state/signature", tablet.sealed("state/signature", {"state": "OK"}), True)
         tablet.say("state/signature", '{"state":"OK"}')
         if made.client.answers:
@@ -517,3 +527,52 @@ async def test_the_rest_works_without_photos(hass, world):
     assert await flow.go(photos=True) == "trouble_photos_failed"
     assert await flow.go("no_photos") == FlowResultType.CREATE_ENTRY
     assert "photos" not in flow.at["result"].data
+
+
+async def test_a_new_tablet_takes_the_place_of_another(hass, world, add_tablet, broker):
+    fake, old = await add_tablet("m4n5b6v7", "Hall", options={"role": "desk"}, user_id="user-old")
+    fake.say("config", json.dumps({"color_theme": "ocean", "sip_door_buttons": ["Open=#1"], "background": "http://evil.example/x"}))
+    fake.report("signed/alarms", {"alarms": [{"id": "a", "time": "07:00"}], "changed": {}, "deleted": {}})
+    hass.data[HOUSE].archive.look()
+    flow = Assistant(hass)
+    await flow.begin()
+    await flow.go("pair")
+    # As long as it is there nothing can take its place.
+    assert await flow.go(host="192.0.2.10", code=CODE) == "place"
+    hass.config_entries.flow.async_abort(flow.at["flow_id"])
+    await hass.async_block_till_done()
+    fake.say("availability", "offline")
+    flow = Assistant(hass)
+    await flow.begin()
+    await flow.go("pair")
+    assert await flow.go(host="192.0.2.10", code=CODE) == "new"
+    assert await flow.go("replace") == "replace"
+    assert await flow.go(tablet=old.entry.entry_id) == "place"
+    assert flow.at["data_schema"]({})["name"] == "Hall"
+    await flow.go(name="Hall", role="desk")
+    await flow.go(host="broker.example", port=8883)
+    world.seen = [Seen(Answer.OK, PRINT)]
+    await flow.go("new_login")
+    assert flow.at["description_placeholders"]["line"].startswith("kiolauncher-m4n5b6v7:")
+    assert "kiolauncher/m4n5b6v7/#" in flow.at["description_placeholders"]["access"]
+    await flow.go()
+    world.client.mqtt = [{"state": "connected"}]
+    renewed = []
+
+    async def renew(hass, user_id):
+        renewed.append(user_id)
+        return "new-token"
+
+    world.patch.setattr(access, "renew", renew)
+    # It now speaks as the old one did, with a key of its own.
+    world.tablet.id, world.tablet.topic = "m4n5b6v7", "kiolauncher/m4n5b6v7"
+    assert await flow.go(url="https://home.example.org", dashboard="", create=True) == "set_up_again"
+    (backup,) = world.client.restored
+    assert backup["tablet"] == {"device_id": "m4n5b6v7", "device_name": "Hall", "mqtt_topic": ""}
+    assert backup["settings"] == {"color_theme": "ocean"}
+    assert backup["alarms"] == [{"id": "a", "time": "07:00"}]
+    assert renewed == ["user-old"]
+    assert world.client.sent["ha_token"] == "new-token"
+    assert old.entry.unique_id == "m4n5b6v7"
+    assert len(hass.data[HOUSE].tablet_entries()) == 1
+    assert not world.client.is_on
