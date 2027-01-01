@@ -40,9 +40,12 @@ async def test_only_an_account_we_made_is_removed(hass):
     owner = await hass.auth.async_create_user("Owner", group_ids=["system-admin"])
     await access.remove(hass, owner.id)
     assert await hass.auth.async_get_user(owner.id)
-    assert await access.renew(hass, owner.id) is None
+    assert await access.add_token(hass, owner.id) is None
     user_id, first = await access.create(hass, "Tablet")
-    second = await access.renew(hass, user_id)
+    second = await access.add_token(hass, user_id)
+    # The tablet has the first one until it was sent the second.
+    assert hass.auth.async_validate_access_token(first).user.id == user_id
+    await access.keep_token(hass, user_id, second)
     assert hass.auth.async_validate_access_token(first) is None
     assert hass.auth.async_validate_access_token(second).user.id == user_id
 

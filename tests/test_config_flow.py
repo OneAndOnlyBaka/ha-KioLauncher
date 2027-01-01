@@ -1,6 +1,7 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 """The assistant from the first question to the last, with a tablet and a broker that only pretend."""
 
+import asyncio
 import json
 import re
 from pathlib import Path
@@ -306,25 +307,26 @@ async def test_the_certificate_made_here_needs_no_comparing(hass, world):
 
 
 async def test_an_account_of_an_attempt_before_does_not_stay(hass, world):
-    renewed = []
+    made = []
 
-    async def renew(hass, user_id):
-        renewed.append(user_id)
-        return "second-token"
+    async def create(hass, name):
+        made.append(f"user-{len(made) + 1}")
+        world.users.append(made[-1])
+        return made[-1], f"token-{len(made)}"
 
-    world.patch.setattr(access, "renew", renew)
+    world.patch.setattr(access, "create", create)
     flow = await to_home(hass)
     world.client.home = "unreachable"
     world.client.mqtt = [{"state": "connected"}]
     assert await flow.go(url="https://wrong.example", dashboard="", create=True) == "trouble_home_unreachable"
     await flow.go("home_assistant")
     assert await flow.go(url="https://wrong.example", dashboard="", create=True) == "trouble_home_unreachable"
-    assert renewed == ["user-1"]
-    assert world.client.sent["ha_token"] == "second-token"
+    assert world.client.sent["ha_token"] == "token-2"
+    assert world.users == ["user-1", "user-2", "-user-1"]
     world.client.home = "ok"
     await flow.go("home_assistant")
     assert await flow.go(url="https://home.example", dashboard="", create=False, token="typed") == FlowResultType.CREATE_ENTRY
-    assert world.users == ["KioLauncher Kitchen panel", "-user-1"]
+    assert world.users[3:] == ["-user-2"]
     assert "user_id" not in flow.at["result"].data
 
 
@@ -648,13 +650,6 @@ async def test_a_new_tablet_takes_the_place_of_another(hass, world, add_tablet, 
     assert "kiolauncher/m4n5b6v7/#" in flow.at["description_placeholders"]["access"]
     await flow.go()
     world.client.mqtt = [{"state": "connected"}]
-    renewed = []
-
-    async def renew(hass, user_id):
-        renewed.append(user_id)
-        return "new-token"
-
-    world.patch.setattr(access, "renew", renew)
     # It now speaks as the old one did, with a key of its own.
     world.tablet.id, world.tablet.topic = "m4n5b6v7", "kiolauncher/m4n5b6v7"
     assert await flow.go(url="https://home.example.org", dashboard="", create=True) == "set_up_again"
@@ -662,8 +657,9 @@ async def test_a_new_tablet_takes_the_place_of_another(hass, world, add_tablet, 
     assert backup["tablet"] == {"device_id": "m4n5b6v7", "device_name": "Hall", "mqtt_topic": ""}
     assert backup["settings"] == {"color_theme": "ocean"}
     assert backup["alarms"] == [{"id": "a", "time": "07:00"}]
-    assert renewed == ["user-old"]
-    assert world.client.sent["ha_token"] == "new-token"
+    assert world.users == ["KioLauncher Hall", "-user-old"]
+    assert old.entry.data["user_id"] == "user-1"
+    assert world.client.sent["ha_token"] == "made-token"
     assert old.entry.unique_id == "m4n5b6v7"
     assert len(hass.data[HOUSE].tablet_entries()) == 1
     assert not world.client.is_on
@@ -747,6 +743,16 @@ async def test_another_broker_never_gets_a_password_for_home_assistant(hass, wor
     assert logins(hass) == []
 
 
+def stored(hass):
+    (entry,) = [entry for entry in hass.config_entries.async_entries(DOMAIN) if entry.unique_id == "k3m8p2q7"]
+    return entry
+
+
+async def close(hass, flow):
+    hass.config_entries.flow.async_abort(flow.at["flow_id"])
+    await hass.async_block_till_done()
+
+
 async def app_login(hass) -> Assistant:
     flow = await to_the_broker(hass)
     await flow.go(host="broker.example", port=8883)
@@ -771,6 +777,9 @@ async def test_the_user_goes_when_another_login_is_typed_or_added_by_hand(hass, 
         else:
             await flow.go("known_login")
             assert await flow.go(username="kio", password="pw") == "home_assistant"
+        # The tablet has it until it is sent another.
+        assert len(logins(hass)) == 1
+        assert await flow.go(url="https://home.example", dashboard="", create=True) == "trouble_home_unreachable"
         assert logins(hass) == []
         hass.config_entries.flow.async_abort(flow.at["flow_id"])
         await hass.async_block_till_done()
@@ -841,9 +850,117 @@ async def test_closing_keeps_the_user_in_use_when_the_new_one_was_never_sent(
     hass.config_entries.flow.async_abort(flow.at["flow_id"])
     await hass.async_block_till_done()
     assert logins(hass) == []
-    assert hass.auth.async_validate_access_token(sent).user.id == before
-    (entry,) = [entry for entry in hass.config_entries.async_entries(DOMAIN) if entry.unique_id == "k3m8p2q7"]
-    assert entry.data["user_id"] == before
+    assert hass.auth.async_validate_access_token(sent).user.id == stored(hass).data["user_id"]
+    assert await hass.auth.async_get_user(before) is None
+
+
+async def test_going_back_does_not_take_what_the_tablet_has(hass, world, home_assistant_os, real_access, add_tablet):
+    world.client.mqtt = [{"state": "connected"}]
+    world.client.home = "unreachable"
+    await add_tablet("k3m8p2q7", "Kitchen", user_id="before")
+    flow = await app_login(hass)
+    await flow.go(url="https://home.example", dashboard="", create=True)
+    await flow.go("broker")
+    await flow.go(host="broker.example", port=8883)
+    await flow.go("known_login")
+    assert await flow.go(username="kio", password="pw") == "home_assistant"
+    await close(hass, flow)
+    assert logins(hass) == [world.client.sent["mqtt_user"]]
+    user = hass.auth.async_validate_access_token(world.client.sent["ha_token"]).user
+    assert stored(hass).data["user_id"] == user.id
+
+
+async def test_a_login_keeps_one_token_only(hass, world, home_assistant_os, real_access):
+    world.client.mqtt = [{"state": "connected"}]
+    world.client.home = "unreachable"
+    flow = await app_login(hass)
+    await flow.go(url="https://wrong.example", dashboard="", create=True)
+    first = world.client.sent["ha_token"]
+    await flow.go("home_assistant")
+    await flow.go(url="https://home.example", dashboard="", create=True)
+    assert hass.auth.async_validate_access_token(first) is None
+    assert hass.auth.async_validate_access_token(world.client.sent["ha_token"])
+    assert len(logins(hass)) == 1
+
+
+async def test_an_assistant_left_open_does_not_undo_a_later_one(hass, world, home_assistant_os, real_access, add_tablet):
+    world.client.mqtt = [{"state": "connected"}]
+    world.client.home = "unreachable"
+    await add_tablet("k3m8p2q7", "Kitchen")
+    left_open = await app_login(hass)
+    await left_open.go(url="https://home.example", dashboard="", create=True)
+    world.client.home = "ok"
+    flow = await app_login(hass)
+    assert await flow.go(url="https://home.example", dashboard="", create=True) == "set_up_again"
+    name, token = world.client.sent["mqtt_user"], world.client.sent["ha_token"]
+    await close(hass, left_open)
+    assert logins(hass) == [name]
+    assert hass.auth.async_validate_access_token(token).user.id == stored(hass).data["user_id"]
+
+
+@pytest.mark.parametrize("arrives", [True, False])
+async def test_closing_while_it_is_sent_waits_for_the_answer(
+    hass, world, home_assistant_os, real_access, add_tablet, arrives
+):
+    await add_tablet("k3m8p2q7", "Kitchen", user_id="before")
+    flow = await app_login(hass)
+    change, on_its_way, answer = world.client.change, asyncio.Event(), asyncio.Event()
+
+    async def slow(settings):
+        on_its_way.set()
+        await answer.wait()
+        if not arrives:
+            raise CannotConnect
+        return await change(settings)
+
+    world.client.change = slow
+    await hass.config_entries.flow.async_configure(
+        flow.at["flow_id"], {"url": "https://home.example", "dashboard": "", "create": True}
+    )
+    await on_its_way.wait()
+    hass.config_entries.flow.async_abort(flow.at["flow_id"])
+    answer.set()
+    await hass.async_block_till_done()
+    assert len(logins(hass)) == arrives
+    assert (stored(hass).data["user_id"] == "before") is not arrives
+    assert not world.client.paired
+
+
+async def test_closing_while_it_is_stored_leaves_nobody(hass, world, home_assistant_os, real_access):
+    world.client.mqtt = [{"state": "connected"}]
+    flow = await app_login(hass)
+    take_up = config_flow.KioLauncherFlow._take_up
+
+    async def closed_meanwhile(self, data, *, goes_on):
+        await take_up(self, data, goes_on=goes_on)
+        hass.config_entries.flow.async_abort(self.flow_id)
+
+    world.patch.setattr(config_flow.KioLauncherFlow, "_take_up", closed_meanwhile)
+    with pytest.raises(UnknownFlow):
+        await flow.go(url="https://home.example", dashboard="", create=True)
+    await hass.async_block_till_done()
+    assert logins(hass) == []
+    assert not [entry for entry in hass.config_entries.async_entries(DOMAIN) if entry.unique_id == "k3m8p2q7"]
+
+
+async def test_connections_of_a_user_that_is_gone_are_not_offered(hass, world, real_access):
+    world.client.mqtt = [{"state": "connected"}]
+    made = await access.create_login(hass, "KioLauncher Hall", "kiolauncher-k3m8p2q7-0000", "secret")
+    await Unfinished(hass).add(made)
+    flow = Assistant(hass)
+    await flow.begin()
+    await flow.go("pair")
+    assert await flow.go(host="192.0.2.10", code=CODE) == "place"
+
+
+async def test_the_user_of_a_removed_tablet_waits_for_an_answer(hass, real_access, add_tablet):
+    await add_tablet("k3m8p2q7", "Kitchen")
+    user = await access.create_login(hass, "KioLauncher Hall", "kiolauncher-m4n5b6v7-0000", "secret")
+    await Unfinished(hass).add(user)
+    hass.data[HOUSE].unfinished = Unfinished(hass)
+    await hass.data[HOUSE].leftovers.add("m4n5b6v7", "kiolauncher/m4n5b6v7", "Hall", user)
+    await hass.data[HOUSE].sweep()
+    assert await hass.auth.async_get_user(user)
 
 
 async def test_the_first_tablet_clears_up_after_a_restart_too(hass, world, real_access):

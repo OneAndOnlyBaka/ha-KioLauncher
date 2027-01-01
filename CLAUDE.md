@@ -35,6 +35,8 @@ plainly what was checked and what was not.
 - Never stored here: the password for the broker, the token, telephone accounts and door codes. Never logged or in
   diagnostics: keys, tokens, addresses, names, texts of messages, names of pictures.
 - The setup page of a tablet goes off however the assistant ends.
+- A user the assistant made is removed only when the tablet surely does without: what was sent to a stored tablet is in its entry at once, the one before
+  goes after that, and closing waits for an answer that is on its way.
 - Microphone, answering a call and handing it on need a touch at the tablet. Nothing here may work around that.
 - Which photos a tablet shows is decided in the albums, by administrators. It is never part of a command, a profile or a
   backup. Folders only within `media_dirs`; what is in them is never moved or deleted.

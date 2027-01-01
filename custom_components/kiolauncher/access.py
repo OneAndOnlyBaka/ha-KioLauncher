@@ -3,6 +3,7 @@
 
 from __future__ import annotations
 
+import secrets
 from datetime import timedelta
 
 from homeassistant.auth.const import GROUP_ID_USER
@@ -37,28 +38,31 @@ async def create_login(hass: HomeAssistant, name: str, username: str, password: 
     return user.id
 
 
-async def has_login(hass: HomeAssistant, user_id: str) -> bool:
-    """Return whether this user can sign in with a password as well, which outlasts a new token."""
-    user = await hass.auth.async_get_user(user_id)
-    return user is not None and bool(user.credentials)
-
-
-async def _token(hass: HomeAssistant, user: User) -> str:
+async def _token(hass: HomeAssistant, user: User, client_name: str = _CLIENT) -> str:
     refresh = await hass.auth.async_create_refresh_token(
-        user, client_name=_CLIENT, token_type=TOKEN_TYPE_LONG_LIVED_ACCESS_TOKEN, access_token_expiration=_VALID
+        user, client_name=client_name, token_type=TOKEN_TYPE_LONG_LIVED_ACCESS_TOKEN, access_token_expiration=_VALID
     )
     return hass.auth.async_create_access_token(refresh)
 
 
-async def renew(hass: HomeAssistant, user_id: str) -> str | None:
-    """Make a new token for the user of a tablet; the one before stops working. None if the user is gone."""
+async def add_token(hass: HomeAssistant, user_id: str) -> str | None:
+    """Make one more token for the user of a tablet. None if the user is gone."""
     user = await hass.auth.async_get_user(user_id)
-    if not _ours(user):
+    if user is None or not _ours(user):
         return None
+    # Home Assistant wants a name of its own for each.
+    return await _token(hass, user, f"{_CLIENT} {secrets.token_hex(3)}")
+
+
+async def keep_token(hass: HomeAssistant, user_id: str, token: str) -> None:
+    """Make every other token of this user stop working."""
+    user = await hass.auth.async_get_user(user_id)
+    if not user or not _ours(user):
+        return
+    kept = hass.auth.async_validate_access_token(token)
     for refresh in list(user.refresh_tokens.values()):
-        if refresh.client_name == _CLIENT:
+        if (refresh.client_name or "").split(" ")[0] == _CLIENT and refresh is not kept:
             hass.auth.async_remove_refresh_token(refresh)
-    return await _token(hass, user)
 
 
 async def remove(hass: HomeAssistant, user_id: str | None) -> None:

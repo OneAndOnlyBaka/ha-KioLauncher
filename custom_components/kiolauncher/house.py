@@ -76,6 +76,8 @@ class House:
         self.health = Health(self)
         self.leftovers = Leftovers(hass)
         self.unfinished = Unfinished(hass)
+        # A user was removed that a tablet in no entry may still be connected with.
+        self.cut_off = False
         # Which events of a tablet have counted already, by its id.
         self._used: Store[dict[str, dict[str, int]]] = Store(hass, 1, f"{DOMAIN}.events", private=True)
         self._events: dict[str, dict[str, int]] | None = None
@@ -89,15 +91,22 @@ class House:
         """The entry with what is common to all tablets."""
         return self.hass.config_entries.async_entry_for_domain_unique_id(DOMAIN, HOUSE_ID)
 
-    @callback
+    async def users(self) -> set[str | None]:
+        """Return the users tablets need, removed ones included as long as nobody has said what is to become of them."""
+        return {entry.data.get(CONF_USER) for entry in self.tablet_entries()} | await self.leftovers.users()
+
     async def sweep(self) -> None:
         """Remove the users of assistants that a restart has ended. The first tablet has no entry to do so at the start."""
-        used = {entry.data.get(CONF_USER) for entry in self.tablet_entries()}
-        for user_id in await self.unfinished.old():
-            if user_id not in used:
+        if not (old := await self.unfinished.old()):
+            return
+        needed = await self.users()
+        for user_id in old:
+            if user_id not in needed:
+                self.cut_off = True
                 await access.remove(self.hass, user_id)
             await self.unfinished.done(user_id)
 
+    @callback
     def tablet_entries(self) -> list[ConfigEntry]:
         """Return the entries of all tablets, loaded or not."""
         return [entry for entry in self.hass.config_entries.async_entries(DOMAIN) if entry.unique_id != HOUSE_ID]

@@ -139,8 +139,10 @@ class KioLauncherFlow(TalkSteps, domain=DOMAIN):
         self._app_login = False
         # Whether the broker is the Mosquitto app of this Home Assistant OS.
         self._at_app = False
-        # Whether the tablet has the login and the token by now, and whether the assistant was closed.
-        self._sent = False
+        # Every user made here that still exists, and the one whose login or token the tablet has by now.
+        self._made: set[str] = set()
+        self._used: str | None = None
+        self._sending: asyncio.Task[None] | None = None
         self._closed = False
         self._plain: set[str] = set()
         self._keep = False
@@ -234,6 +236,7 @@ class KioLauncherFlow(TalkSteps, domain=DOMAIN):
         return self.async_show_form(step_id="pair", data_schema=schema, errors=errors)
 
     async def _pair(self, code: str) -> ConfigFlowResult:
+        await the_house(self.hass).sweep()
         client = SetupClient(async_get_clientsession(self.hass), self._host)
         device_id = await client.pair(code)
         await self._leave()
@@ -244,7 +247,6 @@ class KioLauncherFlow(TalkSteps, domain=DOMAIN):
             except SetupError as err:
                 _LOGGER.debug("The setup page goes off by itself, it could not be told: %s", err.key)
             raise UnknownFlow
-        await the_house(self.hass).sweep()
         self._client = client
         self._let_go = async_track_time_interval(self.hass, self._stay, _STAY)
         self._info = await client.tablet()
@@ -302,7 +304,9 @@ class KioLauncherFlow(TalkSteps, domain=DOMAIN):
         if self._replaces and self._entry:
             self._name = self._entry.title
         self._role = self._entry.options.get(CONF_ROLE, ROLE_WALL) if self._entry else ROLE_WALL
-        if self._status.get("mqtt", {}).get("state") in _CONNECTED and not self._replaces:
+        # It may still be connected with a user that is gone. That would end with the next connection.
+        works = self._status.get("mqtt", {}).get("state") in _CONNECTED and (self._entry or not the_house(self.hass).cut_off)
+        if works and not self._replaces:
             return await self.async_step_connected()
         return await self.async_step_place()
 
@@ -503,17 +507,22 @@ class KioLauncherFlow(TalkSteps, domain=DOMAIN):
 
     async def _keep_user(self, user_id: str) -> None:
         """Note the user as ours, so that it goes when nobody finishes."""
-        # What was sent before was not this one.
-        self._user_id, self._sent = user_id, False
+        self._user_id = user_id
+        self._made.add(user_id)
         await the_house(self.hass).unfinished.add(user_id)
 
     async def _drop_user(self) -> None:
-        """Remove the user of an attempt before, whose login or token is not wanted any more."""
+        """Forget the user of an attempt before. One the tablet was sent stays until it was sent another."""
         if (user_id := self._user_id) is None:
             return
-        self._user_id, self._app_login, self._sent = None, False, False
+        self._user_id, self._app_login = None, False
         if not self._pasted:
             self._token = ""
+        if user_id != self._used:
+            await self._remove_user(user_id)
+
+    async def _remove_user(self, user_id: str) -> None:
+        self._made.discard(user_id)
         await access.remove(self.hass, user_id)
         await the_house(self.hass).unfinished.done(user_id)
 
@@ -714,19 +723,23 @@ class KioLauncherFlow(TalkSteps, domain=DOMAIN):
                 return
 
     async def _send_connections(self, client: SetupClient) -> None:
+        """Send them, and to the end though somebody closes the assistant: what the tablet has must be known for sure."""
+        self._sending = self.hass.async_create_task(self._send(client))
+        await asyncio.shield(self._sending)
+
+    async def _send(self, client: SetupClient) -> None:
         if self._pasted and not self._app_login:
-            # Made at an attempt before, and perhaps sent to a wrong address.
             await self._drop_user()
         if not self._token:
-            known = self._user_id
-            if known is None and self._entry and (before := self._entry.data.get(CONF_USER)):
-                # A password would outlast the new token. Then there is a new user, and the one before goes at the end.
-                known = None if await access.has_login(self.hass, before) else before
-            if known and (token := await access.renew(self.hass, known)):
-                self._token = token
-            else:
-                made, self._token = await access.create(self.hass, f"KioLauncher {self._name}")
+            # The one of an attempt before was perhaps sent to a wrong address.
+            token = await access.add_token(self.hass, self._user_id) if self._app_login and self._user_id else None
+            if token is None:
+                await self._drop_user()
+                made, token = await access.create(self.hass, f"KioLauncher {self._name}")
                 await self._keep_user(made)
+            self._token = token
+        if self._closed:
+            return
         user, password = self._login
         await client.change(
             {
@@ -743,13 +756,24 @@ class KioLauncherFlow(TalkSteps, domain=DOMAIN):
                 "dashboard_url": f"{self._ha_url}/{self._dashboard}",
             }
         )
-        self._sent = True
+        await self._was_sent()
+
+    async def _was_sent(self) -> None:
+        """Note at once what the tablet goes on with, finished or not, and only then remove what it had before."""
+        before, self._used = {self._used}, self._user_id
         if self._entry and not self._replaces:
-            # In use from now on, so the note under Repairs must not depend on somebody finishing.
-            before = set(self._entry.data.get(CONF_PLAIN, ()))
-            self.hass.config_entries.async_update_entry(
-                self._entry, data={**self._entry.data, CONF_PLAIN: sorted(self._plain | (before & {"phone"}))}
-            )
+            data = dict(self._entry.data)
+            before.add(data.pop(CONF_USER, None))
+            if self._used:
+                data[CONF_USER] = self._used
+            data[CONF_PLAIN] = sorted(self._plain | ({"phone"} & set(data.get(CONF_PLAIN, ()))))
+            self.hass.config_entries.async_update_entry(self._entry, data=data)
+            if self._used:
+                await the_house(self.hass).unfinished.done(self._used)
+        if self._used:
+            await access.keep_token(self.hass, self._used, self._token)
+        for user_id in before - {None, self._used}:
+            await self._remove_user(user_id)
 
     async def _wait_for_broker(self, client: SetupClient) -> None:
         state: dict[str, Any] = {}
@@ -849,8 +873,6 @@ class KioLauncherFlow(TalkSteps, domain=DOMAIN):
     async def async_step_finish(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
         """Store the tablet."""
         assert self._key is not None and self._client is not None
-        # From here on closing takes nothing back. The user stays noted until the entry is loaded with it.
-        self._stored = True
         topic, key = self._key
         old = self._entry
         data = dict(old.data) if old else {}
@@ -864,21 +886,27 @@ class KioLauncherFlow(TalkSteps, domain=DOMAIN):
                 CONF_BROKER: self._broker_for_others(),
                 CONF_HA_URL: self._ha_url if "home_assistant" not in self._plain else None,
             }
-            gone = data.get(CONF_USER)
-            if self._user_id:
-                data[CONF_USER] = self._user_id
-            elif self._pasted:
-                data.pop(CONF_USER, None)
-            if gone and gone != data.get(CONF_USER):
-                # Its token is used no more, and would stay good for years.
-                await access.remove(self.hass, gone)
+            data.pop(CONF_USER, None)
+            if self._used:
+                data[CONF_USER] = self._used
         data[CONF_PLAIN] = sorted(self._plain)
         options = self.old_options() | {CONF_ROLE: self._role} | self.sound_options()
         await self._take_up(data, goes_on=self._keep)
+        if self._closed:
+            # Then Home Assistant drops what comes from here, and the users have been seen to.
+            raise UnknownFlow
         if old:
-            return self.async_update_reload_and_abort(
+            before = old.data.get(CONF_USER)
+            result = self.async_update_reload_and_abort(
                 old, unique_id=self._info["device_id"], title=self._name, data=data, options=options, reason="set_up_again"
             )
+            self._stored = True
+            if before and before != data.get(CONF_USER):
+                # That of the tablet this one replaces. Its token would stay good for years.
+                await self._remove_user(before)
+            return result
+        # The user stays noted until the entry is loaded with it.
+        self._stored = True
         return self.async_create_entry(title=self._name, data=data, options=options)
 
     async def _take_up(self, data: dict[str, Any], *, goes_on: bool) -> None:
@@ -903,22 +931,23 @@ class KioLauncherFlow(TalkSteps, domain=DOMAIN):
         if self._task and not self._task.done():
             self._task.cancel()
         the_house(self.hass).downloads.pop(self.flow_id, None)
-        self.hass.async_create_task(self._leave())
         self._closed = True
-        if self._user_id and not self._stored:
-            self.hass.async_create_task(self._give_up())
+        self.hass.async_create_task(self._end())
 
-    async def _give_up(self) -> None:
-        """Remove the user nobody needs, or the one before if a tablet that is stored already goes on with the new one."""
-        user_id, entry = self._user_id, self._entry
-        if not (self._sent and entry and not self._replaces and user_id):
-            await self._drop_user()
-            return
-        before = entry.data.get(CONF_USER)
-        self.hass.config_entries.async_update_entry(entry, data={**entry.data, CONF_USER: user_id})
-        await the_house(self.hass).unfinished.done(user_id)
-        if before:
-            await access.remove(self.hass, before)
+    async def _end(self) -> None:
+        if self._sending:
+            await asyncio.wait([self._sending])
+            if not self._sending.cancelled() and (err := self._sending.exception()):
+                _LOGGER.debug("The connections were not sent: %s", type(err).__name__)
+        await self._leave()
+        house = the_house(self.hass)
+        needed = await house.users()
+        if self._stored:
+            needed.add(self._used)
+        for user_id in self._made - needed:
+            if user_id == self._used:
+                house.cut_off = True
+            await self._remove_user(user_id)
 
     async def _stay(self, _: datetime) -> None:
         """Keep the setup page on while somebody works at the broker. The tablet ends it all the same.

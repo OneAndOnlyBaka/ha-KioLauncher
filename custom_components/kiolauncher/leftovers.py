@@ -88,6 +88,11 @@ class Leftovers:
         self._ask(ident)
         await self._store.async_save(self._left)
 
+    async def users(self) -> set[str | None]:
+        """Return the users nobody has decided about yet."""
+        await self.load()
+        return {left["user_id"] for left in (self._left or {}).values()}
+
     @callback
     def get(self, ident: str) -> Leftover | None:
         """Return what this note is about."""
