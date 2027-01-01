@@ -199,6 +199,19 @@ def days(text: str, language: str, today: date) -> Days | None:
     return Days(found[0], 1, part[1:] if part else (0, 24))
 
 
+def is_only_day(text: str, language: str, today: date) -> bool:
+    """Return whether a text is a day and nothing else: "Friday in London" is more."""
+    try:
+        found = _find_day(text[:_LONGEST], language, today)
+    except _NoSuchDay:
+        return False
+    return found is not None and not re.search(r"\w", _cut_out(text, found[2]))
+
+
+def _cut_out(text: str, found: re.Match[str]) -> str:
+    return re.sub(rf"\b(?:{'|'.join(_PARTS)})s?\b", "", text[: found.start()] + text[found.end() :], flags=re.IGNORECASE)
+
+
 def _run(words: list[str], start: int, language: str, part: str | None) -> tuple[time, int] | None:
     """Return the time of day that begins at a word, and the word after it: the longest row of words that is one."""
     for end in range(min(len(words), start + 6), start, -1):

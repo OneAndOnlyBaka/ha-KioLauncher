@@ -24,6 +24,7 @@ from . import messages, spoken
 from .acting import acting_for
 from .calendar_talk import CalendarTalk
 from .const import PAGE_CLOCK, PAGE_TILES
+from .home_talk import HomeTalk
 from .tablet import Tablet
 from .words import reply
 
@@ -102,16 +103,16 @@ _SLEEP_OFF = {
     "de": ["(Sleeptimer|Sleep-Timer|Sleep Timer|Schlaftimer) (aus|abbrechen|ausschalten)"],
     "en": ["(cancel|stop|turn off) [the] sleep timer"],
 }
+# Brighter and darker are in home_talk.py, with the lamps.
 _SCREEN = {
-    "de": ["(Display|Bildschirm) [(in|im|auf) {where}] (aus|an|ein|heller|dunkler|ausschalten|einschalten)",
+    "de": ["(Display|Bildschirm) [(in|im|auf) {where}] (aus|an|ein|ausschalten|einschalten)",
            "(mach|mache|schalt|schalte|stell|stelle) [(das|den)] (Display|Bildschirm)"
-           " [(in|im|auf|von) {where}] (aus|an|ein|ab|heller|dunkler)",
+           " [(in|im|auf|von) {where}] (aus|an|ein|ab)",
            "[(mach|mache|stell|stelle|setz|setze)] [(das|den|die)] (Display|Bildschirm|Displayhelligkeit|Bildschirmhelligkeit"
            "|Helligkeit (des Displays|des Bildschirms|vom Display|vom Bildschirm)) auf {percent} (Prozent|%)"],
     "en": ["(turn|switch) (on|off) [the] (display|screen) [(in|on) {where}]", "(turn|switch) [the] (display|screen) (on|off)",
-           "(display|screen) (on|off|brighter|darker)", "make [the] (display|screen) (brighter|darker|dimmer)",
-           "(dim|brighten) [the] (display|screen)", "turn (up|down) [the] (display|screen) brightness",
-           "[(set|dim|turn)] [the] (display|screen) [brightness] to {percent} (percent|%)"],
+           "(display|screen) (on|off)",
+           "[(set|turn)] [the] (display|screen) [brightness] to {percent} (percent|%)"],
 }  # fmt: skip
 _NIGHT = {
     "de": ["Nachtmodus (an|ein|aus|einschalten|ausschalten)", "(mach|mache|schalt|schalte) [den] Nachtmodus (an|ein|aus)"],
@@ -150,8 +151,7 @@ _TILES = {"de": "Kacheln", "en": "tiles"}
 _ALL = {"alle", "alles", "all"}
 _NEXT = {"nächsten", "next"}
 _OFF_WORDS = {"aus", "ab", "off", "ausschalten"}
-# How much "brighter" is, and how long the tablet has to say that it cannot switch its display off.
-_STEP = 20
+# How long the tablet has to say that it cannot switch its display off.
 _REFUSAL = 1.0
 # How long it has to report an alarm that was set.
 _REPORT = 4.0
@@ -215,6 +215,7 @@ class Sentences:
             (_TELL, self._tell),
         ):
             self._stops.append(self.register(texts, act))
+        self._stops += HomeTalk(self.hass, self).start()
         self._stops.append(self._house.listen("alarm", self._on_alarm))
         self._stops.append(self._house.listen("alarms", self._on_alarms))
         self._stops.append(self._house.listen("offline", self._on_offline))
@@ -503,11 +504,7 @@ class Sentences:
     # The display
 
     async def _screen(self, given: ConversationInput, slots: dict[str, str], tablet: Tablet | None) -> str:
-        where = slots.get("where", "")
-        if not where and given.device_id and not self.own(given, tablet):
-            return await self.pass_or(given, "which_tablet")
-        tablets = self._there(where) if where else [tablet] if tablet else []
-        if not tablets:
+        if not (tablets := self._displays(given, tablet, slots.get("where", ""))):
             return await self.pass_or(given, "which_tablet")
         said = set(re.findall(r"\w+", given.text.casefold()))
         if "percent" in slots:
@@ -515,19 +512,30 @@ class Sentences:
                 return reply(given.language, "failed")
             for one in tablets:
                 await self._send(one, "set/display", {"state": "ON", "brightness": percent})
-        elif said & {"heller", "brighter", "brighten", "up", "dunkler", "darker", "dimmer", "dim", "down"}:
-            step = _STEP if said & {"heller", "brighter", "brighten", "up"} else -_STEP
-            for one in tablets:
-                try:
-                    now = int(json.loads(one.states["display"])["brightness"])
-                except KeyError, TypeError, ValueError:
-                    now = 50
-                await self._send(one, "set/display", {"state": "ON", "brightness": max(1, min(100, now + step))})
         elif said & {"aus", "ab", "off", "ausschalten"}:
             return reply(given.language, "ok" if all([await self._dark(one) for one in tablets]) else "display_stays")
         else:
             for one in tablets:
                 await self._send(one, "set/display", "ON")
+        return reply(given.language, "ok")
+
+    @callback
+    def _displays(self, given: ConversationInput, tablet: Tablet | None, where: str) -> list[Tablet]:
+        """Return the tablets whose display is meant: at a place, or the one spoken to."""
+        if where:
+            return self._there(where)
+        return [tablet] if tablet and (not given.device_id or self.own(given, tablet)) else []
+
+    async def brighten(self, given: ConversationInput, tablet: Tablet | None, where: str, step: int, to: int | None) -> str:
+        """Make displays brighter or darker, or as bright as said."""
+        if not (tablets := self._displays(given, tablet, where)):
+            return reply(given.language, "which_tablet")
+        for one in tablets:
+            try:
+                now = int(json.loads(one.states["display"])["brightness"])
+            except KeyError, TypeError, ValueError:
+                now = 50
+            await self._send(one, "set/display", {"state": "ON", "brightness": to or max(1, min(100, now + step))})
         return reply(given.language, "ok")
 
     async def _dark(self, tablet: Tablet) -> bool:

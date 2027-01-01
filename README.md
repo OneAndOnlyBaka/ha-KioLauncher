@@ -35,7 +35,7 @@ every line you need. From the second tablet on, most answers are filled in alrea
 
 - **Announcements:** "Dinner is ready" on all tablets, from your phone, an automation or by voice. Home Assistant says where it was heard.
 - **Pages by name:** every tablet has a choice of the clock, the tiles and your dashboards, also for a few minutes only.
-- **Voice:** "wake me at half past seven", "snooze", "show the cameras in the kitchen", "tell everybody I am on my way". In English and German.
+- **Voice:** "wake me at half past seven", "snooze", "make the light brighter", "will it rain tomorrow", "show the cameras in the kitchen", "tell everybody I am on my way". In English and German.
 - **Your calendar on the clock:** the next appointments, a reminder in time, and "add dentist to my calendar tomorrow at 3 pm". Which ones count you
   decide by words, such as a mark of your own.
 - **Alarms and timers** shared among tablets. Each rings by itself, also when the network is down.

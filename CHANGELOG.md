@@ -51,6 +51,8 @@ them together.
 - Say it to the tablet, in English or German: set, list and cancel alarms, also repeating ones, "stop" for whatever rings, the
   display and night mode, music, views and announcements. "Turn off the lights" leaves the displays of the tablets on:
   they and the switches of alarms are no longer exposed to the voice assistant, until you expose them again.
+- Say what Home Assistant does not know by itself: "make the light brighter", "will it rain tomorrow" and "what's on my shopping list",
+  in English and German.
 - Appointments from the calendars in Home Assistant, chosen for each tablet: the next ones on the clock, reminders as a card or an announcement,
   and asked for or entered by voice. Words in title, place or description decide which ones count, which are important and which are never told.
 - A note as soon as a display cannot be switched off, because the accessibility service of the launcher is off.

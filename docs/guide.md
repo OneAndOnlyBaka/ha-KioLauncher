@@ -217,20 +217,27 @@ the integration, in English and German:
 | "play music", "play the radio", "what's playing" | Goes on, or begins with the first favourite in Music Assistant |
 | "what's on my calendar today", "do I have any appointments on Friday", "what's planned next week", "when is my next appointment" | The [calendars](#calendar) of this tablet, except for what is never to be told. Only and kind are for the clock and reminders |
 | "add dentist to my calendar tomorrow at 3 pm", "create an appointment with Anna on Monday from 9 to 10 am" | Goes into the calendar chosen for new appointments. It lasts an hour unless you say how long, and the whole day without a time. Three o'clock without more is in the afternoon. The answer says what was entered |
+| "make the light brighter", "dim the kitchen lights a bit", "make the floor lamp 30 percent darker" | The lamps of this room that are on, or the lamp or room you name. If none is on, "brighter" switches them on, but never those of the whole house. 20 percent at a time, 10 for "a bit". Darker never means off |
+| "what's the weather tomorrow", "will it rain at the weekend", "how cold will it be tonight" | The forecast of a weather service in Home Assistant, for a day, a part of it or several days. It has to be exposed, see below. Other places are not known |
+| "what's on my shopping list", "read the garden list", "what do we need to buy" | What is not ticked off, ten things at most. For other lists say their name |
 | "sleep timer 30 minutes" | Music and films stop then |
 | "go home", "show the cameras in the kitchen" | The tiles, or a view of your dashboards by its name, here or in another room |
 | "tell everybody dinner is ready" | An announcement everywhere but here |
 
-Lights, blinds, heating, volume, timers and the shopping list are understood by Home Assistant itself. What it does not know by itself
-at the moment, among others: "make the light brighter", in German the weather of tomorrow, what is on the shopping list, sums and general
-questions. An AI agent in the same voice assistant can answer those; switch on **Prefer handling commands locally** there. The
-sentences above work with such an agent, too.
+Switching lights, blinds, heating, volume, timers, the weather of now and adding to the shopping list are understood by Home Assistant itself. What nobody
+answers without an AI agent: sums and general questions. Add such an agent to the same voice assistant for those, and switch on
+**Prefer handling commands locally** there. The sentences above work with it, too, and are answered by the integration and not by the agent, even if it has to say that
+it does not know that lamp or list.
 
+- **Weather has to be exposed first:** Home Assistant does not do that by itself. Open **Settings → Voice assistants → Expose** and add your weather
+  service. Lamps and lists are exposed unless you have changed that; only what is exposed can be dimmed or read out.
+- **A part of a day** needs a service that forecasts by the hour. Otherwise you hear the whole day, and the answer says so.
+- **Expose one weather service only.** Of several, one answers without saying which.
 - **Displays and alarms are not lights and switches for the voice assistant**, or "turn off the lights" would leave the tablets dark. You can expose
   them again under **Settings → Voice assistants → Expose**.
 - **If it often mishears you**, take a larger speech model. In a test with a computer voice and 25 German sentences, Whisper `base` led to the right
   result for 15 and `small` for 20. Of 14 sentences about
-  appointments `base` led to the right one for 8: questions mostly worked, entering less often, so listen to the answer. Nobody has tried the sentences with a real voice across a room yet.
+  appointments `base` led to the right one for 8, of 12 about light, weather and lists for 9 once its most frequent mistakes in these very sentences were accepted. Appointments: questions mostly worked, entering less often, so listen to the answer. Nobody has tried the sentences with a real voice across a room yet.
 - Repeating appointments cannot be entered by voice, and none can be changed or deleted. Do that in the calendar.
 - While an alarm rings the tablet does not listen for its wake word: start the assistant by its button, or touch the alarm.
 

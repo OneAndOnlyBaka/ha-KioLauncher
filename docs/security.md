@@ -39,7 +39,9 @@ Everything of this is in the backups of Home Assistant as well. Keep those safe:
 ## What to know
 
 - **Every signed-in user of Home Assistant** can send messages, speak, show pages and play music on the tablets, and ring at doors. By talking or writing to
-  the voice assistant they can also set, hear and cancel alarms, and switch displays and night mode. Only administrators can set up.
+  the voice assistant they can also set, hear and cancel alarms, switch displays and night mode, and dim or switch on
+  the lamps and hear the lists exposed to it, also at a locked tablet if it listens while locked. Home Assistant exposes lamps and to-do
+  lists by itself: take a private list back under **Settings → Voice assistants → Expose**. Only administrators can set up.
 - **Administrators and other integrations** can read the keys. That is the same as with every password in Home Assistant.
 - **Without encryption**, anybody in your network can read the broker's password, or with an `http` address the token, and with it use Home Assistant.
 - **Who may write to the discovery topics** of Home Assistant at the broker can have a command signed through an entity of their own. Give

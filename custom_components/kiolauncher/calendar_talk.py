@@ -27,10 +27,10 @@ _WEEKDAY = {
 }
 # Named one by one: "what's on TV" is not for us.
 _DAY = {
-    "de": "(heute|übermorgen|(heute|morgen) (früh|Morgen|Vormittag|Mittag|Nachmittag|Abend)|morgen"
+    "de": "(heute|übermorgen|(heute|morgen) (früh|Morgen|Vormittag|Mittag|Nachmittag|Abend|Nacht)|morgen"
           f"|[(am|diesen|kommenden|nächsten|am nächsten)] {_WEEKDAY['de']} [(Vormittag|Nachmittag|Abend)]"
-          "|[(am|dieses|nächstes|am nächsten)] Wochenende|[in] (diese|dieser|nächste|der nächsten) Woche|am {date})",
-    "en": "(today|tonight|the day after tomorrow|(this|tomorrow) (morning|afternoon|evening)|tomorrow"
+          "|[(am|an|dieses|nächstes|am nächsten)] Wochenende|[in] (diese|dieser|nächste|der nächsten) Woche|am {date})",
+    "en": "(today|tonight|the day after tomorrow|(this|tomorrow) (morning|afternoon|evening|night)|tomorrow"
           f"|[(on|this|next)] {_WEEKDAY['en']} [(morning|afternoon|evening)]"
           "|[(on|over)] (this|the|next) weekend|(this|next) week|on {date})",
 }  # fmt: skip
@@ -79,7 +79,8 @@ _LIST = re.compile(r"\b(einkaufs|to-?do-?)?liste?\b", re.IGNORECASE)
 _AHEAD = timedelta(days=28)
 
 
-def _with_days(texts: dict[str, list[str]]) -> dict[str, list[str]]:
+def with_days(texts: dict[str, list[str]]) -> dict[str, list[str]]:
+    """Put the days that can be said into sentences."""
     return {language: [text.replace("{day}", _DAY[language]) for text in part] for language, part in texts.items()}
 
 
@@ -101,7 +102,7 @@ class CalendarTalk:
         elif not self._stops:
             self._stops = [
                 self._sentences.register(texts, act)
-                for texts, act in ((_with_days(_ASK), self._ask), (_NEXT, self._next), (_ENTER, self._enter))
+                for texts, act in ((with_days(_ASK), self._ask), (_NEXT, self._next), (_ENTER, self._enter))
             ]
 
     @callback
