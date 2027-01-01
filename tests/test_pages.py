@@ -89,3 +89,10 @@ async def test_back_after_a_while(hass, house_with_pages, add_tablet, monkeypatc
         fake.say("state/dashboard_view", "/lovelace/living")
     await acts[120](None)
     assert ("back" in fake.heard("set/show")) is not somebody_moved_on
+
+
+@pytest.mark.parametrize(
+    ("asked", "path"), [("clock", "clock"), ("Clock", "clock"), ("Tiles", "apps"), ("apps", "apps"), (" tiles ", "apps")]
+)
+def test_the_own_pages_under_the_names_the_select_shows(hass, asked, path):
+    assert pages.Showing(hass).path_of(asked) == path

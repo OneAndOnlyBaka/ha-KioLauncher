@@ -124,8 +124,9 @@ class Showing:
     def path_of(self, wanted: str) -> str:
         """Return `clock`, `apps` or the path of what was asked for by its name or its path."""
         wanted = wanted.strip()
-        if wanted in (PAGE_CLOCK, PAGE_TILES):
-            return wanted
+        # The select calls them "Clock" and "Tiles", the launcher `clock` and `apps`.
+        if own := {"clock": PAGE_CLOCK, "tiles": PAGE_TILES, "apps": PAGE_TILES}.get(wanted.casefold()):
+            return own
         for page in self.pages:
             if wanted.casefold() == page.name.casefold():
                 return page.path
