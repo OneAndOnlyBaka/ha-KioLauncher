@@ -15,7 +15,7 @@
 
 ## What is stored in Home Assistant
 
-| | Where |
+| What | Where |
 |---|---|
 | The signing key of each tablet | In the entry of the tablet and in `custom_templates/kiolauncher.jinja` |
 | Names, rooms, doors, telephone numbers, messages, albums | In the entries |

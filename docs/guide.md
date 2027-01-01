@@ -164,7 +164,7 @@ soon as Home Assistant has a calendar. **Everybody in front of the tablet can re
 
 **Which appointments count** you decide by what they have in common:
 
-| | |
+| Setting | What it does |
 |---|---|
 | **Kind** | All, only those with a time of day, or only all-day ones |
 | **Only with one of these words** | The others are left out on the clock and in reminders |
@@ -207,7 +207,7 @@ Everything you say goes to the voice assistant of Home Assistant: it recognises 
 one it is. So "turn on the light" means its own room, and a spoken timer runs on the tablet that heard it. These sentences come with
 the integration, in English and German:
 
-| Say | |
+| Say | What happens |
 |---|---|
 | "wake me tomorrow at half past seven", "set an alarm for weekdays at 6:15", "wake me in 20 minutes" | Sets an alarm: once, for a day of the week, or for several days again and again |
 | "what alarms are set", "cancel my 7 am alarm", "cancel all alarms" | An alarm made by voice is deleted, one made at the tablet only switched off. "Cancel my alarm for tomorrow" leaves the other days of a repeating one as they are |
@@ -315,7 +315,7 @@ tablet can keep parts for itself. What somebody changes at a tablet later stays 
 
 Look under **Settings → System → Repairs** first. The sensor **Condition** of each tablet says in a word what is the matter.
 
-| | |
+| What you see | What to check |
 |---|---|
 | The assistant does not reach the tablet | Is the page still on? It goes off after ten minutes. A firewall needs to let Home Assistant reach the tablet at TCP 8765 |
 | The code is refused | It is new every time the page is switched on. After five wrong ones the page goes off |

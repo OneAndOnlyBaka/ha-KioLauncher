@@ -15,7 +15,7 @@ integration as well. With it, nobody has to type addresses, copy key files or wr
 
 First [install the launcher](https://github.com/OneAndOnlyBaka/KioLauncher/blob/main/docs/quickstart.md#1-get-the-app) on the tablet and [this integration](#install-it) in Home Assistant. Then:
 
-| | |
+| Step | What you see |
 |---|---|
 | **1. At the tablet**, touch **Connect with Home Assistant**. It shows an address and a code. | ![Address and code on the tablet](docs/img/connect.png) |
 | **2. In Home Assistant**, add **KioLauncher** and enter the two. In the same network the tablet is usually found by itself. | ![The assistant asks for address and code](docs/img/wizard-code.png) |
@@ -26,7 +26,7 @@ every line you need. From the second tablet on, most answers are filled in alrea
 
 ## What you can do with it
 
-| | |
+| Picture | What it is |
 |---|---|
 | ![Three cameras in one message](docs/img/cameras.png) | **Messages with buttons and live cameras**, on one tablet, in a room, on a floor or everywhere. Answered once, they are gone from all. If nobody answers, they go to your phones. |
 | ![A door rings at a tablet](docs/img/intercom.png) | **Doorbell and intercom.** Doors ring where and when you want, tablets call each other, and a button opens the door. |
@@ -50,7 +50,7 @@ Everything is described in the [guide](docs/guide.md).
 
 Ready automations. Choose sensors and tablets, and that is it.
 
-| | | |
+| Blueprint | What it does | Add it |
 |---|---|---|
 | **Doorbell** | A bell rings the door on your tablets, with its cameras and up to four buttons that do what you choose | [Import](https://my.home-assistant.io/redirect/blueprint_import/?blueprint_url=https%3A%2F%2Fgithub.com%2FOneAndOnlyBaka%2Fha-KioLauncher%2Fblob%2Fmain%2Fblueprints%2Fautomation%2Fkiolauncher%2Fdoorbell.yaml) |
 | **Show a view when something happens** | The cameras when somebody is at the gate, and back again after two minutes | [Import](https://my.home-assistant.io/redirect/blueprint_import/?blueprint_url=https%3A%2F%2Fgithub.com%2FOneAndOnlyBaka%2Fha-KioLauncher%2Fblob%2Fmain%2Fblueprints%2Fautomation%2Fkiolauncher%2Fshow_view.yaml) |
