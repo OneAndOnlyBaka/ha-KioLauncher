@@ -1,0 +1,1878 @@
+{
+  "config": {
+    "flow_title": "{name}",
+    "step": {
+      "user": {
+        "title": "Tablet hinzufügen",
+        "description": "Der Assistent verbindet das Tablet mit Home Assistant und dem MQTT-Broker und schaltet am Ende die Einrichtungsseite auf dem Tablet wieder aus.",
+        "menu_options": {
+          "pair": "Ein Tablet einrichten",
+          "by_hand": "Das Tablet ist schon eingerichtet: Schlüssel eingeben"
+        }
+      },
+      "pair": {
+        "title": "Code vom Tablet",
+        "description": "Tippe am Tablet auf **Mit Home Assistant verbinden**. Du findest den Knopf auf dem ersten Bildschirm, später in den Einstellungen unter **Verbindung**. Das Tablet zeigt dann eine Adresse und einen Code.",
+        "data": {
+          "host": "Adresse",
+          "code": "Code"
+        },
+        "data_description": {
+          "host": "So, wie das Tablet sie anzeigt, zum Beispiel 192.0.2.10",
+          "code": "12 Zeichen. Bindestriche und Großschreibung sind egal."
+        }
+      },
+      "by_hand": {
+        "title": "Schlüssel eingeben",
+        "description": "Für ein Tablet, das schon über MQTT arbeitet. Thema und Schlüssel stehen in seinen Einstellungen unter **Verbindung → Signierte Befehle** oder in `custom_templates/kiolauncher.jinja`.",
+        "data": {
+          "topic": "Thema",
+          "key": "Schlüssel"
+        },
+        "data_description": {
+          "topic": "Zum Beispiel kiolauncher/k3m8p2q7",
+          "key": "64 Zeichen"
+        }
+      },
+      "connected": {
+        "title": "{name} ist schon verbunden",
+        "description": "Das Tablet hat einen Broker und erreicht ihn. Du kannst das so lassen.",
+        "menu_options": {
+          "keep": "Verbindungen behalten",
+          "place": "Verbindungen neu einrichten"
+        }
+      },
+      "place": {
+        "title": "Was ist es und wo?",
+        "data": {
+          "name": "Name",
+          "area": "Raum",
+          "role": "Rolle"
+        },
+        "data_description": {
+          "area": "Lichter und Meldungen für diesen Raum meinen dann auch dieses Tablet. Du kannst das später am Gerät ändern.",
+          "role": "Setzt gute Werte für den Anfang. Ein Wecker nimmt keine Anrufe der Sprechanlage an."
+        }
+      },
+      "broker": {
+        "title": "MQTT-Broker",
+        "description": "Die Adresse muss für das Tablet funktionieren. Container-Namen wie `mosquitto` oder `core-mosquitto` tun das nicht.",
+        "data": {
+          "host": "Adresse des Brokers",
+          "port": "Port"
+        },
+        "data_description": {
+          "port": "Für verschlüsselte Verbindungen ist 8883 üblich."
+        }
+      },
+      "unreachable": {
+        "title": "Der Broker antwortet nicht",
+        "description": "Home Assistant erreicht bei {host}, Port {port}, niemanden. Vielleicht stimmt die Adresse nicht, der Container gibt den Port nicht frei oder eine Firewall ist dazwischen.\n\nKommt nur Home Assistant nicht hin, das Tablet aber schon, mach weiter: Das Tablet probiert es.",
+        "menu_options": {
+          "broker": "Adresse ändern",
+          "look": "Noch einmal prüfen",
+          "secure": "Zeigen, wie man Verschlüsselung einrichtet",
+          "login": "Weiter, das Tablet erreicht ihn"
+        }
+      },
+      "no_tls": {
+        "title": "Der Broker verschlüsselt nicht",
+        "description": "Bei {host}, Port {port}, antwortet jemand, aber ohne Verschlüsselung. Richte sie jetzt ein: Das dauert ein paar Minuten und ist nur einmal für alle Tablets nötig.",
+        "menu_options": {
+          "secure": "Verschlüsselung einrichten (empfohlen)",
+          "broker": "Adresse oder Port ändern",
+          "look": "Noch einmal prüfen",
+          "plain_broker": "Trotzdem unverschlüsselt nutzen"
+        }
+      },
+      "secure": {
+        "title": "Verschlüsselung für Mosquitto",
+        "description": "1. Speichere das [Zertifikat]({certificate}) und den [Schlüssel]({key}) in einem Ordner `tls` neben `mosquitto.conf`. Gib den Schlüssel nicht weiter. Der Benutzer von Mosquitto muss beide lesen können.\n2. Trage Folgendes in `mosquitto.conf` ein. Nutzen andere Geräte noch Port 1883, behalte dessen `listener` und lass weg, was schon da ist:\n```\n{configuration}\n```\n3. Gib den Port in der Compose-Datei frei:\n```\n{compose}\n```\n4. Starte den Broker neu. `acl_file` beschränkt jede Anmeldung auf das, was dort steht: Hast du noch keine solche Datei, füge zuerst die Zeilen `user NAME` und `topic readwrite #` für die Anmeldung von Home Assistant ein.\n\nDann mach weiter: Der Assistent prüft noch einmal."
+      },
+      "secure_app": {
+        "title": "Verschlüsselung für die Mosquitto-App",
+        "description": "1. Speichere das [Zertifikat]({certificate}) und den [Schlüssel]({key}) im Ordner `ssl` von Home Assistant. Gibt es dort schon Dateien mit diesen Namen, wähle andere.\n2. Stelle unter **Einstellungen → Apps → Mosquitto broker → Konfiguration** ein:\n```\n{options}\n```\n3. Achte darauf, dass dort unter **Netzwerk** Port 8883 eingeschaltet ist, und starte die App neu.\n\nDann mach weiter: Der Assistent prüft noch einmal."
+      },
+      "plain_broker": {
+        "title": "Unverschlüsselt: Was passieren kann",
+        "description": "Jeder, der in deinem Netzwerk mithören kann, zum Beispiel eine gehackte Lampe oder ein Gast, sieht dann:\n- das Passwort für den Broker,\n- jede Meldung, die das Tablet zeigt, und wer wann klingelt,\n- wann jemand zu Hause ist.\n\nBefehle bleiben signiert und lassen sich nicht fälschen. Mitlesen lässt sich trotzdem alles.",
+        "data": {
+          "confirm": "Ich kenne das Risiko und nutze den Broker unverschlüsselt"
+        }
+      },
+      "login": {
+        "title": "Anmeldung am Broker",
+        "description": "Eine eigene Anmeldung beschränkt das Tablet auf seine eigenen Themen. Geht es verloren, sperrst du nur dieses eine aus.",
+        "menu_options": {
+          "new_login": "Anmeldung für dieses Tablet anlegen (empfohlen)",
+          "known_login": "Anmeldung eingeben"
+        }
+      },
+      "new_login": {
+        "title": "Eine Anmeldung für dieses Tablet",
+        "description": "1. Füge diese Zeile in die Passwortdatei des Brokers ein (`passwd`). Gibt es dort schon eine mit demselben Namen, ersetzt diese sie:\n```\n{line}\n```\n2. Füge Folgendes in die Datei mit den Zugriffsrechten (`acl`) ein, falls es noch nicht darin steht:\n```\n{access}\n```\n3. Starte den Broker neu.\n\nDas Passwort selbst geht direkt an das Tablet, niemand muss es tippen. Dann mach weiter: Der Assistent probiert die Anmeldung aus."
+      },
+      "new_login_app": {
+        "title": "Eine Anmeldung für dieses Tablet",
+        "description": "Füge Folgendes unter **Einstellungen → Apps → Mosquitto broker → Konfiguration → Logins** ein und starte die App neu. Gibt es diesen Namen dort schon, ändere nur sein Passwort:\n```\n{login}\n```\nDann mach weiter: Der Assistent probiert die Anmeldung aus."
+      },
+      "known_login": {
+        "title": "Anmeldung am Broker",
+        "data": {
+          "username": "Benutzername",
+          "password": "Passwort"
+        },
+        "data_description": {
+          "password": "Geht an das Tablet und wird nicht in Home Assistant gespeichert."
+        }
+      },
+      "home_assistant": {
+        "title": "Home Assistant",
+        "description": "Das Tablet braucht Home Assistant für das Dashboard, für Bilder, für Sprache und für die Sprechanlage.",
+        "data": {
+          "url": "Adresse für das Tablet",
+          "dashboard": "Dashboard",
+          "create": "Benutzer für dieses Tablet anlegen",
+          "token": "Token eines anderen Benutzers"
+        },
+        "data_description": {
+          "url": "Mit https, falls vorhanden, zum Beispiel {example}",
+          "create": "Ohne Administratorrechte. Du kannst ihn jederzeit löschen.",
+          "token": "Nur, wenn kein Benutzer angelegt werden soll."
+        }
+      },
+      "plain_home": {
+        "title": "Unverschlüsselt: Was passieren kann",
+        "description": "Die Adresse {url} beginnt mit `http`. Jeder, der in deinem Netzwerk mithören kann, kann dann das Token des Tablets lesen und damit Home Assistant benutzen: schalten, Kameras ansehen und Türen öffnen, die Home Assistant öffnen kann.\n\nHome Assistant kann mit einem eigenen Zertifikat verschlüsseln oder hinter einem Reverse Proxy.",
+        "data": {
+          "confirm": "Ich kenne das Risiko und nutze Home Assistant unverschlüsselt"
+        }
+      },
+      "certificate": {
+        "title": "Ist das dein Broker?",
+        "description": "Das Tablet sieht ein Zertifikat, das noch niemand bestätigt hat. Home Assistant konnte es nicht selbst ansehen. Vergleiche es mit dem deines Brokers:\n\n`{fingerprint}`\n\nDer Befehl dafür ist `openssl x509 -in server.crt -noout -fingerprint -sha256`.",
+        "data": {
+          "confirm": "Das ist das Zertifikat meines Brokers"
+        }
+      },
+      "broker_certificate": {
+        "title": "Ist das dein Broker?",
+        "description": "Bei {host} wird dieses Zertifikat gezeigt. Es stammt nicht vom Assistenten, und keine Zertifizierungsstelle bürgt dafür:\n\n`{fingerprint}`\n\nVergleiche es mit dem deines Brokers, denn wer es hat, bekommt die Anmeldung. Der Befehl dafür ist `openssl x509 -in server.crt -noout -fingerprint -sha256`.",
+        "data": {
+          "confirm": "Das ist das Zertifikat meines Brokers"
+        }
+      },
+      "trouble": {
+        "title": "Das hat nicht geklappt",
+        "description": "Das Tablet meldet: {detail}",
+        "menu_options": {
+          "apply": "Noch einmal versuchen",
+          "broker": "Broker ändern",
+          "home_assistant": "Home Assistant ändern"
+        }
+      },
+      "trouble_cannot_connect": {
+        "title": "Das Tablet antwortet nicht mehr",
+        "description": "Vielleicht hat sich seine Einrichtungsseite abgeschaltet, oder das WLAN war weg.",
+        "menu_options": {
+          "apply": "Noch einmal versuchen",
+          "broker": "Broker ändern",
+          "home_assistant": "Home Assistant ändern"
+        }
+      },
+      "trouble_broker_unreachable": {
+        "title": "Das Tablet erreicht den Broker nicht",
+        "description": "Adresse {host}, Port {port}. Das Tablet meldet: {detail}\n\nIst das Tablet in einem anderen Netzwerk als der Broker, muss die Firewall **Tablet → Broker, TCP {port}** erlauben.",
+        "menu_options": {
+          "apply": "Noch einmal versuchen",
+          "broker": "Broker ändern",
+          "home_assistant": "Home Assistant ändern"
+        }
+      },
+      "trouble_other_certificate": {
+        "title": "Das Tablet sieht ein anderes Zertifikat",
+        "description": "Home Assistant und das Tablet bekommen bei {host}, Port {port}, verschiedene Zertifikate gezeigt. Entweder führt die Adresse die beiden zu verschiedenen Brokern, oder jemand hängt dazwischen. Es wurde nichts angenommen.",
+        "menu_options": {
+          "apply": "Noch einmal versuchen",
+          "broker": "Broker ändern",
+          "home_assistant": "Home Assistant ändern"
+        }
+      },
+      "trouble_other_broker": {
+        "title": "Beim Tablet kommt nichts an",
+        "description": "Das Tablet ist mit seinem Broker verbunden, aber was Home Assistant sendet, kommt dort nicht an. Nutzen beide denselben Broker? Hat der Broker Zugriffsrechte, muss die Anmeldung von Home Assistant unterhalb von `kiolauncher/` schreiben dürfen.",
+        "menu_options": {
+          "apply": "Noch einmal versuchen",
+          "broker": "Broker ändern",
+          "home_assistant": "Home Assistant ändern"
+        }
+      },
+      "trouble_own_mqtt": {
+        "title": "Home Assistant ist nicht mit seinem Broker verbunden",
+        "description": "Das Tablet ist verbunden, die MQTT-Integration von Home Assistant aber gerade nicht. Nach einem Neustart des Brokers dauert es ein paar Sekunden, bis sie wieder da ist.",
+        "menu_options": {
+          "apply": "Noch einmal versuchen",
+          "broker": "Broker ändern",
+          "home_assistant": "Home Assistant ändern"
+        }
+      },
+      "trouble_clock_off": {
+        "title": "Die Uhren gehen verschieden",
+        "description": "Tablet und Home Assistant liegen mehr als eine Minute auseinander. Signierte Befehle werden dann abgelehnt. Lass das Tablet seine Uhr über das Netzwerk stellen; die Firewall muss **Tablet → Zeitserver, UDP 123** erlauben.",
+        "menu_options": {
+          "apply": "Noch einmal versuchen",
+          "broker": "Broker ändern",
+          "home_assistant": "Home Assistant ändern"
+        }
+      },
+      "trouble_home_unreachable": {
+        "title": "Das Tablet erreicht Home Assistant nicht",
+        "description": "Adresse {url}. Ist das Tablet in einem anderen Netzwerk, muss die Firewall **Tablet → Home Assistant** auf diesem Port erlauben.",
+        "menu_options": {
+          "apply": "Noch einmal versuchen",
+          "broker": "Broker ändern",
+          "home_assistant": "Home Assistant ändern"
+        }
+      },
+      "trouble_home_bad_certificate": {
+        "title": "Das Tablet vertraut Home Assistant nicht",
+        "description": "Das Zertifikat bei {url} ist selbst erstellt, abgelaufen oder für einen anderen Namen. Das Tablet braucht eines, das es prüfen kann, zum Beispiel von Let's Encrypt, oder deine eigene Zertifizierungsstelle muss in Android installiert sein.",
+        "menu_options": {
+          "apply": "Noch einmal versuchen",
+          "broker": "Broker ändern",
+          "home_assistant": "Home Assistant ändern"
+        }
+      },
+      "trouble_home_bad_token": {
+        "title": "Home Assistant lehnt das Token ab",
+        "description": "Das Token gehört nicht zu {url}, oder es wurde gelöscht.",
+        "menu_options": {
+          "apply": "Noch einmal versuchen",
+          "broker": "Broker ändern",
+          "home_assistant": "Home Assistant ändern"
+        }
+      },
+      "trouble_home_plain": {
+        "title": "Das Tablet lehnt eine unverschlüsselte Adresse ab",
+        "description": "Adresse {url}. Gib sie noch einmal ein und bestätige das Risiko, oder nimm eine mit https.",
+        "menu_options": {
+          "apply": "Noch einmal versuchen",
+          "broker": "Broker ändern",
+          "home_assistant": "Home Assistant ändern"
+        }
+      },
+      "intercom": {
+        "title": "Sprechanlage",
+        "description": "Tablets mit der Sprechanlage können sich gegenseitig anrufen, und Türen klingeln bei ihnen. Das Mikrofon öffnet sich nur, wenn jemand das Tablet antippt. Wer wen wann anrufen darf, kannst du später in den Optionen des Tablets festlegen.",
+        "data": {
+          "on": "Sprechanlage einschalten"
+        }
+      },
+      "microphone": {
+        "title": "Das Mikrofon",
+        "description": "Android lässt den Launcher das Mikrofon noch nicht benutzen. Das kann nur jemand am Tablet erlauben: Schalte dort in den Einstellungen unter „Sprache und Ton“ die Sprechanlage aus und wieder ein und erlaube das Mikrofon. Ohne das Mikrofon hörst du die anderen, sie dich aber nicht.",
+        "menu_options": {
+          "microphone": "Noch einmal nachsehen",
+          "without_microphone": "Ohne weitermachen"
+        }
+      },
+      "phone": {
+        "title": "Telefon",
+        "description": "Die Telefon-App ist installiert. Sie kann sich an einer Telefonanlage in deinem Haus anmelden, für Anrufe und für Türen, die per Telefon anrufen. Für die Sprechanlage ist das nicht nötig.",
+        "menu_options": {
+          "phone_account": "Telefon einrichten",
+          "no_phone": "So lassen, wie es ist"
+        }
+      },
+      "phone_account": {
+        "title": "Konto an der Telefonanlage",
+        "description": "Jedes Tablet braucht dort ein eigenes Konto. Home Assistant gibt das Passwort weiter und speichert es nicht.",
+        "data": {
+          "server": "Server",
+          "username": "Benutzer",
+          "password": "Passwort",
+          "transport": "Übertragung",
+          "number": "Nummer dieses Tablets"
+        },
+        "data_description": {
+          "server": "Adresse der Telefonanlage, mit Port, falls es nicht der übliche ist.",
+          "password": "Leer: das Passwort, das das Tablet schon hat.",
+          "transport": "TLS ist die verschlüsselte Variante.",
+          "number": "Unter dieser Nummer rufen andere es an. Für das Telefonverzeichnis, und nur, wenn das Tablet darin stehen soll."
+        }
+      },
+      "plain_phone": {
+        "title": "Ohne Verschlüsselung",
+        "description": "Jeder, der in deinem Netzwerk mitlesen kann, sieht dann, wer wen anruft, kann die Gespräche mithören und sieht die Tasten, die eine Tür öffnen. Wähle das nur, wenn die Telefonanlage kein TLS kann.",
+        "data": {
+          "confirm": "Trotzdem ohne Verschlüsselung nutzen"
+        }
+      },
+      "phone_doors": {
+        "title": "Türen an der Telefonanlage",
+        "description": "Jetzt auf dem Tablet: {doors}",
+        "menu_options": {
+          "doors_done": "Weiter",
+          "phone_door": "Tür hinzufügen oder ändern"
+        }
+      },
+      "phone_door": {
+        "title": "Welche Tür",
+        "data": {
+          "slot": "Platz"
+        }
+      },
+      "phone_door_fields": {
+        "title": "Tür",
+        "description": "Welche Tasten eine Türsprechanlage erwartet, steht in ihren eigenen Einstellungen, oft unter Türöffner, Relais oder DTMF.",
+        "data": {
+          "name": "Name",
+          "number": "Nummer, von der sie anruft",
+          "call": "Nummer, um sie anzurufen",
+          "buttons": "Knöpfe"
+        },
+        "data_description": {
+          "number": "So, wie die Telefonanlage sie beim Klingeln anzeigt.",
+          "call": "Nur, wenn es eine andere ist.",
+          "buttons": "Bis zu sechs, jeder als Name, Gleichheitszeichen und Tasten, zum Beispiel Öffnen=#1. Die Tasten gehen nur an das Tablet und nie über MQTT."
+        }
+      },
+      "phone_certificate": {
+        "title": "Zertifikat der Telefonanlage",
+        "description": "Die Telefonanlage zeigt ein Zertifikat, für das niemand gebürgt hat. Vergleiche diesen Fingerabdruck mit dem dort:\n\n{fingerprint}",
+        "data": {
+          "confirm": "Er stimmt überein"
+        }
+      },
+      "trouble_phone_failed": {
+        "title": "Das Telefon konnte sich nicht anmelden",
+        "description": "Alles andere funktioniert. Die Telefonanlage meldet: {detail}\n\nPrüfe Server, Benutzer und Passwort. In einem anderen Netzwerk muss die Firewall das Tablet zur Telefonanlage durchlassen, meist auf Port 5061 für TLS oder 5060.",
+        "menu_options": {
+          "apply": "Noch einmal versuchen",
+          "phone_account": "Konto ändern",
+          "no_phone": "Ohne das Telefon weitermachen"
+        }
+      },
+      "music": {
+        "title": "Musik",
+        "description": "Die Musik kommt von Music Assistant und spielt auf dem Tablet über die App Squeezelite. Trage in dieser App ein:\n\n- Server: {server}\n- Name: {name}\n\nStarte sie dann, und das Tablet erscheint unten als Player. Das geht auch später, in den Optionen des Tablets.",
+        "data": {
+          "player": "Player dieses Tablets",
+          "autostart": "App mit dem Tablet starten",
+          "player_room": "Player im Raum des Tablets halten"
+        },
+        "data_description": {
+          "player": "Leer: keine Musik auf diesem Tablet. Wecker klingeln dann mit ihrem Ton.",
+          "player_room": "Damit „Spiel das Radio“, am Tablet gesprochen, auch dort zu hören ist."
+        }
+      },
+      "photos": {
+        "title": "Fotos",
+        "description": "Die Uhr mit den Fotos kann sie aus Home Assistant holen. Welche es sind, wählst du dort im Eintrag für alle Tablets unter „Album“ und kannst es jederzeit ändern. Bis dahin zeigt die Uhr keine.",
+        "data": {
+          "photos": "Fotos aus Home Assistant holen"
+        },
+        "data_description": {
+          "photos": "Die Fotos sind auch bei gesperrtem Tablet zu sehen. Aus: Das Tablet behält, was dort gewählt wurde."
+        }
+      },
+      "trouble_photos_failed": {
+        "title": "Das Tablet kann sein Album nicht öffnen",
+        "description": "Alles andere funktioniert. Das Tablet meldet: {detail}",
+        "menu_options": {
+          "apply": "Noch einmal versuchen",
+          "no_photos": "Ohne Fotos weitermachen"
+        }
+      },
+      "new": {
+        "title": "Ein neues Tablet",
+        "description": "Ist das ein weiteres Tablet, oder ersetzt es eines, das kaputt oder weg ist?",
+        "menu_options": {
+          "another": "Ein weiteres Tablet",
+          "replace": "Es ersetzt ein anderes"
+        }
+      },
+      "replace": {
+        "title": "Welches ersetzt es?",
+        "description": "Es bekommt Name, Raum, Entitäten, Aussehen und Wecker des alten, und Automatisierungen laufen weiter. Es hat einen eigenen Schlüssel, und ein Token, das der Assistent für das alte angelegt hat, gilt nicht mehr.\n\nEin Token oder eine Broker-Anmeldung, die du selbst eingegeben hast, funktioniert beim alten Tablet weiter. Lösche das Token im Profil seines Benutzers und die Anmeldung am Broker.\n\nAngeboten werden nur Tablets, die nicht verbunden sind: Schalte das alte zuerst aus. Hinter jedem Namen steht der Tag seiner letzten Sicherung.\n\nMikrofon, Bewegungserkennung, das Telefon mit seinen Türen und Fotos, die auf dem Tablet selbst liegen, musst du neu einrichten.",
+        "data": {
+          "tablet": "Tablet"
+        }
+      }
+    },
+    "progress": {
+      "apply": "Das Tablet bekommt seine Einstellungen und probiert die Verbindungen aus. Das kann eine Minute dauern."
+    },
+    "error": {
+      "cannot_connect": "Dort antwortet niemand. Ist die Einrichtungsseite am Tablet noch eingeschaltet? In einem anderen Netzwerk muss die Firewall Home Assistant → Tablet, TCP 8765, erlauben.",
+      "not_a_tablet": "Dort antwortet etwas, aber es ist kein KioLauncher.",
+      "wrong_version": "Launcher und Integration passen nicht zusammen. Aktualisiere beide.",
+      "wrong_code": "Der Code passt nicht. Gib ihn noch einmal ein. Stimmt er ganz sicher, antwortet ein anderes Gerät anstelle des Tablets.",
+      "uploaded_certificate": "Das Tablet nutzt für seine Einrichtungsseite ein hochgeladenes Zertifikat. Wähle dort „Wieder das Zertifikat des Tablets verwenden“.",
+      "certificate_changed": "Das Zertifikat hat sich gerade geändert. Versuche es noch einmal; bleibt es so, hängt vielleicht jemand dazwischen.",
+      "session_over": "Der Code ist verbraucht. Schalte die Einrichtungsseite am Tablet aus und wieder ein, um einen neuen zu bekommen.",
+      "refused": "Das Tablet hat das nicht angenommen.",
+      "unknown": "Etwas Unerwartetes ist passiert.",
+      "code_form": "Ein Code hat 12 Zeichen.",
+      "topic_form": "Ein Thema enthält keine Leerzeichen, kein + und kein #.",
+      "key_form": "Ein Schlüssel hat 64 Zeichen, 0 bis 9 und a bis f.",
+      "url_form": "Gib nur den Anfang der Adresse ein, zum Beispiel {example}",
+      "token_missing": "Gib ein Token ein oder lass einen Benutzer anlegen.",
+      "not_confirmed": "Setze hier den Haken, um weiterzumachen.",
+      "login_refused": "Der Broker lehnt diese Anmeldung ab. Wurde er neu gestartet?",
+      "no_broker": "Dort antwortet jemand, aber es ist kein MQTT-Broker.",
+      "no_password": "Gib das Passwort ein.",
+      "button_form": "Schreibe jeden als Name, Gleichheitszeichen und Tasten."
+    },
+    "abort": {
+      "already_configured": "Dieses Tablet ist schon vorhanden.",
+      "already_in_progress": "Der Assistent ist für dieses Tablet schon geöffnet.",
+      "another_tablet": "Der Code gehört zu einem anderen Tablet.",
+      "not_a_tablet": "Das ist kein KioLauncher.",
+      "nothing_to_do": "Hier gibt es nichts einzurichten. Nutze die Einstellungen dieses Eintrags.",
+      "session_over": "Die Einrichtungsseite hat sich am Tablet abgeschaltet. Schalte sie dort ein und beginne von vorn.",
+      "certificate_changed": "Das Tablet hat ein anderes Zertifikat gezeigt als vorher. Beginne von vorn.",
+      "set_up_again": "Das Tablet ist eingerichtet. Seine Einrichtungsseite ist aus."
+    },
+    "create_entry": {
+      "default": "Das Tablet ist verbunden und seine Einrichtungsseite ist aus. Melde dich einmal am Tablet an, falls das Dashboard danach fragt."
+    }
+  },
+  "selector": {
+    "role": {
+      "options": {
+        "wall": "Display an der Wand",
+        "desk": "Auf einem Schreibtisch oder Tisch",
+        "alarm_clock": "Wecker im Schlafzimmer"
+      }
+    },
+    "during_call": {
+      "options": {
+        "wait": "Warten, bis er vorbei ist",
+        "show": "Sofort zeigen",
+        "only": "Nur zeigen, während jemand anruft"
+      }
+    },
+    "tone": {
+      "options": {
+        "neutral": "Neutral",
+        "info": "Information",
+        "done": "Erledigt",
+        "warning": "Warnung",
+        "alarm": "Alarm"
+      }
+    },
+    "timer_command": {
+      "options": {
+        "pause": "Pause",
+        "resume": "Weiter",
+        "add": "Zeit hinzufügen",
+        "stop": "Klingeln beenden",
+        "cancel": "Abbrechen",
+        "cancel_all": "Alle abbrechen"
+      }
+    },
+    "alarm_command": {
+      "options": {
+        "snooze": "Schlummern",
+        "dismiss": "Stopp"
+      }
+    },
+    "weekday": {
+      "options": {
+        "mon": "Montag",
+        "tue": "Dienstag",
+        "wed": "Mittwoch",
+        "thu": "Donnerstag",
+        "fri": "Freitag",
+        "sat": "Samstag",
+        "sun": "Sonntag"
+      }
+    },
+    "alarm_event": {
+      "options": {
+        "ringing": "Klingelt",
+        "snoozed": "Auf Schlummern gestellt",
+        "dismissed": "Gestoppt",
+        "unanswered": "Niemand ist aufgestanden"
+      }
+    },
+    "timer_event": {
+      "options": {
+        "started": "Gestartet",
+        "finished": "Abgelaufen",
+        "stopped": "Klingeln beendet",
+        "cancelled": "Abgebrochen",
+        "paused": "Angehalten",
+        "resumed": "Läuft weiter",
+        "extended": "Verlängert"
+      }
+    },
+    "quiet": {
+      "options": {
+        "never": "Keine",
+        "times": "Zwischen zwei Uhrzeiten",
+        "entity": "Solange etwas in Home Assistant an ist",
+        "always": "Immer"
+      }
+    },
+    "then": {
+      "options": {
+        "wait": "Warten, bis sie vorbei ist",
+        "silent": "Kommen, ohne das Display einzuschalten"
+      }
+    },
+    "kind": {
+      "options": {
+        "card": "Karte über allem",
+        "clock": "Zeile auf der Uhr"
+      }
+    },
+    "when": {
+      "options": {
+        "always": "Immer",
+        "times": "Zwischen zwei Uhrzeiten",
+        "entity": "Solange etwas in Home Assistant an ist",
+        "never": "Nie"
+      }
+    },
+    "transport": {
+      "options": {
+        "tls": "TLS (verschlüsselt)",
+        "tcp": "TCP",
+        "udp": "UDP"
+      }
+    },
+    "wake": {
+      "options": {
+        "keep": "Wie am Tablet eingestellt",
+        "always": "Immer",
+        "times": "Zwischen zwei Uhrzeiten",
+        "entity": "Solange etwas an ist",
+        "never": "Nie"
+      }
+    },
+    "locked": {
+      "options": {
+        "keep": "Wie am Tablet eingestellt",
+        "yes": "Ja",
+        "no": "Nein"
+      }
+    },
+    "settings": {
+      "options": {
+        "tiles": "Kacheln",
+        "look": "Farben und Hintergrund",
+        "clock": "Uhr und Ruhebildschirm",
+        "night": "Nacht",
+        "display": "Display"
+      }
+    }
+  },
+  "exceptions": {
+    "no_mqtt": {
+      "message": "MQTT ist nicht verbunden."
+    },
+    "not_announced": {
+      "message": "Das Tablet hat sich noch nicht über MQTT gemeldet."
+    },
+    "no_tablet": {
+      "message": "Es wurde kein Tablet gewählt, das hier eingerichtet ist."
+    },
+    "no_tablet_online": {
+      "message": "Keines der Tablets ist erreichbar."
+    },
+    "no_page": {
+      "message": "Es gibt keine Seite namens {page}."
+    },
+    "nothing_to_change": {
+      "message": "Gib an, was sich ändern soll: Fortschritt, Countdown oder Kameras."
+    },
+    "which_timer": {
+      "message": "Gib an, welcher Timer, per Name oder ID."
+    },
+    "empty_message": {
+      "message": "Es gibt nichts zu zeigen oder zu sagen."
+    },
+    "too_many_buttons": {
+      "message": "Höchstzahl der Knöpfe pro Meldung: {most}."
+    },
+    "button_twice": {
+      "message": "Zwei Knöpfe hätten dieselbe ID: {label}."
+    },
+    "button_without_label": {
+      "message": "Knopf {number} hat keinen Namen."
+    },
+    "no_camera": {
+      "message": "Das ist keine Kamera: {entity}"
+    },
+    "too_many_pictures": {
+      "message": "Höchstzahl der Bilder pro Meldung: {most}."
+    },
+    "progress_or_countdown": {
+      "message": "Fortschritt und Countdown gehen nicht zusammen."
+    },
+    "progress_form": {
+      "message": "Der Fortschritt ist eine Zahl von 0 bis 100 oder spinner."
+    },
+    "too_long": {
+      "message": "Höchstens {most} ist möglich."
+    },
+    "id_form": {
+      "message": "Das ist keine ID: {id}. Möglich sind Buchstaben ohne Umlaute und Akzente, Ziffern, Punkt, Bindestrich und Unterstrich."
+    },
+    "alarm_id_form": {
+      "message": "Gib einen Namen an oder eine ID aus Kleinbuchstaben, Ziffern und Unterstrichen: {id}"
+    },
+    "too_much_text": {
+      "message": "Höchstzahl der Zeichen pro Durchsage: {most}."
+    },
+    "no_language": {
+      "message": "Die Stimme {voice} spricht {language} nicht."
+    },
+    "no_template": {
+      "message": "Es gibt keine Meldung namens {name}."
+    },
+    "template_wrong": {
+      "message": "Die Meldung {name} lässt sich nicht lesen: {error}"
+    },
+    "no_door": {
+      "message": "Es gibt keine Tür namens {name}."
+    },
+    "rings_nowhere": {
+      "message": "Es klingelt nirgends: Kein Tablet dieser Tür ist erreichbar und darf gerade klingeln."
+    },
+    "no_last_day": {
+      "message": "Ein Urlaub braucht einen letzten Tag, und der darf nicht vor dem ersten liegen."
+    },
+    "no_music": {
+      "message": "Music Assistant hat keinen Sender und keine Playlist namens {name}."
+    },
+    "no_player": {
+      "message": "Keines dieser Tablets hat einen erreichbaren Player."
+    },
+    "which_player": {
+      "message": "Gib an, von welchem Tablet die Musik kommen soll: Sie läuft auf keinem anderen oder auf mehreren."
+    }
+  },
+  "issues": {
+    "removed": {
+      "title": "{name} wurde entfernt",
+      "fix_flow": {
+        "step": {
+          "init": {
+            "title": "{name} wurde entfernt",
+            "description": "Das Tablet hat hier noch einen Schlüssel für signierte Befehle und einen Benutzer, falls der Assistent einen angelegt hat. Solange beides vorhanden ist, funktionieren seine Entitäten und Automatisierungen über MQTT weiter.\n\nLösche beides, wenn das Tablet nicht mehr genutzt wird, verloren ging oder verkauft wurde. Die Anmeldung am Broker musst du dort löschen.",
+            "data": {
+              "delete": "Schlüssel und Benutzer löschen"
+            }
+          }
+        }
+      }
+    },
+    "key_file": {
+      "title": "Die Datei zum Signieren lässt sich nicht schreiben",
+      "description": "Die Entitäten der Tablets signieren ihre Befehle mit `{path}`. Diese Datei konnte nicht aktualisiert werden, weil sie nicht beschreibbar ist oder nicht die vom Launcher angelegte ist. Verschiebe sie an einen anderen Ort und lade die Integration neu."
+    },
+    "no_player": {
+      "title": "Der Musik-Player von {name} ist weg",
+      "description": "Das Tablet spielt über `{player}`, den Home Assistant nicht kennt. Bis das behoben ist, klingeln Wecker mit Musik mit ihrem Ton.\n\nWurde Music Assistant entfernt oder heißt der Player jetzt anders, wähle ihn in den Optionen des Tablets unter „Musik“ aus."
+    },
+    "away": {
+      "title": "Seit einer Stunde nichts von {name} gehört",
+      "description": "Wecker und Timer klingeln dort trotzdem, aber Meldungen kommen nicht an. Ist das Tablet eingeschaltet und im WLAN? Funktioniert es sonst, prüfe seine Einstellungen unter „Verbindung“.\n\n[KioLauncher öffnen]({page})"
+    },
+    "battery": {
+      "title": "Der Akku von {name} ist fast leer",
+      "description": "Noch {level} % und er wird nicht geladen. Sieh nach Stecker und Kabel."
+    },
+    "accessibility": {
+      "title": "{name} kann sein Display nicht mehr ausschalten",
+      "description": "Android hat die Bedienungshilfe von KioLauncher abgeschaltet. Das passiert, nachdem die App beendet wurde, oder durch manche Aufräum-Apps. Öffne am Tablet die Einstellungen des Launchers unter „Gerät“ und schalte sie wieder ein."
+    },
+    "clock": {
+      "title": "Die Uhr von {name} geht falsch",
+      "description": "Sie weicht um mehr als 45 Sekunden von der von Home Assistant ab. Signierte Befehle werden dann abgelehnt, damit niemand alte wiederholen kann. Lass beide die Zeit aus dem Netzwerk beziehen. In einem eigenen Netzwerk braucht das Tablet einen Weg zu einem Zeitserver (UDP-Port 123)."
+    },
+    "key": {
+      "title": "Der Schlüssel von {name} passt nicht",
+      "description": "Das Tablet nimmt von hier keine Befehle an. Wahrscheinlich hat jemand am Tablet einen neuen Schlüssel erzeugt, oder es wurde zurückgesetzt. Richte es neu ein: Öffne das Tablet hier und wähle, es neu zu konfigurieren.\n\n[KioLauncher öffnen]({page})"
+    },
+    "unsigned": {
+      "title": "{name} nimmt Befehle von jedem am Broker an",
+      "description": "Jemand hat am Tablet die signierten Befehle ausgeschaltet. Wer eine Anmeldung an deinem Broker hat, kann es steuern und darüber eine Tür öffnen. Sprechanlage und geteilte Wecker funktionieren so nicht.\n\nÖffne am Tablet die Einstellungen unter „Verbindung“ und schalte die signierten Befehle ein, oder richte es neu ein.\n\n[KioLauncher öffnen]({page})"
+    },
+    "plain": {
+      "title": "{name} ist ohne Verschlüsselung verbunden",
+      "description": "Das wurde beim Einrichten bestätigt. Wer in deinem Netzwerk mithört, kann Passwörter und Meldungen lesen und sehen, wer wann klingelt.\n\nUm das jetzt abzusichern, tippe am Tablet auf „Mit Home Assistant verbinden“, dann öffne das Tablet hier und wähle, es neu zu konfigurieren. Der Assistent zeigt, was der Broker braucht.\n\n[KioLauncher öffnen]({page})"
+    },
+    "certificate": {
+      "title": "Das Zertifikat des Brokers {host} läuft bald ab",
+      "description": "Verbleibende Tage: {days}. Danach können sich Tablets vielleicht nicht mehr verbinden. Erneuere es und richte dann die Tablets neu ein, damit sie das neue übernehmen. Hat der Assistent es erstellt, erstellt er auch das nächste: Wähle, ein Tablet neu zu konfigurieren, und behalte dort die Verbindung nicht.\n\n[KioLauncher öffnen]({page})"
+    },
+    "old_intercom": {
+      "title": "Die Sprechanlage läuft doppelt",
+      "description": "Diese Automatisierungen stammen aus dem Blueprint, den diese Integration ersetzt: {names}. Alles würde zweimal klingeln. Schalte sie aus, sobald die Sprechanlage über die Integration funktioniert."
+    }
+  },
+  "services": {
+    "send_message": {
+      "name": "Meldung senden",
+      "description": "Zeigt eine Meldung auf Tablets. Wird sie auf einem beantwortet, verschwindet sie auf allen.",
+      "fields": {
+        "title": {
+          "name": "Titel",
+          "description": "Erste Zeile, in großer Schrift."
+        },
+        "message": {
+          "name": "Text",
+          "description": "Bis zu 500 Zeichen."
+        },
+        "buttons": {
+          "name": "Knöpfe",
+          "description": "Bis zu vier, als Liste von Namen."
+        },
+        "cameras": {
+          "name": "Kameras",
+          "description": "Livebilder neben dem Text."
+        },
+        "timeout": {
+          "name": "Verschwindet nach",
+          "description": "Ohne Angabe bleibt die Meldung, bis sie beantwortet wird."
+        },
+        "wake": {
+          "name": "Display einschalten",
+          "description": "An, wenn du es hier nicht ausschaltest."
+        },
+        "urgent": {
+          "name": "Dringend",
+          "description": "Kommt auch in Ruhezeiten durch."
+        },
+        "only_where_somebody_is": {
+          "name": "Nur wo jemand ist",
+          "description": "Anhand der Bewegungs- und Präsenzsensoren im Raum des Tablets. Hat keiner jemanden gesehen, zeigen alle Tablets die Meldung."
+        },
+        "phones_after": {
+          "name": "Aufs Handy nach",
+          "description": "Hat bis dahin niemand geantwortet oder ist kein Tablet erreichbar, bekommen die für alle Tablets gewählten Handys die Meldung."
+        },
+        "wait_for_answer": {
+          "name": "Auf Antwort warten",
+          "description": "Die Automatisierung läuft weiter, sobald ein Knopf angetippt wurde. Die Antwort steht in der Rückgabe."
+        },
+        "during_call": {
+          "name": "Während eines Anrufs",
+          "description": "Für Anrufe per Telefon."
+        },
+        "progress": {
+          "name": "Fortschritt",
+          "description": "0 bis 100 für einen Balken oder `spinner`."
+        },
+        "countdown": {
+          "name": "Countdown",
+          "description": "Zeigt die verbleibende Zeit. Er klingelt nicht."
+        },
+        "message_id": {
+          "name": "ID",
+          "description": "Dieselbe ID ersetzt die vorherige Meldung. Nötig, um sie zu ändern, zu entfernen oder ihre Antwort zu finden."
+        },
+        "images": {
+          "name": "Bilder",
+          "description": "Adressen von Bildern oder Pfade in Home Assistant."
+        }
+      }
+    },
+    "send_template": {
+      "name": "Vorlage senden",
+      "description": "Sendet eine Meldung, die einmal im Eintrag für alle Tablets geschrieben wurde. Ohne Angabe von Tablets geht sie an die dort gewählten.",
+      "fields": {
+        "template": {
+          "name": "Meldung",
+          "description": "Ihr Name."
+        },
+        "variables": {
+          "name": "Platzhalter",
+          "description": "Werte für eigene Platzhalter."
+        },
+        "title": {
+          "name": "Titel",
+          "description": "Erste Zeile, in großer Schrift."
+        },
+        "message": {
+          "name": "Text",
+          "description": "Bis zu 500 Zeichen."
+        },
+        "timeout": {
+          "name": "Verschwindet nach",
+          "description": "Ohne Angabe bleibt die Meldung, bis sie beantwortet wird."
+        },
+        "progress": {
+          "name": "Fortschritt",
+          "description": "0 bis 100 für einen Balken oder `spinner`."
+        },
+        "countdown": {
+          "name": "Countdown",
+          "description": "Zeigt die verbleibende Zeit. Er klingelt nicht."
+        },
+        "wait_for_answer": {
+          "name": "Auf Antwort warten",
+          "description": "Die Automatisierung läuft weiter, sobald ein Knopf angetippt wurde. Die Antwort steht in der Rückgabe."
+        },
+        "message_id": {
+          "name": "ID",
+          "description": "Dieselbe ID ersetzt die vorherige Meldung. Nötig, um sie zu ändern, zu entfernen oder ihre Antwort zu finden."
+        }
+      }
+    },
+    "update_message": {
+      "name": "Meldung ändern",
+      "description": "Bewegt den Balken einer Meldung oder ändert ihre Bilder, ohne noch einmal jemanden zu rufen.",
+      "fields": {
+        "message_id": {
+          "name": "ID",
+          "description": "Dieselbe ID ersetzt die vorherige Meldung. Nötig, um sie zu ändern, zu entfernen oder ihre Antwort zu finden."
+        },
+        "progress": {
+          "name": "Fortschritt",
+          "description": "0 bis 100 für einen Balken oder `spinner`."
+        },
+        "countdown": {
+          "name": "Countdown",
+          "description": "Zeigt die verbleibende Zeit. Er klingelt nicht."
+        },
+        "cameras": {
+          "name": "Kameras",
+          "description": "Diese anstelle der bisherigen."
+        }
+      }
+    },
+    "remove_message": {
+      "name": "Meldung entfernen",
+      "description": "Nimmt eine Meldung wieder weg.",
+      "fields": {
+        "message_id": {
+          "name": "ID",
+          "description": "Dieselbe ID ersetzt die vorherige Meldung. Nötig, um sie zu ändern, zu entfernen oder ihre Antwort zu finden."
+        }
+      }
+    },
+    "show_on_clock": {
+      "name": "Auf der Uhr anzeigen",
+      "description": "Setzt eine Zeile auf die Uhr, die bleibt, bis sie entfernt wird.",
+      "fields": {
+        "message": {
+          "name": "Text",
+          "description": "Bis zu 60 Zeichen."
+        },
+        "message_id": {
+          "name": "ID",
+          "description": "Dieselbe ID ersetzt die vorherige Meldung. Nötig, um sie zu ändern, zu entfernen oder ihre Antwort zu finden."
+        },
+        "tone": {
+          "name": "Art",
+          "description": "Bestimmt die Farbe und was zuerst kommt."
+        },
+        "icon": {
+          "name": "Symbol",
+          "description": "Ein Symbol, das mit mdi: beginnt"
+        },
+        "category": {
+          "name": "Gruppe",
+          "description": "Zeilen derselben Gruppe wechseln sich ab."
+        },
+        "timeout": {
+          "name": "Verschwindet nach",
+          "description": "Ein Tag, wenn nichts angegeben ist."
+        },
+        "progress": {
+          "name": "Fortschritt",
+          "description": "0 bis 100 für einen Balken oder `spinner`."
+        },
+        "countdown": {
+          "name": "Countdown",
+          "description": "Zeigt die verbleibende Zeit. Er klingelt nicht."
+        }
+      }
+    },
+    "remove_from_clock": {
+      "name": "Von der Uhr entfernen",
+      "description": "Nimmt eine Zeile von der Uhr.",
+      "fields": {
+        "message_id": {
+          "name": "ID",
+          "description": "Dieselbe ID ersetzt die vorherige Meldung. Nötig, um sie zu ändern, zu entfernen oder ihre Antwort zu finden."
+        }
+      }
+    },
+    "announce": {
+      "name": "Durchsage machen",
+      "description": "Spricht auf Tablets. Die Rückgabe sagt, wo es zu hören war und wo nicht.",
+      "fields": {
+        "message": {
+          "name": "Text",
+          "description": "Was gesprochen wird."
+        },
+        "sound": {
+          "name": "Ton davor",
+          "description": "Eine Adresse oder ein Pfad in Home Assistant."
+        },
+        "volume": {
+          "name": "Lautstärke",
+          "description": "Sonst die des Tablets."
+        },
+        "urgent": {
+          "name": "Dringend",
+          "description": "Ist auch in Ruhezeiten zu hören."
+        },
+        "show_text": {
+          "name": "Text anzeigen",
+          "description": "Als Meldung, zehn Minuten lang."
+        },
+        "until_confirmed": {
+          "name": "Wiederholen bis zur Bestätigung",
+          "description": "Spricht alle 45 Sekunden erneut, höchstens zehnmal, bis jemand auf OK tippt."
+        },
+        "message_id": {
+          "name": "ID",
+          "description": "Die der Meldung mit dem Text. Wird diese Meldung entfernt, endet das Wiederholen."
+        },
+        "speakers": {
+          "name": "Weitere Lautsprecher",
+          "description": "Sprechen ebenfalls."
+        },
+        "wake": {
+          "name": "Display einschalten",
+          "description": "An, wenn du es hier nicht ausschaltest."
+        },
+        "language": {
+          "name": "Sprache",
+          "description": "Sonst die des Sprachassistenten."
+        },
+        "engine": {
+          "name": "Sprachausgabe",
+          "description": "Sonst die des Sprachassistenten."
+        }
+      }
+    },
+    "show_page": {
+      "name": "Seite zeigen",
+      "description": "Öffnet eine Dashboard-Ansicht, die Kacheln oder die Uhr.",
+      "fields": {
+        "page": {
+          "name": "Seite",
+          "description": "Ihr Name wie in der Auswahl des Tablets, ein Pfad wie /lovelace/cameras oder `clock` bzw. `apps`."
+        },
+        "duration": {
+          "name": "Wie lange",
+          "description": "Danach geht es zurück, außer jemand ist inzwischen woanders hingegangen."
+        }
+      }
+    },
+    "start_timer": {
+      "name": "Timer starten",
+      "description": "Startet einen Timer auf Tablets.",
+      "fields": {
+        "duration": {
+          "name": "Dauer",
+          "description": "Bis zu 24 Stunden."
+        },
+        "name": {
+          "name": "Name",
+          "description": "Wird auf der Uhr angezeigt."
+        },
+        "timer_id": {
+          "name": "ID",
+          "description": "Sonst aus dem Namen gebildet. Dieselbe ID startet den Timer neu."
+        }
+      }
+    },
+    "control_timer": {
+      "name": "Timer steuern",
+      "description": "Hält einen Timer an, beendet oder verlängert ihn.",
+      "fields": {
+        "command": {
+          "name": "Was tun",
+          "description": "„Klingeln beenden“ geht nur bei einem Timer, der gerade klingelt."
+        },
+        "name": {
+          "name": "Name",
+          "description": "Wie beim Start angegeben."
+        },
+        "timer_id": {
+          "name": "ID",
+          "description": "Anstelle des Namens."
+        },
+        "duration": {
+          "name": "Zusätzliche Zeit",
+          "description": "Nur zum Hinzufügen."
+        }
+      }
+    },
+    "set_alarm": {
+      "name": "Wecker stellen",
+      "description": "Legt einen Wecker an oder ändert ihn. Nur das Angegebene ändert sich.",
+      "fields": {
+        "name": {
+          "name": "Name",
+          "description": "Geändert wird der Wecker mit der aus diesem Namen gebildeten ID."
+        },
+        "alarm_id": {
+          "name": "ID",
+          "description": "Anstelle des Namens."
+        },
+        "time": {
+          "name": "Uhrzeit",
+          "description": "Für einen neuen Wecker nötig."
+        },
+        "days": {
+          "name": "Tage",
+          "description": "Keine Angabe bedeutet einmalig."
+        },
+        "date": {
+          "name": "Datum",
+          "description": "Für einen Wecker, der einmal klingelt."
+        },
+        "enabled": {
+          "name": "Eingeschaltet",
+          "description": "Schaltet den Wecker ein oder aus."
+        },
+        "snooze_minutes": {
+          "name": "Schlummern für",
+          "description": "Minuten."
+        },
+        "insist": {
+          "name": "Hartnäckig",
+          "description": "Wird laut und kommt wieder, wenn niemand reagiert."
+        },
+        "skip_next": {
+          "name": "Nächstes Mal auslassen",
+          "description": "Für einen Wecker, der sich wiederholt."
+        },
+        "music": {
+          "name": "Musik",
+          "description": "Name eines Senders oder einer Playlist von Music Assistant zum Aufwachen. „off“ nimmt die Musik wieder weg. Kommt keine Musik, klingelt der Ton."
+        }
+      }
+    },
+    "delete_alarm": {
+      "name": "Wecker löschen",
+      "description": "Löscht einen Wecker.",
+      "fields": {
+        "alarm_id": {
+          "name": "ID",
+          "description": "Wie in der Liste der Wecker."
+        }
+      }
+    },
+    "control_alarm": {
+      "name": "Wecker schlummern oder stoppen",
+      "description": "Für den Wecker, der gerade klingelt.",
+      "fields": {
+        "command": {
+          "name": "Was tun",
+          "description": "Stoppen beendet auch wartende Schlummer-Wecker."
+        }
+      }
+    },
+    "ring": {
+      "name": "An einer Tür klingeln",
+      "description": "Klingelt mit Kameras und Knöpfen auf den Tablets einer Tür. Die Rückgabe nennt die Tablets.",
+      "fields": {
+        "door": {
+          "name": "Tür",
+          "description": "Eine Tür aus dem Eintrag für alle Tablets."
+        }
+      }
+    },
+    "set_vacation": {
+      "name": "Urlaub eintragen",
+      "description": "Wiederkehrende Wecker schweigen vom ersten bis zum letzten Tag. Ohne Tage endet der Urlaub.",
+      "fields": {
+        "first_day": {
+          "name": "Erster Tag",
+          "description": "Leer: ab sofort."
+        },
+        "last_day": {
+          "name": "Letzter Tag",
+          "description": "Am Tag danach klingeln die Wecker wieder."
+        }
+      }
+    },
+    "play_music": {
+      "name": "Musik abspielen",
+      "description": "Spielt einen Radiosender oder eine Playlist von Music Assistant auf Tablets, im Gleichklang, wo die Player das können.",
+      "fields": {
+        "music": {
+          "name": "Musik",
+          "description": "Name eines Senders oder einer Playlist wie in der Auswahl des Tablets oder die Adresse in Music Assistant."
+        },
+        "volume": {
+          "name": "Lautstärke",
+          "description": "Sonst bleibt sie, wie sie ist."
+        },
+        "shuffle": {
+          "name": "Zufällige Wiedergabe",
+          "description": "Sonst bleibt sie, wie sie ist."
+        },
+        "together": {
+          "name": "Im Gleichklang",
+          "description": "Ausgeschaltet spielt jedes Tablet für sich."
+        }
+      }
+    },
+    "stop_music": {
+      "name": "Musik stoppen",
+      "description": "Stoppt die Player von Tablets."
+    },
+    "fetch_music": {
+      "name": "Musik holen",
+      "description": "Macht hier mit dem weiter, was anderswo spielt. Dort wird es dann still.",
+      "fields": {
+        "source": {
+          "name": "Von",
+          "description": "Ein Tablet oder ein Player. Nicht nötig, wenn nur an einer Stelle Musik läuft."
+        }
+      }
+    }
+  },
+  "triggers": {
+    "message_answered": {
+      "name": "Meldung beantwortet",
+      "description": "Jemand hat einen Knopf einer Meldung angetippt. Es zählt nur, was das Tablet signiert hat, und nur die erste Antwort.",
+      "fields": {
+        "message_id": {
+          "name": "ID der Meldung",
+          "description": "Leer für jede Meldung."
+        },
+        "button": {
+          "name": "Knopf",
+          "description": "Seine ID oder sein Name in Kleinbuchstaben. Leer für jeden."
+        }
+      }
+    },
+    "alarm": {
+      "name": "Wecker",
+      "description": "Mit einem Wecker ist etwas passiert.",
+      "fields": {
+        "what": {
+          "name": "Was",
+          "description": "Was passieren muss."
+        }
+      }
+    },
+    "timer": {
+      "name": "Timer",
+      "description": "Mit einem Timer ist etwas passiert.",
+      "fields": {
+        "what": {
+          "name": "Was",
+          "description": "Was passieren muss."
+        }
+      }
+    },
+    "door_button": {
+      "name": "Knopf einer Tür",
+      "description": "Jemand hat einen Knopf angetippt, während eine Tür geklingelt hat oder während des Gesprächs. Es zählt nur, was das Tablet in den letzten 15 Sekunden signiert hat.",
+      "fields": {
+        "door": {
+          "name": "Tür",
+          "description": "Leer für jede Tür."
+        },
+        "button": {
+          "name": "Knopf",
+          "description": "Seine Nummer, von 1 bis 4. Leer für jeden."
+        }
+      }
+    }
+  },
+  "entity": {
+    "select": {
+      "display_page": {
+        "name": "Seite",
+        "state": {
+          "clock": "Uhr",
+          "apps": "Kacheln"
+        }
+      },
+      "music": {
+        "name": "Musik",
+        "state": {
+          "off": "Nichts"
+        }
+      }
+    },
+    "switch": {
+      "displays": {
+        "name": "Displays"
+      },
+      "night_mode": {
+        "name": "Nachtmodus"
+      }
+    },
+    "text": {
+      "announcement": {
+        "name": "Durchsage"
+      }
+    },
+    "update": {
+      "launcher": {
+        "name": "Launcher"
+      }
+    },
+    "sensor": {
+      "condition": {
+        "name": "Zustand",
+        "state": {
+          "fine": "In Ordnung",
+          "offline": "Nicht erreichbar",
+          "wrong_key": "Schlüssel passt nicht",
+          "unsigned": "Signaturen ausgeschaltet",
+          "unencrypted": "Nicht verschlüsselt"
+        },
+        "state_attributes": {
+          "version": {
+            "name": "Version"
+          },
+          "role": {
+            "name": "Rolle",
+            "state": {
+              "wall": "Wand",
+              "desk": "Schreibtisch",
+              "alarm_clock": "Wecker"
+            }
+          },
+          "profile": {
+            "name": "Profil"
+          },
+          "differs_in": {
+            "name": "Weicht ab bei"
+          }
+        }
+      },
+      "reachable": {
+        "name": "Erreichbare Tablets",
+        "unit_of_measurement": "Tablets",
+        "state_attributes": {
+          "tablets": {
+            "name": "Tablets"
+          },
+          "not_reachable": {
+            "name": "Nicht erreichbar"
+          },
+          "without_room": {
+            "name": "Ohne Raum"
+          }
+        }
+      },
+      "last_announcement": {
+        "name": "Letzte Durchsage",
+        "state_attributes": {
+          "heard": {
+            "name": "Zu hören"
+          },
+          "not_heard": {
+            "name": "Nicht zu hören"
+          }
+        }
+      }
+    },
+    "event": {
+      "bell": {
+        "name": "Klingel",
+        "state_attributes": {
+          "event_type": {
+            "state": {
+              "ring": "Klingelt",
+              "answered": "Angenommen",
+              "unanswered": "Niemand hat angenommen",
+              "button": "Knopf angetippt",
+              "ended": "Beendet",
+              "failed": "Keine Verbindung"
+            }
+          }
+        }
+      }
+    },
+    "button": {
+      "ring": {
+        "name": "Probeklingeln"
+      },
+      "apply_profiles": {
+        "name": "Profile anwenden"
+      }
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Optionen",
+        "data": {
+          "phones": "Handys",
+          "sound": "Ton vor Durchsagen",
+          "check_updates": "Nach neuen Versionen des Launchers suchen",
+          "everybody": "Name zum Anrufen aller Tablets",
+          "ring_time": "Tablets klingeln für"
+        },
+        "data_description": {
+          "phones": "Bekommen die Meldungen, die niemand an einem Tablet beantwortet, wenn die Meldung das verlangt.",
+          "sound": "Eine Adresse oder ein Pfad in Home Assistant wie {example}.",
+          "check_updates": "Fragt einmal am Tag bei GitHub nach. Installiert wird am Tablet.",
+          "everybody": "Wird ab drei Tablets angeboten. Wer zuerst annimmt, bekommt den Anruf. Leer: nicht angeboten."
+        },
+        "menu_options": {
+          "messages": "Meldungen und Durchsagen",
+          "voice": "Sprachassistent",
+          "timers": "Timer",
+          "intercom": "Sprechanlage",
+          "directory": "Telefonverzeichnis",
+          "music": "Musik",
+          "photos": "Fotos",
+          "backup": "Sicherung zurückspielen",
+          "profile": "Profil"
+        }
+      },
+      "times": {
+        "title": "Wann",
+        "data": {
+          "from": "Von",
+          "until": "Bis"
+        },
+        "description": "**{what}** zwischen diesen Uhrzeiten."
+      },
+      "entity": {
+        "title": "Wann",
+        "description": "**{what}**, solange das hier an ist.",
+        "data": {
+          "entity": "Entität"
+        },
+        "data_description": {
+          "entity": "Zum Beispiel ein Zeitplan oder ein Schalter. Ist sie nicht verfügbar, hat das Tablet keine Ruhe und kann angerufen werden."
+        }
+      },
+      "messages": {
+        "title": "Meldungen und Durchsagen",
+        "description": "Wecker und Timer klingeln immer. Was als dringend markiert ist, kommt immer durch.",
+        "data": {
+          "quiet": "Ruhezeit",
+          "then": "Meldungen in Ruhezeiten",
+          "announce_volume": "Lautstärke von Durchsagen"
+        },
+        "data_description": {
+          "quiet": "Durchsagen entfallen dann.",
+          "announce_volume": "Leer: wie am Tablet eingestellt."
+        }
+      },
+      "intercom": {
+        "title": "Sprechanlage",
+        "description": "Auch am Tablet muss die Sprechanlage eingeschaltet sein, in seinen Einstellungen unter „Sprache und Ton“. Das Mikrofon öffnet sich nur, wenn jemand das Tablet antippt.",
+        "data": {
+          "on": "Nimmt an der Sprechanlage teil",
+          "name": "Name, den die anderen sehen",
+          "whom": "Wen es anrufen kann",
+          "reachable": "Andere dürfen es anrufen",
+          "calls": "Es darf andere anrufen",
+          "doors": "Türen klingeln hier"
+        },
+        "data_description": {
+          "name": "Leer: der Name seines Raums.",
+          "whom": "Nichts gewählt bedeutet alle.",
+          "doors": "Türen aus Home Assistant. Eine Tür an der Telefonanlage klingelt immer, wenn sie anruft."
+        }
+      },
+      "directory": {
+        "title": "Telefonverzeichnis",
+        "description": "Für Tablets mit der Telefon-App. Das Tablet zeigt neue Namen und Nummern als Vorschlag, und jemand dort nimmt sie an. Seine eigene Liste wird dann ersetzt.",
+        "data": {
+          "sip_number": "Nummer dieses Tablets",
+          "on": "Nummern aus dem Verzeichnis vorschlagen",
+          "who": "Wen"
+        },
+        "data_description": {
+          "sip_number": "Unter dieser Nummer kennt die Telefonanlage es. Damit steht das Tablet im Verzeichnis der anderen.",
+          "who": "Nichts gewählt bedeutet alle, bis zu acht. Telefone werden im Eintrag für alle Tablets hinzugefügt."
+        }
+      },
+      "voice": {
+        "title": "Sprachassistent",
+        "description": "Der Sprachassistent selbst wird am Tablet oder beim Einrichten eingeschaltet. Er braucht das Mikrofon, das nur jemand am Tablet erlauben kann.",
+        "data": {
+          "pipeline": "Assistent, der antwortet",
+          "wake": "Auf das Aktivierungswort warten",
+          "locked": "Auch bei gesperrtem Tablet verwenden"
+        },
+        "data_description": {
+          "pipeline": "Leer: wie am Tablet eingestellt.",
+          "wake": "Während es wartet, ist das Mikrofon offen. Das Tablet hört selbst zu und sendet nichts, bevor es das Wort gehört hat. Schaltet jemand das am Tablet aus, bleibt es aus, bis die nächste Zeit beginnt oder du es hier erneut wählst.",
+          "locked": "Dann kann jeder vor dem Tablet mit ihm sprechen."
+        }
+      },
+      "timers": {
+        "title": "Timer",
+        "description": "Timer dieses Tablets können auch auf anderen laufen. Sie klingeln dort ebenfalls und lassen sich von überall anhalten oder beenden.",
+        "data": {
+          "timers_on": "Seine Timer auch anzeigen auf"
+        }
+      },
+      "music": {
+        "title": "Musik",
+        "description": "Die Musik kommt von Music Assistant und spielt auf dem Tablet über die App Squeezelite. Trage in dieser App ein:\n\n- Server: {server}\n- Name: {name}\n\nStarte sie dann, und das Tablet erscheint unten als Player.",
+        "data": {
+          "player": "Player dieses Tablets",
+          "autostart": "App mit dem Tablet starten",
+          "player_room": "Player im Raum des Tablets halten",
+          "try": "Dort den Namen des Tablets ansagen"
+        },
+        "data_description": {
+          "player": "Leer: keine Musik auf diesem Tablet. Wecker klingeln dann mit ihrem Ton.",
+          "player_room": "Damit „Spiel das Radio“, am Tablet gesprochen, auch dort zu hören ist.",
+          "try": "Um zu hören, ob es der richtige ist. Danach kommt diese Seite wieder."
+        }
+      },
+      "photos": {
+        "title": "Fotos",
+        "description": "Album dieses Tablets: **{album}**. Alben werden im Eintrag für alle Tablets angelegt und geändert.",
+        "data": {
+          "show": "Uhr mit den Fotos anzeigen",
+          "seconds": "Jedes Foto bleibt für",
+          "captions": "Ort und Datum anzeigen"
+        },
+        "data_description": {
+          "show": "Die Fotos sind auch bei gesperrtem Tablet zu sehen."
+        }
+      },
+      "backup": {
+        "title": "Sicherung zurückspielen",
+        "description": "Aussehen, Kacheln und Wecker des Tablets werden einmal am Tag gesichert, wenn sich etwas geändert hat, die letzten zehn Male. Passwörter, Schlüssel, Nummern, Türcodes und die Auswahl der Fotos sind nie darin.\n\nSeitdem angelegte Wecker bleiben erhalten.",
+        "data": {
+          "state": "Stand vom"
+        }
+      },
+      "profile": {
+        "title": "Profil",
+        "description": "Dieses Tablet hat das Profil **{profile}**. Was du hier wählst, behält es für sich.",
+        "data": {
+          "own_groups": "Behält seine eigenen"
+        }
+      }
+    },
+    "error": {
+      "number_form": "Diese Nummer lässt sich nicht anrufen.",
+      "no_voice": "Home Assistant hat keine Stimme, um es auszuprobieren. Spiele stattdessen etwas in Music Assistant ab."
+    },
+    "abort": {
+      "not_online": "Das Tablet ist gerade nicht erreichbar."
+    }
+  },
+  "config_subentries": {
+    "alarm": {
+      "entry_type": "Geteilter Wecker",
+      "initiate_flow": {
+        "user": "Wecker teilen",
+        "reconfigure": "Geteilten Wecker ändern"
+      },
+      "step": {
+        "user": {
+          "title": "Derselbe Wecker auf mehreren Tablets",
+          "description": "Wer ihn auf einem Tablet ändert, ändert ihn auf allen. Jedes Tablet klingelt selbst, auch ohne Netzwerk. Ton und Lautstärke behält jedes für sich.",
+          "data": {
+            "alarm": "Wecker",
+            "tablets": "Tablets",
+            "together": "Beenden oder Schlummern gilt für alle"
+          },
+          "data_description": {
+            "together": "Aus: Jedes Tablet klingelt, bis jemand dort den Wecker beendet."
+          }
+        },
+        "reconfigure": {
+          "title": "Derselbe Wecker auf mehreren Tablets",
+          "description": "Ein Tablet, das du herausnimmst, behält den Wecker als eigenen.",
+          "data": {
+            "tablets": "Tablets",
+            "together": "Beenden oder Schlummern gilt für alle"
+          }
+        }
+      },
+      "abort": {
+        "no_alarms": "Kein Tablet hat einen Wecker, der geteilt werden könnte. Lege zuerst an einem Tablet einen an.",
+        "reconfigure_successful": "Der geteilte Wecker wurde geändert."
+      }
+    },
+    "group": {
+      "entry_type": "Gruppe",
+      "initiate_flow": {
+        "user": "Gruppe hinzufügen",
+        "reconfigure": "Gruppe ändern"
+      },
+      "step": {
+        "user": {
+          "title": "Gruppe",
+          "data": {
+            "name": "Name",
+            "tablets": "Tablets"
+          },
+          "description": "Eine Gruppe bekommt eigene Schalter und lässt sich in Aktionen auswählen."
+        },
+        "reconfigure": {
+          "title": "Gruppe",
+          "data": {
+            "name": "Name",
+            "tablets": "Tablets"
+          }
+        }
+      },
+      "error": {
+        "no_name": "Gib einen Namen ein.",
+        "name_taken": "Diesen Namen gibt es schon.",
+        "no_tablets": "Wähle mindestens ein Tablet."
+      },
+      "abort": {
+        "reconfigure_successful": "Die Gruppe wurde geändert."
+      }
+    },
+    "message": {
+      "entry_type": "Meldung",
+      "initiate_flow": {
+        "user": "Meldung hinzufügen",
+        "reconfigure": "Meldung ändern"
+      },
+      "step": {
+        "user": {
+          "title": "Meldung",
+          "description": "Alles lässt sich in den nächsten Schritten ändern.",
+          "data": {
+            "start": "Beginnen mit"
+          }
+        },
+        "text": {
+          "title": "Was darin steht",
+          "description": "{name} steht für den Namen der im nächsten Schritt gewählten Entität, {state} für ihren Zustand. Alle Templates von Home Assistant sind möglich.",
+          "data": {
+            "name": "Name der Meldung",
+            "kind": "Angezeigt als",
+            "title": "Titel",
+            "message": "Text",
+            "buttons": "Knöpfe",
+            "cameras": "Kameras",
+            "icon": "Symbol",
+            "tone": "Art",
+            "progress": "Fortschritt"
+          },
+          "data_description": {
+            "name": "Unter diesem Namen ruft die Aktion „Vorlage senden“ sie auf.",
+            "buttons": "Bis zu vier. Nur auf einer Karte.",
+            "cameras": "Nur auf einer Karte.",
+            "icon": "Nur auf der Uhr.",
+            "tone": "Nur auf der Uhr. Bestimmt die Farbe und was zuerst kommt.",
+            "progress": "0 bis 100 oder leer."
+          }
+        },
+        "when": {
+          "title": "Wo und wann",
+          "description": "Mit einer Entität kommt und geht die Meldung von selbst. Ohne sie wird sie von Automatisierungen gesendet.",
+          "data": {
+            "tablets": "Tablets",
+            "entity": "Angezeigt wegen",
+            "state": "Solange sie ist",
+            "below": "Solange sie unter diesem Wert ist",
+            "for": "Erst nach",
+            "timeout": "Verschwindet nach",
+            "urgent": "Dringend",
+            "only_where_somebody_is": "Nur wo jemand ist",
+            "phones_after": "Aufs Handy nach"
+          },
+          "data_description": {
+            "tablets": "Nichts gewählt bedeutet alle.",
+            "state": "Leer bedeutet an.",
+            "urgent": "Kommt auch in Ruhezeiten durch.",
+            "phones_after": "Wenn bis dahin niemand geantwortet hat. Die Handys wählst du in den Optionen."
+          }
+        },
+        "check": {
+          "title": "Das steht jetzt darin",
+          "description": "**{title}**\n\n{text}\n\n{sent}",
+          "menu_options": {
+            "save": "Speichern",
+            "test": "Zur Probe senden",
+            "text": "Ändern"
+          }
+        }
+      },
+      "error": {
+        "no_name": "Gib einen Namen ein.",
+        "name_taken": "Diesen Namen gibt es schon.",
+        "empty_message": "Gib einen Titel oder einen Text ein.",
+        "state_or_below": "Entweder ein Zustand oder eine Zahl.",
+        "button_without_label": "Ein Knopf hat keinen Namen.",
+        "button_twice": "Zwei Knöpfe haben denselben Namen.",
+        "too_many_buttons": "Höchstens vier Knöpfe."
+      },
+      "abort": {
+        "reconfigure_successful": "Die Meldung wurde geändert."
+      }
+    },
+    "door": {
+      "entry_type": "Tür",
+      "initiate_flow": {
+        "user": "Tür hinzufügen",
+        "reconfigure": "Tür ändern"
+      },
+      "step": {
+        "user": {
+          "title": "Tür",
+          "description": "Was klingelt, legst du in einer Automatisierung fest, am besten mit dem Blueprint für Türklingeln.",
+          "data": {
+            "name": "Name",
+            "camera": "Kamera der Tür",
+            "cameras": "Weitere Kameras",
+            "sip": "Nummern oder Namen an der Telefonanlage",
+            "buttons": "Knöpfe",
+            "confirm": "Schloss oder Kontakt"
+          },
+          "data_description": {
+            "camera": "Mit ihrem Ton, und mit deiner Stimme, falls die Kamera das kann.",
+            "cameras": "Werden daneben gezeigt, in dieser Reihenfolge, ohne Ton.",
+            "sip": "Ruft eine dieser Nummern per Telefon an, zeigt das Tablet die Kameras dieser Tür.",
+            "buttons": "Bis zu vier. Der erste ist zum Öffnen. Was sie tun, legst du in der Automatisierung fest.",
+            "confirm": "Nach dem ersten Knopf sagt das Tablet, ob die Tür wirklich aufgegangen ist."
+          }
+        },
+        "where": {
+          "title": "Wo es klingelt",
+          "data": {
+            "tablets": "Tablets",
+            "ring_time": "Klingelt für",
+            "more_tablets": "Wenn niemand annimmt, auch auf",
+            "more_after": "Nach",
+            "bring_in": "Andere lassen sich ins Gespräch holen"
+          },
+          "data_description": {
+            "tablets": "Nichts gewählt bedeutet alle. Jedes Tablet kann in seinen Optionen eigene Zeiten haben.",
+            "bring_in": "Sie sehen und hören dann die Tür. Nur ein Tablet spricht gleichzeitig mit ihr."
+          }
+        },
+        "camera_talks": {
+          "title": "Die Kamera",
+          "description": "{camera} hat ein Bild und Ton und lässt sich ansprechen.",
+          "menu_options": {
+            "save": "Speichern",
+            "again": "Noch einmal nachsehen"
+          }
+        },
+        "camera_listens": {
+          "title": "Die Kamera",
+          "description": "{camera} hat ein Bild und Ton. Ansprechen lässt sie sich nicht: Die Kamera oder ihre Integration bietet das nicht an.",
+          "menu_options": {
+            "save": "Speichern",
+            "again": "Noch einmal nachsehen"
+          }
+        },
+        "camera_labs": {
+          "title": "Die Kamera",
+          "description": "{camera} hat ein Bild und Ton und ließe sich ansprechen. Schalte unter Einstellungen, System, Labs „Zwei-Wege-Audio“ ein.",
+          "menu_options": {
+            "save": "Speichern",
+            "again": "Noch einmal nachsehen"
+          }
+        },
+        "camera_silent": {
+          "title": "Die Kamera",
+          "description": "{camera} hat ein Bild, aber keinen Ton, weil Home Assistant dafür kein WebRTC anbietet.",
+          "menu_options": {
+            "save": "Speichern",
+            "again": "Noch einmal nachsehen"
+          }
+        },
+        "camera_picture": {
+          "title": "Die Kamera",
+          "description": "{camera} zeigt nur Einzelbilder, ohne Ton.",
+          "menu_options": {
+            "save": "Speichern",
+            "again": "Noch einmal nachsehen"
+          }
+        },
+        "camera_gone": {
+          "title": "Die Kamera",
+          "description": "{camera} ist gerade nicht verfügbar, deshalb lässt sich nichts darüber sagen.",
+          "menu_options": {
+            "save": "Speichern",
+            "again": "Noch einmal nachsehen"
+          }
+        }
+      },
+      "error": {
+        "no_name": "Gib einen Namen ein.",
+        "name_taken": "Diesen Namen gibt es schon.",
+        "no_time": "Gib an, nach wie langer Zeit.",
+        "too_late": "Dann würde es kaum noch klingeln. Wähle weniger oder lass länger klingeln.",
+        "button_without_label": "Ein Knopf hat keinen Namen.",
+        "button_twice": "Zwei Knöpfe haben denselben Namen.",
+        "too_many_buttons": "Höchstens vier Knöpfe."
+      },
+      "abort": {
+        "reconfigure_successful": "Die Tür wurde geändert."
+      }
+    },
+    "phone": {
+      "entry_type": "Telefon",
+      "initiate_flow": {
+        "user": "Telefon hinzufügen",
+        "reconfigure": "Telefon ändern"
+      },
+      "step": {
+        "user": {
+          "title": "Telefon",
+          "data": {
+            "name": "Name",
+            "number": "Nummer"
+          },
+          "description": "Ein gewöhnliches Telefon an deiner Telefonanlage. Tablets mit der Telefon-App können es in ihrer Liste haben; das stellst du in den Optionen des Tablets ein."
+        },
+        "reconfigure": {
+          "title": "Telefon",
+          "data": {
+            "name": "Name",
+            "number": "Nummer"
+          }
+        }
+      },
+      "error": {
+        "no_name": "Gib einen Namen ohne Gleichheitszeichen ein.",
+        "name_taken": "Diesen Namen gibt es schon.",
+        "number_form": "Diese Nummer lässt sich nicht anrufen."
+      },
+      "abort": {
+        "reconfigure_successful": "Das Telefon wurde geändert."
+      }
+    },
+    "album": {
+      "entry_type": "Album",
+      "initiate_flow": {
+        "user": "Album hinzufügen",
+        "reconfigure": "Album ändern"
+      },
+      "step": {
+        "user": {
+          "title": "Fotos für die Uhr",
+          "description": "Ein Album wird auf allen Tablets gezeigt, die du hier wählst. Was du hinzufügst oder löschst, erscheint von selbst auf allen, innerhalb von zehn Minuten.",
+          "data": {
+            "name": "Name",
+            "tablets": "Tablets",
+            "later": "Auch für Tablets, die später dazukommen"
+          },
+          "data_description": {
+            "tablets": "Jedes Tablet zeigt ein Album. Es wird aus dem herausgenommen, das es jetzt hat."
+          }
+        },
+        "reconfigure": {
+          "title": "Fotos für die Uhr",
+          "description": "Ein Tablet, das du herausnimmst, zeigt keine Fotos, bis es ein anderes Album bekommt.",
+          "data": {
+            "name": "Name",
+            "tablets": "Tablets",
+            "later": "Auch für Tablets, die später dazukommen"
+          },
+          "data_description": {
+            "tablets": "Jedes Tablet zeigt ein Album. Es wird aus dem herausgenommen, das es jetzt hat."
+          }
+        },
+        "sources": {
+          "title": "Wo die Fotos liegen",
+          "description": "Bisher:\n\n{sources}",
+          "menu_options": {
+            "preview": "Ansehen und speichern",
+            "folder": "Ordner zum Hochladen hinzufügen",
+            "media": "Vorhandenen Ordner oder vorhandenes Album hinzufügen",
+            "leave_out": "Etwas herausnehmen"
+          }
+        },
+        "folder": {
+          "title": "Ein Ordner für Fotos",
+          "description": "Er wird angelegt, falls es ihn nicht gibt. Fotos, die schon darin liegen, werden gezeigt und nie verschoben oder gelöscht.\n\nHome Assistant darf Medien aus folgenden Orten zeigen: {allowed}. Für einen anderen Ort, etwa ein Netzlaufwerk, trage ihn in `configuration.yaml` ein und starte Home Assistant neu:\n\n```\n{lines}\n```",
+          "data": {
+            "path": "Ordner auf dem Rechner von Home Assistant"
+          }
+        },
+        "media": {
+          "title": "Ordner oder Album wählen",
+          "description": "Du bist hier: **{where}**\n\nWas in einem Ordner liegt, gehört dazu. Dienste wie Immich erscheinen hier, sobald sie in Home Assistant eingerichtet sind.",
+          "data": {
+            "folder": "Ordner"
+          }
+        },
+        "leave_out": {
+          "title": "Etwas herausnehmen",
+          "description": "Die Fotos bleiben, wo sie sind, das Album zeigt sie nur nicht mehr.",
+          "data": {
+            "folders": "Herausnehmen"
+          }
+        },
+        "preview": {
+          "title": "Was die Tablets zeigen",
+          "description": "{notes}\n\n{pictures}\n\nDie Fotos sind auch bei gesperrtem Tablet zu sehen."
+        }
+      },
+      "error": {
+        "no_name": "Es braucht einen Namen.",
+        "name_taken": "Ein Album mit diesem Namen gibt es schon.",
+        "path_form": "Gib den ganzen Pfad an, beginnend mit einem Schrägstrich und ohne `..`.",
+        "path_outside": "Von dort darf Home Assistant keine Medien zeigen. Was du ergänzen musst, steht oben.",
+        "path_missing": "Den Ort, in dem dieser Ordner liegt, gibt es nicht. Ist das Laufwerk verbunden?",
+        "path_closed": "Home Assistant darf diesen Ordner nicht lesen oder anlegen.",
+        "not_opened": "Das ließ sich nicht öffnen."
+      },
+      "abort": {
+        "no_media": "Home Assistant zeigt keine Medien. Trage `media_source:` in `configuration.yaml` ein und starte neu.",
+        "reconfigure_successful": "Das Album wurde geändert."
+      }
+    },
+    "profile": {
+      "entry_type": "Profil",
+      "initiate_flow": {
+        "user": "Profil hinzufügen",
+        "reconfigure": "Profil ändern"
+      },
+      "step": {
+        "user": {
+          "title": "Dasselbe Aussehen auf mehreren Tablets",
+          "description": "Richte ein Tablet so ein, wie du es magst, und gib sein Aussehen dann an andere weiter. Was später an einem Tablet geändert wird, bleibt dort. Es wird als Abweichung angezeigt, und „Profile anwenden“ stellt das Aussehen wieder her.",
+          "data": {
+            "name": "Name",
+            "source": "Aussehen übernehmen von",
+            "groups": "Was dazugehört",
+            "tablets": "Tablets, die es bekommen"
+          },
+          "data_description": {
+            "tablets": "Jedes Tablet hat ein Profil. Es wird aus dem herausgenommen, das es jetzt hat."
+          }
+        },
+        "reconfigure": {
+          "title": "Dasselbe Aussehen auf mehreren Tablets",
+          "description": "Beim Speichern bekommen die Tablets das Profil erneut.",
+          "data": {
+            "name": "Name",
+            "source": "Aussehen übernehmen von",
+            "groups": "Was dazugehört",
+            "tablets": "Tablets, die es bekommen"
+          },
+          "data_description": {
+            "source": "Leer: Das Profil behält sein Aussehen.",
+            "tablets": "Jedes Tablet hat ein Profil. Es wird aus dem herausgenommen, das es jetzt hat."
+          }
+        },
+        "check": {
+          "title": "Was sich ändert",
+          "description": "{changes}\n\nMikrofon, Kamera, Sperre, Telefon, Adressen und Fotos gehören nie zu einem Profil."
+        }
+      },
+      "error": {
+        "no_name": "Es braucht einen Namen.",
+        "name_taken": "Ein Profil mit diesem Namen gibt es schon.",
+        "no_groups": "Wähle mindestens einen Punkt."
+      },
+      "abort": {
+        "nobody_there": "Noch kein Tablet hat seine Einstellungen gemeldet.",
+        "reconfigure_successful": "Das Profil wurde geändert."
+      }
+    }
+  }
+}

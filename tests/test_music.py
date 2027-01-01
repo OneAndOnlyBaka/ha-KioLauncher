@@ -186,7 +186,7 @@ async def test_actions(hass, music):
     await call(hass, "fetch_music", first, source=select(hass, second.id))
     assert fake.playing == {a: "library://playlist/1"}
     await call(hass, "stop_music", first)
-    with pytest.raises(ServiceValidationError, match="Say from where"):
+    with pytest.raises(ServiceValidationError, match="Say which tablet"):
         await call(hass, "fetch_music", first)
     with pytest.raises(ServiceValidationError, match="no station"):
         await call(hass, "play_music", first, music="Nothing like it")

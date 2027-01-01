@@ -1,0 +1,1878 @@
+{
+  "config": {
+    "flow_title": "{name}",
+    "step": {
+      "user": {
+        "title": "Dodaj tablet",
+        "description": "Asystent łączy tablet z Home Assistant i brokerem MQTT, a na koniec znów wyłącza na tablecie stronę konfiguracji.",
+        "menu_options": {
+          "pair": "Skonfiguruj tablet",
+          "by_hand": "Tablet jest już skonfigurowany: wpisz jego klucz"
+        }
+      },
+      "pair": {
+        "title": "Kod z tabletu",
+        "description": "Na tablecie dotknij **Połącz z Home Assistant**. Ten przycisk jest na pierwszym ekranie, a później w ustawieniach w sekcji **Połączenie**. Tablet pokaże wtedy adres i kod.",
+        "data": {
+          "host": "Adres",
+          "code": "Kod"
+        },
+        "data_description": {
+          "host": "Tak, jak pokazuje go tablet, na przykład 192.0.2.10",
+          "code": "12 znaków. Łączniki i wielkość liter nie mają znaczenia."
+        }
+      },
+      "by_hand": {
+        "title": "Wpisz klucz",
+        "description": "Dla tabletu, który działa już przez MQTT. Temat i klucz znajdziesz w jego ustawieniach w sekcji **Połączenie → Podpisane polecenia** albo w `custom_templates/kiolauncher.jinja`.",
+        "data": {
+          "topic": "Temat",
+          "key": "Klucz"
+        },
+        "data_description": {
+          "topic": "Na przykład kiolauncher/k3m8p2q7",
+          "key": "64 znaki"
+        }
+      },
+      "connected": {
+        "title": "{name} ma już połączenie",
+        "description": "Tablet ma ustawionego brokera i się z nim łączy. Możesz to tak zostawić.",
+        "menu_options": {
+          "keep": "Zachowaj połączenia",
+          "place": "Skonfiguruj połączenia od nowa"
+        }
+      },
+      "place": {
+        "title": "Co to jest i gdzie stoi?",
+        "data": {
+          "name": "Nazwa",
+          "area": "Obszar",
+          "role": "Rola"
+        },
+        "data_description": {
+          "area": "Światła i wiadomości dla tego obszaru będą wtedy dotyczyć także tego tabletu. Możesz to później zmienić w urządzeniu.",
+          "role": "Ustawia dobre wartości na początek. Budzik nie przyjmuje połączeń interkomu."
+        }
+      },
+      "broker": {
+        "title": "Broker MQTT",
+        "description": "Adres musi działać z tabletu. Nazwy kontenerów, takie jak `mosquitto` czy `core-mosquitto`, nie zadziałają.",
+        "data": {
+          "host": "Adres brokera",
+          "port": "Port"
+        },
+        "data_description": {
+          "port": "Dla połączeń szyfrowanych zwykle jest to 8883."
+        }
+      },
+      "unreachable": {
+        "title": "Broker nie odpowiada",
+        "description": "Home Assistant nie może się z nikim połączyć pod adresem {host}, port {port}. Adres może być błędny, kontener może nie publikować portu albo po drodze jest zapora.\n\nJeśli tylko Home Assistant nie może się tam dostać, a tablet może, przejdź dalej: tablet spróbuje.",
+        "menu_options": {
+          "broker": "Zmień adres",
+          "look": "Sprawdź ponownie",
+          "secure": "Pokaż, jak skonfigurować szyfrowanie",
+          "login": "Dalej, tablet ma tam dostęp"
+        }
+      },
+      "no_tls": {
+        "title": "Broker nie szyfruje",
+        "description": "Pod adresem {host}, port {port}, coś odpowiada, ale bez szyfrowania. Skonfiguruj je teraz: zajmie to kilka minut i trzeba to zrobić tylko raz dla wszystkich tabletów.",
+        "menu_options": {
+          "secure": "Skonfiguruj szyfrowanie (zalecane)",
+          "broker": "Zmień adres lub port",
+          "look": "Sprawdź ponownie",
+          "plain_broker": "Mimo to używaj bez szyfrowania"
+        }
+      },
+      "secure": {
+        "title": "Szyfrowanie w Mosquitto",
+        "description": "1. Zapisz [certyfikat]({certificate}) i [klucz]({key}) w folderze `tls` obok `mosquitto.conf`. Klucza nikomu nie udostępniaj. Użytkownik Mosquitto musi mieć prawo odczytu obu plików.\n2. Dodaj to do `mosquitto.conf`. Jeśli inne urządzenia nadal używają portu 1883, zostaw jego `listener` i pomiń to, co już tam jest:\n```\n{configuration}\n```\n3. Opublikuj port w pliku compose:\n```\n{compose}\n```\n4. Uruchom brokera ponownie. `acl_file` ogranicza każde logowanie do tego, co jest tam wymienione: jeśli nie masz jeszcze takiego pliku, najpierw dodaj wiersze `user NAME` i `topic readwrite #` dla logowania Home Assistant.\n\nPotem przejdź dalej: asystent sprawdzi ponownie."
+      },
+      "secure_app": {
+        "title": "Szyfrowanie w aplikacji Mosquitto",
+        "description": "1. Zapisz [certyfikat]({certificate}) i [klucz]({key}) w folderze `ssl` Home Assistant. Jeśli są tam już pliki o takich nazwach, wybierz inne.\n2. W **Ustawienia → Aplikacje → Mosquitto broker → Konfiguracja** ustaw:\n```\n{options}\n```\n3. Upewnij się, że w sekcji **Sieć** jest tam włączony port 8883, i uruchom aplikację ponownie.\n\nPotem przejdź dalej: asystent sprawdzi ponownie."
+      },
+      "plain_broker": {
+        "title": "Bez szyfrowania: co może się stać",
+        "description": "Każdy, kto może podsłuchiwać w twojej sieci, na przykład zhakowana lampa albo gość, widzi wtedy:\n- hasło do brokera,\n- każdą wiadomość pokazywaną na tablecie oraz kto i kiedy dzwoni,\n- kiedy ktoś jest w domu.\n\nPolecenia pozostają podpisane i nie da się ich sfałszować. Odczytać można jednak wszystko.",
+        "data": {
+          "confirm": "Znam ryzyko i używam brokera bez szyfrowania"
+        }
+      },
+      "login": {
+        "title": "Logowanie do brokera",
+        "description": "Osobne logowanie ogranicza tablet do jego własnych tematów. Jeśli tablet zginie, blokujesz tylko to jedno.",
+        "menu_options": {
+          "new_login": "Utwórz logowanie dla tego tabletu (zalecane)",
+          "known_login": "Wpisz dane logowania"
+        }
+      },
+      "new_login": {
+        "title": "Logowanie dla tego tabletu",
+        "description": "1. Dodaj ten wiersz do pliku haseł brokera (`passwd`). Jeśli jest tam już wiersz dla tej samej nazwy, ten go zastępuje:\n```\n{line}\n```\n2. Dodaj to do pliku z prawami dostępu (`acl`), jeśli jeszcze tego tam nie ma:\n```\n{access}\n```\n3. Uruchom brokera ponownie.\n\nSamo hasło trafia prosto na tablet; nikt nie musi go wpisywać. Potem przejdź dalej: asystent wypróbuje logowanie."
+      },
+      "new_login_app": {
+        "title": "Logowanie dla tego tabletu",
+        "description": "Dodaj to w **Ustawienia → Aplikacje → Mosquitto broker → Konfiguracja → Logins** i uruchom aplikację ponownie. Jeśli ta nazwa już tam jest, zmień tylko jej hasło:\n```\n{login}\n```\nPotem przejdź dalej: asystent wypróbuje logowanie."
+      },
+      "known_login": {
+        "title": "Logowanie do brokera",
+        "data": {
+          "username": "Nazwa użytkownika",
+          "password": "Hasło"
+        },
+        "data_description": {
+          "password": "Trafia na tablet i nie jest przechowywane w Home Assistant."
+        }
+      },
+      "home_assistant": {
+        "title": "Home Assistant",
+        "description": "Tablet używa go do pulpitu, obrazów, mowy i interkomu.",
+        "data": {
+          "url": "Adres dla tabletu",
+          "dashboard": "Pulpit",
+          "create": "Utwórz użytkownika dla tego tabletu",
+          "token": "Token innego użytkownika"
+        },
+        "data_description": {
+          "url": "Z https, jeśli je masz, na przykład {example}",
+          "create": "Bez praw administratora. Możesz go w każdej chwili usunąć.",
+          "token": "Tylko jeśli nie ma być tworzony użytkownik."
+        }
+      },
+      "plain_home": {
+        "title": "Bez szyfrowania: co może się stać",
+        "description": "Adres {url} zaczyna się od `http`. Każdy, kto może podsłuchiwać w twojej sieci, może wtedy odczytać token tabletu i używać z nim Home Assistant: przełączać, oglądać obraz z kamer, otwierać drzwi, które Home Assistant potrafi otworzyć.\n\nHome Assistant może szyfrować z własnym certyfikatem albo za odwrotnym serwerem proxy.",
+        "data": {
+          "confirm": "Znam ryzyko i używam Home Assistant bez szyfrowania"
+        }
+      },
+      "certificate": {
+        "title": "Czy to twój broker?",
+        "description": "Tablet widzi certyfikat, którego nikt jeszcze nie potwierdził. Home Assistant nie mógł go sam sprawdzić. Porównaj go z certyfikatem swojego brokera:\n\n`{fingerprint}`\n\nSłuży do tego polecenie `openssl x509 -in server.crt -noout -fingerprint -sha256`.",
+        "data": {
+          "confirm": "To certyfikat mojego brokera"
+        }
+      },
+      "broker_certificate": {
+        "title": "Czy to twój broker?",
+        "description": "Pod adresem {host} pokazywany jest ten certyfikat. Nie utworzył go asystent i nie poręcza za niego żaden urząd:\n\n`{fingerprint}`\n\nPorównaj go z certyfikatem swojego brokera, bo dane logowania trafią do tego, kto go ma. Służy do tego polecenie `openssl x509 -in server.crt -noout -fingerprint -sha256`.",
+        "data": {
+          "confirm": "To certyfikat mojego brokera"
+        }
+      },
+      "trouble": {
+        "title": "Nie udało się",
+        "description": "Komunikat z tabletu: {detail}",
+        "menu_options": {
+          "apply": "Spróbuj ponownie",
+          "broker": "Zmień brokera",
+          "home_assistant": "Zmień Home Assistant"
+        }
+      },
+      "trouble_cannot_connect": {
+        "title": "Tablet już nie odpowiada",
+        "description": "Jego strona konfiguracji mogła się wyłączyć albo zniknęło Wi-Fi.",
+        "menu_options": {
+          "apply": "Spróbuj ponownie",
+          "broker": "Zmień brokera",
+          "home_assistant": "Zmień Home Assistant"
+        }
+      },
+      "trouble_broker_unreachable": {
+        "title": "Tablet nie może połączyć się z brokerem",
+        "description": "Adres {host}, port {port}. Komunikat z tabletu: {detail}\n\nJeśli tablet jest w innej sieci niż broker, zapora musi przepuszczać **tablet → broker, TCP {port}**.",
+        "menu_options": {
+          "apply": "Spróbuj ponownie",
+          "broker": "Zmień brokera",
+          "home_assistant": "Zmień Home Assistant"
+        }
+      },
+      "trouble_other_certificate": {
+        "title": "Tablet widzi inny certyfikat",
+        "description": "Home Assistant i tablet dostają różne certyfikaty pod adresem {host}, port {port}. Albo adres prowadzi je do dwóch różnych brokerów, albo ktoś jest pomiędzy. Niczego nie zaakceptowano.",
+        "menu_options": {
+          "apply": "Spróbuj ponownie",
+          "broker": "Zmień brokera",
+          "home_assistant": "Zmień Home Assistant"
+        }
+      },
+      "trouble_other_broker": {
+        "title": "Nic nie dociera do tabletu",
+        "description": "Tablet jest połączony ze swoim brokerem, ale to, co wysyła Home Assistant, tam nie dociera. Czy oba używają tego samego brokera? Jeśli broker ma prawa dostępu, logowanie Home Assistant musi mieć prawo zapisu poniżej `kiolauncher/`.",
+        "menu_options": {
+          "apply": "Spróbuj ponownie",
+          "broker": "Zmień brokera",
+          "home_assistant": "Zmień Home Assistant"
+        }
+      },
+      "trouble_own_mqtt": {
+        "title": "Home Assistant nie jest połączony ze swoim brokerem",
+        "description": "Tablet jest połączony, ale integracja MQTT w Home Assistant w tej chwili nie. Po ponownym uruchomieniu brokera powrót trwa kilka sekund.",
+        "menu_options": {
+          "apply": "Spróbuj ponownie",
+          "broker": "Zmień brokera",
+          "home_assistant": "Zmień Home Assistant"
+        }
+      },
+      "trouble_clock_off": {
+        "title": "Zegary się różnią",
+        "description": "Czas na tablecie i w Home Assistant różni się o ponad minutę. Podpisane polecenia są wtedy odrzucane. Pozwól tabletowi ustawiać zegar z sieci; zapora musi przepuszczać **tablet → serwer czasu, UDP 123**.",
+        "menu_options": {
+          "apply": "Spróbuj ponownie",
+          "broker": "Zmień brokera",
+          "home_assistant": "Zmień Home Assistant"
+        }
+      },
+      "trouble_home_unreachable": {
+        "title": "Tablet nie może połączyć się z Home Assistant",
+        "description": "Adres {url}. Jeśli tablet jest w innej sieci, zapora musi przepuszczać **tablet → Home Assistant** na tym porcie.",
+        "menu_options": {
+          "apply": "Spróbuj ponownie",
+          "broker": "Zmień brokera",
+          "home_assistant": "Zmień Home Assistant"
+        }
+      },
+      "trouble_home_bad_certificate": {
+        "title": "Tablet nie ufa Home Assistant",
+        "description": "Certyfikat pod adresem {url} jest własnej roboty, wygasł albo dotyczy innej nazwy. Tablet potrzebuje certyfikatu, który może sprawdzić, na przykład z Let's Encrypt, albo twojego własnego urzędu certyfikacji zainstalowanego w Androidzie.",
+        "menu_options": {
+          "apply": "Spróbuj ponownie",
+          "broker": "Zmień brokera",
+          "home_assistant": "Zmień Home Assistant"
+        }
+      },
+      "trouble_home_bad_token": {
+        "title": "Home Assistant odrzuca token",
+        "description": "Token nie należy do {url} albo został usunięty.",
+        "menu_options": {
+          "apply": "Spróbuj ponownie",
+          "broker": "Zmień brokera",
+          "home_assistant": "Zmień Home Assistant"
+        }
+      },
+      "trouble_home_plain": {
+        "title": "Tablet odrzuca nieszyfrowany adres",
+        "description": "Adres {url}. Wpisz go ponownie i potwierdź ryzyko albo użyj adresu z https.",
+        "menu_options": {
+          "apply": "Spróbuj ponownie",
+          "broker": "Zmień brokera",
+          "home_assistant": "Zmień Home Assistant"
+        }
+      },
+      "intercom": {
+        "title": "Interkom",
+        "description": "Tablety z interkomem mogą do siebie dzwonić, a drzwi dzwonią na nich. Mikrofon włącza się tylko wtedy, gdy ktoś dotknie tabletu. Kto do kogo i kiedy może dzwonić, wybierzesz później w opcjach tabletu.",
+        "data": {
+          "on": "Włącz interkom"
+        }
+      },
+      "microphone": {
+        "title": "Mikrofon",
+        "description": "Android nie pozwala jeszcze launcherowi używać mikrofonu. Zezwolić może tylko ktoś przy tablecie: w Ustawieniach, w sekcji „Głos i dźwięk”, wyłącz i ponownie włącz interkom, a potem zezwól na mikrofon. Bez tego innych słychać, ale oni ciebie nie słyszą.",
+        "menu_options": {
+          "microphone": "Sprawdź ponownie",
+          "without_microphone": "Kontynuuj bez"
+        }
+      },
+      "phone": {
+        "title": "Telefon",
+        "description": "Aplikacja telefonu jest zainstalowana. Może zalogować się w centrali telefonicznej w twoim domu, na potrzeby połączeń i drzwi, które dzwonią przez telefon. Interkom tego nie wymaga.",
+        "menu_options": {
+          "phone_account": "Skonfiguruj telefon",
+          "no_phone": "Zostaw bez zmian"
+        }
+      },
+      "phone_account": {
+        "title": "Konto w centrali telefonicznej",
+        "description": "Każdy tablet potrzebuje tam własnego konta. Home Assistant przekazuje hasło dalej i go nie przechowuje.",
+        "data": {
+          "server": "Serwer",
+          "username": "Użytkownik",
+          "password": "Hasło",
+          "transport": "Transport",
+          "number": "Numer tego tabletu"
+        },
+        "data_description": {
+          "server": "Adres centrali telefonicznej, z portem, jeśli nie jest to zwykły.",
+          "password": "Puste: to, które ma tablet.",
+          "transport": "TLS to wariant szyfrowany.",
+          "number": "Pod tym numerem dzwonią do niego inni. Na potrzeby książki telefonicznej i tylko jeśli tablet ma w niej być."
+        }
+      },
+      "plain_phone": {
+        "title": "Bez szyfrowania",
+        "description": "Każdy, kto może podsłuchiwać w twojej sieci, widzi wtedy, kto do kogo dzwoni, może słuchać rozmów i widzi klawisze otwierające drzwi. Wybierz to tylko wtedy, gdy centrala nie obsługuje TLS.",
+        "data": {
+          "confirm": "Mimo to używaj bez szyfrowania"
+        }
+      },
+      "phone_doors": {
+        "title": "Drzwi w centrali telefonicznej",
+        "description": "Teraz na tablecie: {doors}",
+        "menu_options": {
+          "doors_done": "Dalej",
+          "phone_door": "Dodaj lub zmień domofon"
+        }
+      },
+      "phone_door": {
+        "title": "Który domofon",
+        "data": {
+          "slot": "Miejsce"
+        }
+      },
+      "phone_door_fields": {
+        "title": "Drzwi",
+        "description": "Klawisze, których oczekuje domofon, znajdziesz w jego ustawieniach, często pod hasłem otwieranie drzwi, przekaźnik lub DTMF.",
+        "data": {
+          "name": "Nazwa",
+          "number": "Numer, z którego dzwoni",
+          "call": "Numer, pod który do niego dzwonić",
+          "buttons": "Przyciski"
+        },
+        "data_description": {
+          "number": "Tak, jak pokazuje go centrala, gdy dzwoni.",
+          "call": "Tylko jeśli jest inny.",
+          "buttons": "Do sześciu, każdy jako nazwa, znak równości i klawisze, na przykład Otwórz=#1. Klawisze trafiają tylko na tablet i nigdy przez MQTT."
+        }
+      },
+      "phone_certificate": {
+        "title": "Certyfikat centrali telefonicznej",
+        "description": "Centrala telefoniczna pokazuje certyfikat, za który nikt nie poręczył. Porównaj ten odcisk z odciskiem w centrali:\n\n{fingerprint}",
+        "data": {
+          "confirm": "Jest taki sam"
+        }
+      },
+      "trouble_phone_failed": {
+        "title": "Telefon nie mógł się zalogować",
+        "description": "Cała reszta działa. Komunikat z centrali telefonicznej: {detail}\n\nSprawdź serwer, użytkownika i hasło. Z innej sieci zapora musi przepuszczać tablet do centrali, zwykle na porcie 5061 dla TLS lub 5060.",
+        "menu_options": {
+          "apply": "Spróbuj ponownie",
+          "phone_account": "Zmień konto",
+          "no_phone": "Kontynuuj bez telefonu"
+        }
+      },
+      "music": {
+        "title": "Muzyka",
+        "description": "Muzyka pochodzi z Music Assistant i jest odtwarzana przez aplikację Squeezelite na tablecie. Wpisz w tej aplikacji:\n\n- Serwer: {server}\n- Nazwa: {name}\n\nPotem ją uruchom, a tablet pojawi się poniżej jako odtwarzacz. Można to też zrobić później, w opcjach tabletu.",
+        "data": {
+          "player": "Odtwarzacz tego tabletu",
+          "autostart": "Uruchamiaj aplikację razem z tabletem",
+          "player_room": "Trzymaj odtwarzacz w obszarze tabletu"
+        },
+        "data_description": {
+          "player": "Puste: brak muzyki na tym tablecie. Budziki dzwonią wtedy swoim dźwiękiem.",
+          "player_room": "Dzięki temu „włącz radio” powiedziane do tabletu słychać właśnie tam."
+        }
+      },
+      "photos": {
+        "title": "Zdjęcia",
+        "description": "Zegar ze zdjęciami może je pobierać z Home Assistant. Które, wybierasz tam, we wpisie dla wszystkich tabletów w sekcji „Album”, i możesz to w każdej chwili zmienić. Do tego czasu zegar nie pokazuje żadnych.",
+        "data": {
+          "photos": "Pobieraj zdjęcia z Home Assistant"
+        },
+        "data_description": {
+          "photos": "Zdjęcia widać także wtedy, gdy tablet jest zablokowany. Wyłączone: na tablecie zostaje to, co wybrano na nim."
+        }
+      },
+      "trouble_photos_failed": {
+        "title": "Tablet nie może otworzyć swojego albumu",
+        "description": "Cała reszta działa. Komunikat z tabletu: {detail}",
+        "menu_options": {
+          "apply": "Spróbuj ponownie",
+          "no_photos": "Kontynuuj bez zdjęć"
+        }
+      },
+      "new": {
+        "title": "Nowy tablet",
+        "description": "Czy to kolejny tablet, czy zastępuje on taki, który się zepsuł lub którego już nie ma?",
+        "menu_options": {
+          "another": "Kolejny tablet",
+          "replace": "Zastępuje inny"
+        }
+      },
+      "replace": {
+        "title": "Który tablet zastępuje?",
+        "description": "Przejmuje nazwę, obszar, encje, wygląd i budziki starego, a automatyzacje działają dalej. Ma własny klucz, a token utworzony przez asystenta dla starego przestaje działać.\n\nToken lub logowanie do brokera wpisane przez ciebie ręcznie nadal działają na starym tablecie. Usuń token w profilu jego użytkownika, a logowanie w brokerze.\n\nDo wyboru są tylko tablety, które nie są połączone: najpierw wyłącz stary. Za każdą nazwą jest data ostatniej kopii zapasowej.\n\nMikrofon, wykrywanie ruchu, telefon z domofonami i zdjęcia zapisane na samym tablecie trzeba skonfigurować ponownie.",
+        "data": {
+          "tablet": "Tablet"
+        }
+      }
+    },
+    "progress": {
+      "apply": "Tablet otrzymuje ustawienia i sprawdza połączenia. Może to potrwać minutę."
+    },
+    "error": {
+      "cannot_connect": "Nikt tam nie odpowiada. Czy strona konfiguracji na tablecie jest nadal włączona? Z innej sieci zapora musi przepuszczać Home Assistant → tablet, TCP 8765.",
+      "not_a_tablet": "Coś tam odpowiada, ale to nie KioLauncher.",
+      "wrong_version": "Launcher i ta integracja do siebie nie pasują. Zaktualizuj jedno i drugie.",
+      "wrong_code": "Kod nie pasuje. Wpisz go ponownie. Jeśli na pewno jest dobry, zamiast tabletu odpowiada inne urządzenie.",
+      "uploaded_certificate": "Strona konfiguracji tabletu używa przesłanego certyfikatu. Wybierz tam „Użyj ponownie certyfikatu tabletu”.",
+      "certificate_changed": "Certyfikat właśnie się zmienił. Spróbuj ponownie; jeśli to się powtarza, ktoś może być pomiędzy.",
+      "session_over": "Kod został wykorzystany. Wyłącz i włącz stronę konfiguracji na tablecie, aby dostać nowy.",
+      "refused": "Tablet tego nie przyjął.",
+      "unknown": "Stało się coś nieoczekiwanego.",
+      "code_form": "Kod ma 12 znaków.",
+      "topic_form": "Temat nie może zawierać spacji, + ani #.",
+      "key_form": "Klucz ma 64 znaki, od 0 do 9 i od a do f.",
+      "url_form": "Wpisz tylko początek adresu, na przykład {example}",
+      "token_missing": "Wpisz token albo zleć utworzenie użytkownika.",
+      "not_confirmed": "Zaznacz to, aby przejść dalej.",
+      "login_refused": "Broker odrzuca to logowanie. Czy na pewno uruchomiono go ponownie?",
+      "no_broker": "Coś tam odpowiada, ale to nie broker MQTT.",
+      "no_password": "Wpisz hasło.",
+      "button_form": "Każdy wpisz jako nazwa, znak równości i klawisze."
+    },
+    "abort": {
+      "already_configured": "Ten tablet już tu jest.",
+      "already_in_progress": "Asystent dla tego tabletu jest już otwarty.",
+      "another_tablet": "Ten kod należy do innego tabletu.",
+      "not_a_tablet": "To nie jest KioLauncher.",
+      "nothing_to_do": "Nie ma tu czego konfigurować. Użyj ustawień tego wpisu.",
+      "session_over": "Strona konfiguracji na tablecie się wyłączyła. Włącz ją tam i zacznij od nowa.",
+      "certificate_changed": "Tablet pokazał inny certyfikat niż wcześniej. Zacznij od nowa.",
+      "set_up_again": "Tablet jest skonfigurowany. Jego strona konfiguracji jest wyłączona."
+    },
+    "create_entry": {
+      "default": "Tablet jest połączony, a jego strona konfiguracji wyłączona. Zaloguj się raz na tablecie, jeśli pulpit o to poprosi."
+    }
+  },
+  "selector": {
+    "role": {
+      "options": {
+        "wall": "Panel na ścianie",
+        "desk": "Na biurku lub stole",
+        "alarm_clock": "Budzik w sypialni"
+      }
+    },
+    "during_call": {
+      "options": {
+        "wait": "Poczekaj, aż się skończy",
+        "show": "Pokaż od razu",
+        "only": "Pokazuj tylko, gdy ktoś dzwoni"
+      }
+    },
+    "tone": {
+      "options": {
+        "neutral": "Neutralny",
+        "info": "Informacja",
+        "done": "Gotowe",
+        "warning": "Ostrzeżenie",
+        "alarm": "Alarm"
+      }
+    },
+    "timer_command": {
+      "options": {
+        "pause": "Pauza",
+        "resume": "Wznów",
+        "add": "Dodaj czas",
+        "stop": "Wyłącz dzwonienie",
+        "cancel": "Anuluj",
+        "cancel_all": "Anuluj wszystkie"
+      }
+    },
+    "alarm_command": {
+      "options": {
+        "snooze": "Drzemka",
+        "dismiss": "Wyłącz"
+      }
+    },
+    "weekday": {
+      "options": {
+        "mon": "Poniedziałek",
+        "tue": "Wtorek",
+        "wed": "Środa",
+        "thu": "Czwartek",
+        "fri": "Piątek",
+        "sat": "Sobota",
+        "sun": "Niedziela"
+      }
+    },
+    "alarm_event": {
+      "options": {
+        "ringing": "Dzwoni",
+        "snoozed": "Włączono drzemkę",
+        "dismissed": "Wyłączono",
+        "unanswered": "Nikt nie wstał"
+      }
+    },
+    "timer_event": {
+      "options": {
+        "started": "Uruchomiony",
+        "finished": "Czas minął",
+        "stopped": "Wyłączono dzwonienie",
+        "cancelled": "Anulowany",
+        "paused": "Wstrzymany",
+        "resumed": "Wznowiony",
+        "extended": "Dodano czas"
+      }
+    },
+    "quiet": {
+      "options": {
+        "never": "Brak",
+        "times": "Między dwiema godzinami",
+        "entity": "Gdy coś w Home Assistant jest włączone",
+        "always": "Zawsze"
+      }
+    },
+    "then": {
+      "options": {
+        "wait": "Poczekaj, aż się skończy",
+        "silent": "Pojawiaj się bez włączania ekranu"
+      }
+    },
+    "kind": {
+      "options": {
+        "card": "Karta na całym ekranie",
+        "clock": "Wiersz na zegarze"
+      }
+    },
+    "when": {
+      "options": {
+        "always": "Zawsze",
+        "times": "Między dwiema godzinami",
+        "entity": "Gdy coś w Home Assistant jest włączone",
+        "never": "Nigdy"
+      }
+    },
+    "transport": {
+      "options": {
+        "tls": "TLS (szyfrowany)",
+        "tcp": "TCP",
+        "udp": "UDP"
+      }
+    },
+    "wake": {
+      "options": {
+        "keep": "Jak ustawiono na tablecie",
+        "always": "Zawsze",
+        "times": "Między dwiema godzinami",
+        "entity": "Gdy coś jest włączone",
+        "never": "Nigdy"
+      }
+    },
+    "locked": {
+      "options": {
+        "keep": "Jak ustawiono na tablecie",
+        "yes": "Tak",
+        "no": "Nie"
+      }
+    },
+    "settings": {
+      "options": {
+        "tiles": "Kafelki",
+        "look": "Kolory i tło",
+        "clock": "Zegar i ekran spoczynkowy",
+        "night": "Noc",
+        "display": "Wyświetlacz"
+      }
+    }
+  },
+  "exceptions": {
+    "no_mqtt": {
+      "message": "MQTT nie jest połączone."
+    },
+    "not_announced": {
+      "message": "Tablet nie zgłosił się jeszcze przez MQTT."
+    },
+    "no_tablet": {
+      "message": "Nie wybrano żadnego tabletu skonfigurowanego tutaj."
+    },
+    "no_tablet_online": {
+      "message": "Żaden z tabletów nie jest osiągalny."
+    },
+    "no_page": {
+      "message": "Nie ma strony o nazwie {page}."
+    },
+    "nothing_to_change": {
+      "message": "Podaj, co zmienić: postęp, odliczanie lub kamery."
+    },
+    "which_timer": {
+      "message": "Podaj, który minutnik, przez nazwę lub id."
+    },
+    "empty_message": {
+      "message": "Nie ma nic do pokazania ani powiedzenia."
+    },
+    "too_many_buttons": {
+      "message": "Maksymalna liczba przycisków w wiadomości: {most}."
+    },
+    "button_twice": {
+      "message": "Dwa przyciski miałyby to samo id: {label}."
+    },
+    "button_without_label": {
+      "message": "Przycisk {number} nie ma nazwy."
+    },
+    "no_camera": {
+      "message": "To nie jest kamera: {entity}"
+    },
+    "too_many_pictures": {
+      "message": "Maksymalna liczba obrazów w wiadomości: {most}."
+    },
+    "progress_or_countdown": {
+      "message": "Nie można użyć jednocześnie postępu i odliczania."
+    },
+    "progress_form": {
+      "message": "Postęp to liczba od 0 do 100 albo spinner."
+    },
+    "too_long": {
+      "message": "Maksymalnie można podać {most}."
+    },
+    "id_form": {
+      "message": "To nie jest id: {id}. Dozwolone są litery bez znaków diakrytycznych, cyfry, kropka, łącznik i podkreślenie."
+    },
+    "alarm_id_form": {
+      "message": "Podaj nazwę albo id z małych liter, cyfr i podkreśleń: {id}"
+    },
+    "too_much_text": {
+      "message": "Maksymalna liczba znaków w komunikacie głosowym: {most}."
+    },
+    "no_language": {
+      "message": "Głos {voice} nie obsługuje języka {language}."
+    },
+    "no_template": {
+      "message": "Nie ma wiadomości o nazwie {name}."
+    },
+    "template_wrong": {
+      "message": "Nie można odczytać wiadomości {name}: {error}"
+    },
+    "no_door": {
+      "message": "Nie ma drzwi o nazwie {name}."
+    },
+    "rings_nowhere": {
+      "message": "Nigdzie nie dzwoni: żaden tablet tych drzwi nie jest teraz osiągalny i nie może dzwonić."
+    },
+    "no_last_day": {
+      "message": "Urlop wymaga ostatniego dnia, nie wcześniejszego niż pierwszy."
+    },
+    "no_music": {
+      "message": "W Music Assistant nie ma stacji ani playlisty o nazwie {name}."
+    },
+    "no_player": {
+      "message": "Żaden z tych tabletów nie ma osiągalnego odtwarzacza."
+    },
+    "which_player": {
+      "message": "Podaj, z którego tabletu ma przejść muzyka: nie gra na żadnym innym albo gra na kilku."
+    }
+  },
+  "issues": {
+    "removed": {
+      "title": "Usunięto: {name}",
+      "fix_flow": {
+        "step": {
+          "init": {
+            "title": "Usunięto: {name}",
+            "description": "Tablet nadal ma tu klucz do podpisanych poleceń, a także użytkownika, jeśli utworzył go asystent. Dopóki jedno i drugie istnieje, jego encje i automatyzacje przez MQTT nadal działają.\n\nUsuń je, jeśli tablet nie jest już używany, zaginął lub został sprzedany. Logowanie do brokera trzeba usunąć w brokerze.",
+            "data": {
+              "delete": "Usuń klucz i użytkownika"
+            }
+          }
+        }
+      }
+    },
+    "key_file": {
+      "title": "Nie można zapisać pliku do podpisywania",
+      "description": "Encje tabletów podpisują swoje polecenia za pomocą `{path}`. Nie udało się zaktualizować tego pliku, ponieważ nie można w nim zapisywać albo nie jest to plik utworzony przez launcher. Przenieś go w inne miejsce i wczytaj integrację ponownie."
+    },
+    "no_player": {
+      "title": "Odtwarzacz muzyki zniknął: {name}",
+      "description": "Tablet odtwarza przez `{player}`, którego Home Assistant nie zna. Dopóki to nie zostanie naprawione, budziki z muzyką dzwonią swoim dźwiękiem.\n\nJeśli Music Assistant został usunięty albo odtwarzacz ma teraz inną nazwę, wybierz go w opcjach tabletu w sekcji Muzyka."
+    },
+    "away": {
+      "title": "{name}: brak kontaktu od godziny",
+      "description": "Budziki i minutniki i tak tam zadzwonią, ale wiadomości nie docierają. Czy tablet jest włączony i połączony z siecią bezprzewodową? Jeśli poza tym działa, sprawdź jego ustawienia w sekcji Połączenie.\n\n[Otwórz KioLauncher]({page})"
+    },
+    "battery": {
+      "title": "Bateria prawie pusta: {name}",
+      "description": "Pozostało {level} % i bateria się nie ładuje. Sprawdź wtyczkę i kabel."
+    },
+    "accessibility": {
+      "title": "{name} nie może już wyłączać ekranu",
+      "description": "Android wyłączył usługę ułatwień dostępu KioLauncher. Dzieje się tak po zatrzymaniu aplikacji lub przez niektóre aplikacje czyszczące. Na tablecie otwórz ustawienia launchera w sekcji Urządzenie i włącz ją ponownie."
+    },
+    "clock": {
+      "title": "Zły czas na zegarze: {name}",
+      "description": "Różni się o ponad 45 sekund od czasu w Home Assistant. Podpisane polecenia są wtedy odrzucane, aby nikt nie mógł powtórzyć starych. Niech oba pobierają czas z sieci. W wydzielonej sieci tablet potrzebuje dostępu do serwera czasu (port UDP 123)."
+    },
+    "key": {
+      "title": "Klucz nie pasuje: {name}",
+      "description": "Tablet nie przyjmuje stąd poleceń. Najprawdopodobniej ktoś utworzył na tablecie nowy klucz albo tablet został zresetowany. Skonfiguruj go ponownie: otwórz tu tablet i wybierz ponowną konfigurację.\n\n[Otwórz KioLauncher]({page})"
+    },
+    "unsigned": {
+      "title": "{name} przyjmuje polecenia od każdego, kto ma dostęp do brokera",
+      "description": "Ktoś wyłączył na tablecie podpisane polecenia. Każdy, kto ma logowanie do twojego brokera, może nim sterować i otworzyć przez niego drzwi. Interkom i wspólne budziki tak nie działają.\n\nNa tablecie otwórz ustawienia w sekcji Połączenie i włącz podpisane polecenia albo skonfiguruj go ponownie.\n\n[Otwórz KioLauncher]({page})"
+    },
+    "plain": {
+      "title": "{name} łączy się bez szyfrowania",
+      "description": "Potwierdzono to podczas konfiguracji. Każdy, kto podsłuchuje w twojej sieci, może odczytać hasła, wiadomości oraz kto i kiedy dzwoni.\n\nAby to teraz zabezpieczyć, dotknij na tablecie Połącz z Home Assistant, potem otwórz tu tablet i wybierz ponowną konfigurację. Asystent pokaże, czego potrzebuje broker.\n\n[Otwórz KioLauncher]({page})"
+    },
+    "certificate": {
+      "title": "Certyfikat brokera {host} wkrótce wygaśnie",
+      "description": "Liczba dni do końca ważności: {days}. Potem tablety mogą już się nie połączyć. Odnów certyfikat, a następnie skonfiguruj tablety ponownie, aby przyjęły nowy. Jeśli utworzył go asystent, utworzy też następny: wybierz ponowną konfigurację tabletu i nie zachowuj w niej połączenia.\n\n[Otwórz KioLauncher]({page})"
+    },
+    "old_intercom": {
+      "title": "Interkom działa podwójnie",
+      "description": "Te automatyzacje powstały ze schematu, który ta integracja zastępuje: {names}. Wszystko dzwoniłoby dwa razy. Wyłącz je, gdy interkom będzie działał przez integrację."
+    }
+  },
+  "services": {
+    "send_message": {
+      "name": "Wyślij wiadomość",
+      "description": "Pokazuje wiadomość na tabletach. Gdy ktoś odpowie na jednym, znika ze wszystkich.",
+      "fields": {
+        "title": {
+          "name": "Tytuł",
+          "description": "Pierwszy wiersz, dużymi literami."
+        },
+        "message": {
+          "name": "Wiadomość",
+          "description": "Do 500 znaków."
+        },
+        "buttons": {
+          "name": "Przyciski",
+          "description": "Do czterech, jako lista nazw."
+        },
+        "cameras": {
+          "name": "Kamery",
+          "description": "Obraz na żywo obok tekstu."
+        },
+        "timeout": {
+          "name": "Znika po",
+          "description": "Bez tego wiadomość zostaje, dopóki ktoś nie odpowie."
+        },
+        "wake": {
+          "name": "Włącz ekran",
+          "description": "Włączone, jeśli nie wyłączysz tego tutaj."
+        },
+        "urgent": {
+          "name": "Pilne",
+          "description": "Dociera także w czasie ciszy."
+        },
+        "only_where_somebody_is": {
+          "name": "Tylko tam, gdzie ktoś jest",
+          "description": "Na podstawie czujników ruchu i obecności w obszarze tabletu. Jeśli żaden nikogo nie wykrył, wiadomość pokazują wszystkie tablety."
+        },
+        "phones_after": {
+          "name": "Na telefony po",
+          "description": "Jeśli do tego czasu nikt nie odpowie albo żaden tablet nie jest osiągalny, wiadomość dostają telefony wybrane dla wszystkich tabletów."
+        },
+        "wait_for_answer": {
+          "name": "Czekaj na odpowiedź",
+          "description": "Automatyzacja działa dalej po dotknięciu przycisku. Odpowiedź jest w danych odpowiedzi akcji."
+        },
+        "during_call": {
+          "name": "Podczas połączenia",
+          "description": "Dotyczy połączeń telefonicznych."
+        },
+        "progress": {
+          "name": "Postęp",
+          "description": "Od 0 do 100 dla paska albo `spinner`."
+        },
+        "countdown": {
+          "name": "Odliczanie",
+          "description": "Pokazuje pozostały czas. Nie dzwoni."
+        },
+        "message_id": {
+          "name": "Id",
+          "description": "To samo id zastępuje wcześniejszą wiadomość. Potrzebne, aby ją zmienić, usunąć lub znaleźć odpowiedź na nią."
+        },
+        "images": {
+          "name": "Obrazy",
+          "description": "Adresy obrazów lub ścieżki w Home Assistant."
+        }
+      }
+    },
+    "send_template": {
+      "name": "Wyślij szablon",
+      "description": "Wysyła wiadomość napisaną raz, we wpisie dla wszystkich tabletów. Bez podania tabletów trafia na te wybrane tam.",
+      "fields": {
+        "template": {
+          "name": "Wiadomość",
+          "description": "Jej nazwa."
+        },
+        "variables": {
+          "name": "Symbole zastępcze",
+          "description": "Wartości dla własnych symboli zastępczych."
+        },
+        "title": {
+          "name": "Tytuł",
+          "description": "Pierwszy wiersz, dużymi literami."
+        },
+        "message": {
+          "name": "Wiadomość",
+          "description": "Do 500 znaków."
+        },
+        "timeout": {
+          "name": "Znika po",
+          "description": "Bez tego wiadomość zostaje, dopóki ktoś nie odpowie."
+        },
+        "progress": {
+          "name": "Postęp",
+          "description": "Od 0 do 100 dla paska albo `spinner`."
+        },
+        "countdown": {
+          "name": "Odliczanie",
+          "description": "Pokazuje pozostały czas. Nie dzwoni."
+        },
+        "wait_for_answer": {
+          "name": "Czekaj na odpowiedź",
+          "description": "Automatyzacja działa dalej po dotknięciu przycisku. Odpowiedź jest w danych odpowiedzi akcji."
+        },
+        "message_id": {
+          "name": "Id",
+          "description": "To samo id zastępuje wcześniejszą wiadomość. Potrzebne, aby ją zmienić, usunąć lub znaleźć odpowiedź na nią."
+        }
+      }
+    },
+    "update_message": {
+      "name": "Zmień wiadomość",
+      "description": "Przesuwa pasek wiadomości lub zmienia jej obrazy, bez ponownego przywoływania kogokolwiek.",
+      "fields": {
+        "message_id": {
+          "name": "Id",
+          "description": "To samo id zastępuje wcześniejszą wiadomość. Potrzebne, aby ją zmienić, usunąć lub znaleźć odpowiedź na nią."
+        },
+        "progress": {
+          "name": "Postęp",
+          "description": "Od 0 do 100 dla paska albo `spinner`."
+        },
+        "countdown": {
+          "name": "Odliczanie",
+          "description": "Pokazuje pozostały czas. Nie dzwoni."
+        },
+        "cameras": {
+          "name": "Kamery",
+          "description": "Te zamiast poprzednich."
+        }
+      }
+    },
+    "remove_message": {
+      "name": "Usuń wiadomość",
+      "description": "Zabiera wiadomość z ekranu.",
+      "fields": {
+        "message_id": {
+          "name": "Id",
+          "description": "To samo id zastępuje wcześniejszą wiadomość. Potrzebne, aby ją zmienić, usunąć lub znaleźć odpowiedź na nią."
+        }
+      }
+    },
+    "show_on_clock": {
+      "name": "Pokaż na zegarze",
+      "description": "Dodaje na zegarze wiersz, który zostaje, dopóki nie zostanie usunięty.",
+      "fields": {
+        "message": {
+          "name": "Tekst",
+          "description": "Do 60 znaków."
+        },
+        "message_id": {
+          "name": "Id",
+          "description": "To samo id zastępuje wcześniejszą wiadomość. Potrzebne, aby ją zmienić, usunąć lub znaleźć odpowiedź na nią."
+        },
+        "tone": {
+          "name": "Rodzaj",
+          "description": "Decyduje o kolorze i o tym, co jest pierwsze."
+        },
+        "icon": {
+          "name": "Ikona",
+          "description": "Ikona zaczynająca się od mdi:"
+        },
+        "category": {
+          "name": "Grupa",
+          "description": "Wiersze z tej samej grupy pokazują się na zmianę."
+        },
+        "timeout": {
+          "name": "Znika po",
+          "description": "Po jednym dniu, jeśli nic nie ustawisz."
+        },
+        "progress": {
+          "name": "Postęp",
+          "description": "Od 0 do 100 dla paska albo `spinner`."
+        },
+        "countdown": {
+          "name": "Odliczanie",
+          "description": "Pokazuje pozostały czas. Nie dzwoni."
+        }
+      }
+    },
+    "remove_from_clock": {
+      "name": "Usuń z zegara",
+      "description": "Usuwa wiersz z zegara.",
+      "fields": {
+        "message_id": {
+          "name": "Id",
+          "description": "To samo id zastępuje wcześniejszą wiadomość. Potrzebne, aby ją zmienić, usunąć lub znaleźć odpowiedź na nią."
+        }
+      }
+    },
+    "announce": {
+      "name": "Ogłoś",
+      "description": "Mówi przez tablety. Odpowiedź akcji podaje, gdzie było słychać, a gdzie nie.",
+      "fields": {
+        "message": {
+          "name": "Tekst",
+          "description": "Co ma zostać powiedziane."
+        },
+        "sound": {
+          "name": "Dźwięk przed",
+          "description": "Adres lub ścieżka w Home Assistant."
+        },
+        "volume": {
+          "name": "Głośność",
+          "description": "W przeciwnym razie głośność tabletu."
+        },
+        "urgent": {
+          "name": "Pilne",
+          "description": "Słychać go także w czasie ciszy."
+        },
+        "show_text": {
+          "name": "Pokaż tekst",
+          "description": "Jako wiadomość, przez dziesięć minut."
+        },
+        "until_confirmed": {
+          "name": "Powtarzaj do potwierdzenia",
+          "description": "Powtarza co 45 sekund, najwyżej dziesięć razy, dopóki ktoś nie dotknie OK."
+        },
+        "message_id": {
+          "name": "Id",
+          "description": "Dotyczy wiadomości z tekstem. Usunięcie tej wiadomości kończy powtarzanie."
+        },
+        "speakers": {
+          "name": "Inne głośniki",
+          "description": "Też mają to powiedzieć."
+        },
+        "wake": {
+          "name": "Włącz ekran",
+          "description": "Włączone, jeśli nie wyłączysz tego tutaj."
+        },
+        "language": {
+          "name": "Język",
+          "description": "W przeciwnym razie język asystenta głosowego."
+        },
+        "engine": {
+          "name": "Silnik mowy",
+          "description": "W przeciwnym razie język asystenta głosowego."
+        }
+      }
+    },
+    "show_page": {
+      "name": "Pokaż stronę",
+      "description": "Otwiera widok pulpitu, kafelki lub zegar.",
+      "fields": {
+        "page": {
+          "name": "Strona",
+          "description": "Nazwa taka jak na liście wyboru tabletu, ścieżka, np. /lovelace/cameras, albo `clock` lub `apps`."
+        },
+        "duration": {
+          "name": "Na jak długo",
+          "description": "Potem wraca, chyba że ktoś przeszedł już gdzie indziej."
+        }
+      }
+    },
+    "start_timer": {
+      "name": "Uruchom minutnik",
+      "description": "Uruchamia minutnik na tabletach.",
+      "fields": {
+        "duration": {
+          "name": "Czas trwania",
+          "description": "Do 24 godzin."
+        },
+        "name": {
+          "name": "Nazwa",
+          "description": "Wyświetlana na zegarze."
+        },
+        "timer_id": {
+          "name": "Id",
+          "description": "W przeciwnym razie tworzone z nazwy. To samo id uruchamia minutnik od nowa."
+        }
+      }
+    },
+    "control_timer": {
+      "name": "Steruj minutnikiem",
+      "description": "Wstrzymuje, kończy lub przedłuża minutnik.",
+      "fields": {
+        "command": {
+          "name": "Co zrobić",
+          "description": "Zatrzymanie dotyczy minutnika, który dzwoni."
+        },
+        "name": {
+          "name": "Nazwa",
+          "description": "Taka, jak podana przy uruchomieniu."
+        },
+        "timer_id": {
+          "name": "Id",
+          "description": "Zamiast nazwy."
+        },
+        "duration": {
+          "name": "Czas do dodania",
+          "description": "Tylko przy dodawaniu."
+        }
+      }
+    },
+    "set_alarm": {
+      "name": "Ustaw budzik",
+      "description": "Tworzy budzik lub go zmienia. Zmienia się tylko to, co podasz.",
+      "fields": {
+        "name": {
+          "name": "Nazwa",
+          "description": "Zmieniany jest budzik z id utworzonym z tej nazwy."
+        },
+        "alarm_id": {
+          "name": "Id",
+          "description": "Zamiast nazwy."
+        },
+        "time": {
+          "name": "Godzina",
+          "description": "Wymagana dla nowego budzika."
+        },
+        "days": {
+          "name": "Dni",
+          "description": "Brak oznacza jeden raz."
+        },
+        "date": {
+          "name": "Data",
+          "description": "Dla budzika, który dzwoni raz."
+        },
+        "enabled": {
+          "name": "Włączony",
+          "description": "Włącza lub wyłącza budzik."
+        },
+        "snooze_minutes": {
+          "name": "Czas drzemki",
+          "description": "Minuty."
+        },
+        "insist": {
+          "name": "Ochrona przed zaspaniem",
+          "description": "Robi się głośny i wraca, jeśli nikt nie reaguje."
+        },
+        "skip_next": {
+          "name": "Pomiń najbliższy raz",
+          "description": "Dla budzika, który się powtarza."
+        },
+        "music": {
+          "name": "Muzyka",
+          "description": "Nazwa stacji lub playlisty z Music Assistant do budzenia. „off” ją usuwa. Jeśli muzyka się nie włączy, zadzwoni dźwięk."
+        }
+      }
+    },
+    "delete_alarm": {
+      "name": "Usuń budzik",
+      "description": "Usuwa budzik.",
+      "fields": {
+        "alarm_id": {
+          "name": "Id",
+          "description": "Jak na liście budzików."
+        }
+      }
+    },
+    "control_alarm": {
+      "name": "Włącz drzemkę lub wyłącz budzik",
+      "description": "Dotyczy budzika, który dzwoni.",
+      "fields": {
+        "command": {
+          "name": "Co zrobić",
+          "description": "Wyłączenie kończy też oczekujące drzemki."
+        }
+      }
+    },
+    "ring": {
+      "name": "Zadzwoń do drzwi",
+      "description": "Dzwoni na tabletach przypisanych do drzwi, z ich kamerami i przyciskami. Odpowiedź akcji wymienia te tablety.",
+      "fields": {
+        "door": {
+          "name": "Drzwi",
+          "description": "Drzwi z wpisu dla wszystkich tabletów."
+        }
+      }
+    },
+    "set_vacation": {
+      "name": "Ustaw urlop",
+      "description": "Powtarzające się budziki milczą od pierwszego do ostatniego dnia. Bez podania dni urlop się kończy.",
+      "fields": {
+        "first_day": {
+          "name": "Pierwszy dzień",
+          "description": "Puste: od teraz."
+        },
+        "last_day": {
+          "name": "Ostatni dzień",
+          "description": "Następnego dnia budziki znów dzwonią."
+        }
+      }
+    },
+    "play_music": {
+      "name": "Odtwórz muzykę",
+      "description": "Odtwarza na tabletach stację radiową lub playlistę z Music Assistant, synchronicznie tam, gdzie odtwarzacze to potrafią.",
+      "fields": {
+        "music": {
+          "name": "Muzyka",
+          "description": "Nazwa stacji lub playlisty jak na liście wyboru tabletu albo jej adres w Music Assistant."
+        },
+        "volume": {
+          "name": "Głośność",
+          "description": "W przeciwnym razie bez zmian."
+        },
+        "shuffle": {
+          "name": "Losowo",
+          "description": "W przeciwnym razie bez zmian."
+        },
+        "together": {
+          "name": "Synchronicznie",
+          "description": "Po wyłączeniu każdy tablet gra osobno."
+        }
+      }
+    },
+    "stop_music": {
+      "name": "Zatrzymaj muzykę",
+      "description": "Zatrzymuje odtwarzacze tabletów."
+    },
+    "fetch_music": {
+      "name": "Przenieś muzykę",
+      "description": "Kontynuuje tutaj to, co gra gdzie indziej, a tam zapada cisza.",
+      "fields": {
+        "source": {
+          "name": "Skąd",
+          "description": "Tablet lub odtwarzacz. Niepotrzebne, jeśli muzyka gra tylko w jednym miejscu."
+        }
+      }
+    }
+  },
+  "triggers": {
+    "message_answered": {
+      "name": "Odpowiedziano na wiadomość",
+      "description": "Ktoś dotknął przycisku wiadomości. Liczy się tylko to, co podpisał tablet, i tylko pierwsza odpowiedź.",
+      "fields": {
+        "message_id": {
+          "name": "Id wiadomości",
+          "description": "Puste: dowolna wiadomość."
+        },
+        "button": {
+          "name": "Przycisk",
+          "description": "Jego id albo nazwa małymi literami. Puste: dowolny."
+        }
+      }
+    },
+    "alarm": {
+      "name": "Budzik",
+      "description": "Coś się stało z budzikiem.",
+      "fields": {
+        "what": {
+          "name": "Co",
+          "description": "Co ma się stać."
+        }
+      }
+    },
+    "timer": {
+      "name": "Minutnik",
+      "description": "Coś się stało z minutnikiem.",
+      "fields": {
+        "what": {
+          "name": "Co",
+          "description": "Co ma się stać."
+        }
+      }
+    },
+    "door_button": {
+      "name": "Przycisk drzwi",
+      "description": "Ktoś dotknął przycisku, gdy dzwoniły drzwi lub podczas rozmowy. Liczy się tylko to, co tablet podpisał w ciągu ostatnich 15 sekund.",
+      "fields": {
+        "door": {
+          "name": "Drzwi",
+          "description": "Puste: dowolne drzwi."
+        },
+        "button": {
+          "name": "Przycisk",
+          "description": "Jego numer, od 1 do 4. Puste: dowolny."
+        }
+      }
+    }
+  },
+  "entity": {
+    "select": {
+      "display_page": {
+        "name": "Strona",
+        "state": {
+          "clock": "Zegar",
+          "apps": "Kafelki"
+        }
+      },
+      "music": {
+        "name": "Muzyka",
+        "state": {
+          "off": "Nic"
+        }
+      }
+    },
+    "switch": {
+      "displays": {
+        "name": "Ekrany"
+      },
+      "night_mode": {
+        "name": "Tryb nocny"
+      }
+    },
+    "text": {
+      "announcement": {
+        "name": "Komunikat głosowy"
+      }
+    },
+    "update": {
+      "launcher": {
+        "name": "Launcher"
+      }
+    },
+    "sensor": {
+      "condition": {
+        "name": "Stan",
+        "state": {
+          "fine": "W porządku",
+          "offline": "Nieosiągalny",
+          "wrong_key": "Klucz nie pasuje",
+          "unsigned": "Podpisy wyłączone",
+          "unencrypted": "Bez szyfrowania"
+        },
+        "state_attributes": {
+          "version": {
+            "name": "Wersja"
+          },
+          "role": {
+            "name": "Rola",
+            "state": {
+              "wall": "Ściana",
+              "desk": "Biurko",
+              "alarm_clock": "Budzik"
+            }
+          },
+          "profile": {
+            "name": "Profil"
+          },
+          "differs_in": {
+            "name": "Różni się w"
+          }
+        }
+      },
+      "reachable": {
+        "name": "Osiągalne tablety",
+        "unit_of_measurement": "tabl.",
+        "state_attributes": {
+          "tablets": {
+            "name": "Tablety"
+          },
+          "not_reachable": {
+            "name": "Nieosiągalny"
+          },
+          "without_room": {
+            "name": "Bez obszaru"
+          }
+        }
+      },
+      "last_announcement": {
+        "name": "Ostatni komunikat głosowy",
+        "state_attributes": {
+          "heard": {
+            "name": "Słychać"
+          },
+          "not_heard": {
+            "name": "Nie słychać"
+          }
+        }
+      }
+    },
+    "event": {
+      "bell": {
+        "name": "Dzwonek",
+        "state_attributes": {
+          "event_type": {
+            "state": {
+              "ring": "Dzwoni",
+              "answered": "Odebrano",
+              "unanswered": "Nikt nie odebrał",
+              "button": "Dotknięto przycisku",
+              "ended": "Zakończono",
+              "failed": "Brak połączenia"
+            }
+          }
+        }
+      }
+    },
+    "button": {
+      "ring": {
+        "name": "Zadzwoń na próbę"
+      },
+      "apply_profiles": {
+        "name": "Zastosuj profile"
+      }
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Opcje",
+        "data": {
+          "phones": "Telefony",
+          "sound": "Dźwięk przed komunikatami głosowymi",
+          "check_updates": "Szukaj nowych wersji launchera",
+          "everybody": "Nazwa do dzwonienia na wszystkie tablety",
+          "ring_time": "Tablety dzwonią przez"
+        },
+        "data_description": {
+          "phones": "Dostają wiadomości, na które nikt nie odpowie na tablecie, jeśli wiadomość tego wymaga.",
+          "sound": "Adres lub ścieżka w Home Assistant, np. {example}.",
+          "check_updates": "Pyta GitHub raz dziennie. Instalacja odbywa się na tablecie.",
+          "everybody": "Dostępne od trzech tabletów. Rozmowę dostaje ten, kto odbierze pierwszy. Puste: niedostępne."
+        },
+        "menu_options": {
+          "messages": "Wiadomości i komunikaty głosowe",
+          "voice": "Asystent głosowy",
+          "timers": "Minutniki",
+          "intercom": "Interkom",
+          "directory": "Książka telefoniczna",
+          "music": "Muzyka",
+          "photos": "Zdjęcia",
+          "backup": "Przywróć kopię zapasową",
+          "profile": "Profil"
+        }
+      },
+      "times": {
+        "title": "Kiedy",
+        "data": {
+          "from": "Od",
+          "until": "Do"
+        },
+        "description": "**{what}** między tymi godzinami."
+      },
+      "entity": {
+        "title": "Kiedy",
+        "description": "**{what}**, gdy to jest włączone.",
+        "data": {
+          "entity": "Encja"
+        },
+        "data_description": {
+          "entity": "Na przykład harmonogram lub przełącznik. Jeśli jest niedostępna, czas ciszy nie obowiązuje i można dzwonić do tabletu."
+        }
+      },
+      "messages": {
+        "title": "Wiadomości i komunikaty głosowe",
+        "description": "Budziki i minutniki dzwonią zawsze. To, co oznaczone jako pilne, zawsze dociera.",
+        "data": {
+          "quiet": "Czas ciszy",
+          "then": "Wiadomości w czasie ciszy",
+          "announce_volume": "Głośność komunikatów głosowych"
+        },
+        "data_description": {
+          "quiet": "Komunikaty głosowe są wtedy pomijane.",
+          "announce_volume": "Puste: jak ustawiono na tablecie."
+        }
+      },
+      "intercom": {
+        "title": "Interkom",
+        "description": "Interkom musi być włączony także na tablecie, w jego ustawieniach w sekcji „Głos i dźwięk”. Mikrofon włącza się tylko wtedy, gdy ktoś dotknie tabletu.",
+        "data": {
+          "on": "Uczestniczy w interkomie",
+          "name": "Nazwa widoczna dla innych",
+          "whom": "Do kogo może dzwonić",
+          "reachable": "Inni mogą do niego dzwonić",
+          "calls": "Może dzwonić do innych",
+          "doors": "Drzwi dzwonią tutaj"
+        },
+        "data_description": {
+          "name": "Puste: nazwa jego obszaru.",
+          "whom": "Brak wyboru oznacza wszystkich.",
+          "doors": "Drzwi z Home Assistant. Drzwi w centrali telefonicznej dzwonią zawsze, gdy nawiązują połączenie."
+        }
+      },
+      "directory": {
+        "title": "Książka telefoniczna",
+        "description": "Dla tabletów z aplikacją telefonu. Tablet pokazuje nowe nazwy i numery jako propozycję, którą ktoś tam przyjmuje. Zastępuje ona wtedy jego własną listę.",
+        "data": {
+          "sip_number": "Numer tego tabletu",
+          "on": "Proponuj numery z książki telefonicznej",
+          "who": "Kogo"
+        },
+        "data_description": {
+          "sip_number": "Numer, pod którym zna go centrala telefoniczna. Dzięki niemu tablet trafia do książki telefonicznej innych.",
+          "who": "Brak wyboru oznacza wszystkich, do ośmiu. Telefony dodaje się we wpisie dla wszystkich tabletów."
+        }
+      },
+      "voice": {
+        "title": "Asystent głosowy",
+        "description": "Samego asystenta głosowego włącza się na tablecie lub podczas jego konfiguracji. Potrzebuje mikrofonu, na który może zezwolić tylko ktoś przy tablecie.",
+        "data": {
+          "pipeline": "Asystent, który odpowiada",
+          "wake": "Czekaj na słowo wybudzające",
+          "locked": "Używaj go także przy zablokowanym tablecie"
+        },
+        "data_description": {
+          "pipeline": "Puste: jak ustawiono na tablecie.",
+          "wake": "Podczas oczekiwania mikrofon jest włączony. Tablet sam nasłuchuje i nic nie wysyła, dopóki nie usłyszy słowa. Jeśli ktoś wyłączy to na tablecie, pozostaje wyłączone do następnego rozpoczęcia tego czasu albo do ponownego wybrania tutaj.",
+          "locked": "Każdy przed tabletem może wtedy do niego mówić."
+        }
+      },
+      "timers": {
+        "title": "Minutniki",
+        "description": "Minutniki tego tabletu mogą działać także na innych. Tam też dzwonią i można je wstrzymać lub zakończyć z każdego miejsca.",
+        "data": {
+          "timers_on": "Pokazuj jego minutniki także na"
+        }
+      },
+      "music": {
+        "title": "Muzyka",
+        "description": "Muzyka pochodzi z Music Assistant i jest odtwarzana przez aplikację Squeezelite na tablecie. Wpisz w tej aplikacji:\n\n- Serwer: {server}\n- Nazwa: {name}\n\nPotem ją uruchom, a tablet pojawi się poniżej jako odtwarzacz.",
+        "data": {
+          "player": "Odtwarzacz tego tabletu",
+          "autostart": "Uruchamiaj aplikację razem z tabletem",
+          "player_room": "Trzymaj odtwarzacz w obszarze tabletu",
+          "try": "Wypowiedz tam nazwę tabletu"
+        },
+        "data_description": {
+          "player": "Puste: brak muzyki na tym tablecie. Budziki dzwonią wtedy swoim dźwiękiem.",
+          "player_room": "Dzięki temu „włącz radio” powiedziane do tabletu słychać właśnie tam.",
+          "try": "Aby usłyszeć, czy to ten właściwy. Potem ta strona wraca."
+        }
+      },
+      "photos": {
+        "title": "Zdjęcia",
+        "description": "Album tego tabletu: **{album}**. Albumy tworzy się i zmienia we wpisie dla wszystkich tabletów.",
+        "data": {
+          "show": "Pokazuj zegar ze zdjęciami",
+          "seconds": "Czas wyświetlania zdjęcia",
+          "captions": "Pokazuj miejsce i datę"
+        },
+        "data_description": {
+          "show": "Zdjęcia widać także wtedy, gdy tablet jest zablokowany."
+        }
+      },
+      "backup": {
+        "title": "Przywróć kopię zapasową",
+        "description": "Wygląd, kafelki i budziki tabletu są zapisywane raz dziennie, jeśli coś się zmieniło; przechowywanych jest dziesięć ostatnich kopii. Nigdy nie ma w nich haseł, kluczy, numerów, kodów do drzwi ani wyboru zdjęć.\n\nBudziki utworzone później zostają.",
+        "data": {
+          "state": "Z dnia"
+        }
+      },
+      "profile": {
+        "title": "Profil",
+        "description": "Ten tablet ma profil **{profile}**. To, co tu wybierzesz, zachowuje jako własne.",
+        "data": {
+          "own_groups": "Zachowuje własne"
+        }
+      }
+    },
+    "error": {
+      "number_form": "To nie jest numer, pod który można zadzwonić.",
+      "no_voice": "Home Assistant nie ma głosu, którym można to wypróbować. Zamiast tego odtwórz coś w Music Assistant."
+    },
+    "abort": {
+      "not_online": "Tablet jest w tej chwili nieosiągalny."
+    }
+  },
+  "config_subentries": {
+    "alarm": {
+      "entry_type": "Wspólny budzik",
+      "initiate_flow": {
+        "user": "Udostępnij budzik",
+        "reconfigure": "Zmień wspólny budzik"
+      },
+      "step": {
+        "user": {
+          "title": "Ten sam budzik na kilku tabletach",
+          "description": "Zmiana na jednym tablecie zmienia go na wszystkich. Każdy tablet dzwoni sam, także bez sieci. Każdy zachowuje własny dźwięk i głośność.",
+          "data": {
+            "alarm": "Budzik",
+            "tablets": "Tablety",
+            "together": "Wyłączenie lub drzemka dotyczy wszystkich"
+          },
+          "data_description": {
+            "together": "Wyłączone: każdy tablet dzwoni, dopóki ktoś przy nim go nie wyłączy."
+          }
+        },
+        "reconfigure": {
+          "title": "Ten sam budzik na kilku tabletach",
+          "description": "Tablet, który usuniesz, zachowuje budzik jako własny.",
+          "data": {
+            "tablets": "Tablety",
+            "together": "Wyłączenie lub drzemka dotyczy wszystkich"
+          }
+        }
+      },
+      "abort": {
+        "no_alarms": "Żaden tablet nie ma budzika, który można udostępnić. Najpierw utwórz go na tablecie.",
+        "reconfigure_successful": "Zmieniono wspólny budzik."
+      }
+    },
+    "group": {
+      "entry_type": "Grupa",
+      "initiate_flow": {
+        "user": "Dodaj grupę",
+        "reconfigure": "Zmień grupę"
+      },
+      "step": {
+        "user": {
+          "title": "Grupa",
+          "data": {
+            "name": "Nazwa",
+            "tablets": "Tablety"
+          },
+          "description": "Grupa dostaje własne przełączniki i można ją wybierać w akcjach."
+        },
+        "reconfigure": {
+          "title": "Grupa",
+          "data": {
+            "name": "Nazwa",
+            "tablets": "Tablety"
+          }
+        }
+      },
+      "error": {
+        "no_name": "Nadaj nazwę.",
+        "name_taken": "Taka nazwa już istnieje.",
+        "no_tablets": "Wybierz co najmniej jeden tablet."
+      },
+      "abort": {
+        "reconfigure_successful": "Zmieniono grupę."
+      }
+    },
+    "message": {
+      "entry_type": "Wiadomość",
+      "initiate_flow": {
+        "user": "Dodaj wiadomość",
+        "reconfigure": "Zmień wiadomość"
+      },
+      "step": {
+        "user": {
+          "title": "Wiadomość",
+          "description": "Wszystko można zmienić w kolejnych krokach.",
+          "data": {
+            "start": "Zacznij od"
+          }
+        },
+        "text": {
+          "title": "Treść",
+          "description": "{name} to nazwa encji wybranej w następnym kroku, a {state} to jej stan. Można używać wszystkich szablonów Home Assistant.",
+          "data": {
+            "name": "Nazwa wiadomości",
+            "kind": "Pokazywana jako",
+            "title": "Tytuł",
+            "message": "Tekst",
+            "buttons": "Przyciski",
+            "cameras": "Kamery",
+            "icon": "Ikona",
+            "tone": "Rodzaj",
+            "progress": "Postęp"
+          },
+          "data_description": {
+            "name": "Pod tą nazwą wywołuje ją akcja Wyślij szablon.",
+            "buttons": "Do czterech. Tylko na karcie.",
+            "cameras": "Tylko na karcie.",
+            "icon": "Tylko na zegarze.",
+            "tone": "Tylko na zegarze. Decyduje o kolorze i o tym, co jest pierwsze.",
+            "progress": "Od 0 do 100 albo puste."
+          }
+        },
+        "when": {
+          "title": "Gdzie i kiedy",
+          "description": "Z encją wiadomość pojawia się i znika sama. Bez niej wysyłają ją automatyzacje.",
+          "data": {
+            "tablets": "Tablety",
+            "entity": "Pokazywana z powodu",
+            "state": "Dopóki stan to",
+            "below": "Dopóki wartość jest poniżej",
+            "for": "Dopiero po",
+            "timeout": "Znika po",
+            "urgent": "Pilne",
+            "only_where_somebody_is": "Tylko tam, gdzie ktoś jest",
+            "phones_after": "Na telefony po"
+          },
+          "data_description": {
+            "tablets": "Brak wyboru oznacza wszystkie.",
+            "state": "Puste oznacza „on” (włączone).",
+            "urgent": "Dociera także w czasie ciszy.",
+            "phones_after": "Jeśli do tego czasu nikt nie odpowie. Telefony wybiera się w opcjach."
+          }
+        },
+        "check": {
+          "title": "Tak teraz brzmi",
+          "description": "**{title}**\n\n{text}\n\n{sent}",
+          "menu_options": {
+            "save": "Zapisz",
+            "test": "Wyślij na próbę",
+            "text": "Zmień"
+          }
+        }
+      },
+      "error": {
+        "no_name": "Nadaj nazwę.",
+        "name_taken": "Taka nazwa już istnieje.",
+        "empty_message": "Podaj tytuł lub tekst.",
+        "state_or_below": "Albo stan, albo liczba.",
+        "button_without_label": "Jeden z przycisków nie ma nazwy.",
+        "button_twice": "Dwa przyciski mają tę samą nazwę.",
+        "too_many_buttons": "Najwyżej cztery przyciski."
+      },
+      "abort": {
+        "reconfigure_successful": "Zmieniono wiadomość."
+      }
+    },
+    "door": {
+      "entry_type": "Drzwi",
+      "initiate_flow": {
+        "user": "Dodaj drzwi",
+        "reconfigure": "Zmień drzwi"
+      },
+      "step": {
+        "user": {
+          "title": "Drzwi",
+          "description": "Co dzwoni, wybiera się w automatyzacji, najlepiej ze schematem dla dzwonków do drzwi.",
+          "data": {
+            "name": "Nazwa",
+            "camera": "Kamera przy drzwiach",
+            "cameras": "Więcej kamer",
+            "sip": "Numery lub nazwy w centrali telefonicznej",
+            "buttons": "Przyciski",
+            "confirm": "Zamek lub czujnik otwarcia"
+          },
+          "data_description": {
+            "camera": "Z jej dźwiękiem, a także z twoim, jeśli to potrafi.",
+            "cameras": "Pokazywane obok, w tej kolejności, bez dźwięku.",
+            "sip": "Gdy któryś z nich dzwoni przez telefon, tablet pokazuje kamery tych drzwi.",
+            "buttons": "Do czterech. Pierwszy służy do otwierania. Co robią, wybiera się w automatyzacji.",
+            "confirm": "Po naciśnięciu pierwszego przycisku tablet informuje, czy drzwi naprawdę się otworzyły."
+          }
+        },
+        "where": {
+          "title": "Gdzie dzwoni",
+          "data": {
+            "tablets": "Tablety",
+            "ring_time": "Dzwoni przez",
+            "more_tablets": "Jeśli nikt nie odbierze, także na",
+            "more_after": "Po",
+            "bring_in": "Innych można włączyć do rozmowy"
+          },
+          "data_description": {
+            "tablets": "Brak wyboru oznacza wszystkie. Każdy tablet może mieć w swoich opcjach własne godziny.",
+            "bring_in": "Widzą i słyszą wtedy drzwi. Naraz rozmawia z nimi tylko jeden tablet."
+          }
+        },
+        "camera_talks": {
+          "title": "Kamera",
+          "description": "{camera}: kamera ma obraz i dźwięk i można przez nią rozmawiać.",
+          "menu_options": {
+            "save": "Zapisz",
+            "again": "Sprawdź ponownie"
+          }
+        },
+        "camera_listens": {
+          "title": "Kamera",
+          "description": "{camera}: kamera ma obraz i dźwięk. Nie można przez nią rozmawiać: ani ona, ani jej integracja tego nie oferuje.",
+          "menu_options": {
+            "save": "Zapisz",
+            "again": "Sprawdź ponownie"
+          }
+        },
+        "camera_labs": {
+          "title": "Kamera",
+          "description": "{camera}: kamera ma obraz i dźwięk i można by przez nią rozmawiać. Włącz „Dwukierunkowe przesyłanie dźwięku” w Ustawienia → System → Laboratorium.",
+          "menu_options": {
+            "save": "Zapisz",
+            "again": "Sprawdź ponownie"
+          }
+        },
+        "camera_silent": {
+          "title": "Kamera",
+          "description": "{camera}: kamera ma obraz, ale bez dźwięku, ponieważ Home Assistant nie oferuje dla niej WebRTC.",
+          "menu_options": {
+            "save": "Zapisz",
+            "again": "Sprawdź ponownie"
+          }
+        },
+        "camera_picture": {
+          "title": "Kamera",
+          "description": "{camera}: kamera pokazuje tylko pojedyncze obrazy, bez dźwięku.",
+          "menu_options": {
+            "save": "Zapisz",
+            "again": "Sprawdź ponownie"
+          }
+        },
+        "camera_gone": {
+          "title": "Kamera",
+          "description": "{camera}: kamera jest teraz niedostępna, więc nic nie można o niej powiedzieć.",
+          "menu_options": {
+            "save": "Zapisz",
+            "again": "Sprawdź ponownie"
+          }
+        }
+      },
+      "error": {
+        "no_name": "Nadaj nazwę.",
+        "name_taken": "Taka nazwa już istnieje.",
+        "no_time": "Podaj, po jakim czasie.",
+        "too_late": "Prawie by już nie dzwoniło. Wybierz mniej albo wydłuż czas dzwonienia.",
+        "button_without_label": "Jeden z przycisków nie ma nazwy.",
+        "button_twice": "Dwa przyciski mają tę samą nazwę.",
+        "too_many_buttons": "Najwyżej cztery przyciski."
+      },
+      "abort": {
+        "reconfigure_successful": "Zmieniono drzwi."
+      }
+    },
+    "phone": {
+      "entry_type": "Telefon",
+      "initiate_flow": {
+        "user": "Dodaj telefon",
+        "reconfigure": "Zmień telefon"
+      },
+      "step": {
+        "user": {
+          "title": "Telefon",
+          "data": {
+            "name": "Nazwa",
+            "number": "Numer"
+          },
+          "description": "Zwykły telefon w twojej centrali telefonicznej. Tablety z aplikacją telefonu mogą mieć go na swojej liście; ustawia się to w opcjach każdego tabletu."
+        },
+        "reconfigure": {
+          "title": "Telefon",
+          "data": {
+            "name": "Nazwa",
+            "number": "Numer"
+          }
+        }
+      },
+      "error": {
+        "no_name": "Nadaj nazwę bez znaku równości.",
+        "name_taken": "Taka nazwa już istnieje.",
+        "number_form": "To nie jest numer, pod który można zadzwonić."
+      },
+      "abort": {
+        "reconfigure_successful": "Zmieniono telefon."
+      }
+    },
+    "album": {
+      "entry_type": "Album",
+      "initiate_flow": {
+        "user": "Dodaj album",
+        "reconfigure": "Zmień album"
+      },
+      "step": {
+        "user": {
+          "title": "Zdjęcia dla zegara",
+          "description": "Album pokazują wszystkie tablety, które tu wybierzesz. To, co do niego dodasz lub z niego usuniesz, samo pojawi się na nich wszystkich w ciągu dziesięciu minut.",
+          "data": {
+            "name": "Nazwa",
+            "tablets": "Tablety",
+            "later": "Także dla tabletów dodanych później"
+          },
+          "data_description": {
+            "tablets": "Każdy tablet pokazuje jeden album. Zostaje usunięty z tego, który ma teraz."
+          }
+        },
+        "reconfigure": {
+          "title": "Zdjęcia dla zegara",
+          "description": "Tablet, który usuniesz, nie pokazuje zdjęć, dopóki nie dostanie innego albumu.",
+          "data": {
+            "name": "Nazwa",
+            "tablets": "Tablety",
+            "later": "Także dla tabletów dodanych później"
+          },
+          "data_description": {
+            "tablets": "Każdy tablet pokazuje jeden album. Zostaje usunięty z tego, który ma teraz."
+          }
+        },
+        "sources": {
+          "title": "Gdzie są zdjęcia",
+          "description": "Dotychczas:\n\n{sources}",
+          "menu_options": {
+            "preview": "Obejrzyj i zapisz",
+            "folder": "Dodaj folder do przesyłania",
+            "media": "Dodaj istniejący folder lub album",
+            "leave_out": "Usuń coś z albumu"
+          }
+        },
+        "folder": {
+          "title": "Folder na zdjęcia",
+          "description": "Jeśli go nie ma, zostanie utworzony. Zdjęcia, które już w nim są, będą pokazywane i nigdy nie zostaną przeniesione ani usunięte.\n\nHome Assistant może pokazywać media z: {allowed}. Dla innego miejsca, np. dysku sieciowego, dodaj je do `configuration.yaml` i uruchom Home Assistant ponownie:\n\n```\n{lines}\n```",
+          "data": {
+            "path": "Folder na komputerze z Home Assistant"
+          }
+        },
+        "media": {
+          "title": "Wybierz folder lub album",
+          "description": "Jesteś tutaj: **{where}**\n\nTo, co jest w folderze, należy do niego. Usługi takie jak Immich pojawiają się tutaj po skonfigurowaniu ich w Home Assistant.",
+          "data": {
+            "folder": "Folder"
+          }
+        },
+        "leave_out": {
+          "title": "Usuń coś z albumu",
+          "description": "Zdjęcia zostają tam, gdzie są, album po prostu ich nie pokazuje.",
+          "data": {
+            "folders": "Usuń z albumu"
+          }
+        },
+        "preview": {
+          "title": "Co pokazują tablety",
+          "description": "{notes}\n\n{pictures}\n\nZdjęcia widać także wtedy, gdy tablet jest zablokowany."
+        }
+      },
+      "error": {
+        "no_name": "Wymagana jest nazwa.",
+        "name_taken": "Album o tej nazwie już istnieje.",
+        "path_form": "Podaj całą ścieżkę, zaczynającą się od ukośnika i bez `..`.",
+        "path_outside": "Home Assistant nie może pokazywać mediów stamtąd. Co dodać, opisano powyżej.",
+        "path_missing": "Miejsce, w którym ma być ten folder, nie istnieje. Czy dysk jest podłączony?",
+        "path_closed": "Home Assistant nie może odczytać ani utworzyć tego folderu.",
+        "not_opened": "Nie udało się tego otworzyć."
+      },
+      "abort": {
+        "no_media": "Home Assistant nie pokazuje mediów. Dodaj `media_source:` do `configuration.yaml` i uruchom go ponownie.",
+        "reconfigure_successful": "Zmieniono album."
+      }
+    },
+    "profile": {
+      "entry_type": "Profil",
+      "initiate_flow": {
+        "user": "Dodaj profil",
+        "reconfigure": "Zmień profil"
+      },
+      "step": {
+        "user": {
+          "title": "Ten sam wygląd na kilku tabletach",
+          "description": "Ustaw jeden tablet tak, jak lubisz, a potem przekaż jego wygląd innym. Zmiana zrobiona później na tablecie tam zostaje. Jest pokazywana jako różnica, a „Zastosuj profile” przywraca wygląd.",
+          "data": {
+            "name": "Nazwa",
+            "source": "Weź wygląd z",
+            "groups": "Co do niego należy",
+            "tablets": "Tablety, które go dostaną"
+          },
+          "data_description": {
+            "tablets": "Każdy tablet ma jeden profil. Zostaje usunięty z tego, który ma teraz."
+          }
+        },
+        "reconfigure": {
+          "title": "Ten sam wygląd na kilku tabletach",
+          "description": "Zapisanie ponownie przekazuje profil jego tabletom.",
+          "data": {
+            "name": "Nazwa",
+            "source": "Weź wygląd z",
+            "groups": "Co do niego należy",
+            "tablets": "Tablety, które go dostaną"
+          },
+          "data_description": {
+            "source": "Puste: profil zachowuje dotychczasowy wygląd.",
+            "tablets": "Każdy tablet ma jeden profil. Zostaje usunięty z tego, który ma teraz."
+          }
+        },
+        "check": {
+          "title": "Co się zmieni",
+          "description": "{changes}\n\nMikrofon, kamera, blokada, telefon, adresy i zdjęcia nigdy nie są częścią profilu."
+        }
+      },
+      "error": {
+        "no_name": "Wymagana jest nazwa.",
+        "name_taken": "Profil o tej nazwie już istnieje.",
+        "no_groups": "Wybierz co najmniej jedną pozycję."
+      },
+      "abort": {
+        "nobody_there": "Żaden tablet nie zgłosił jeszcze swoich ustawień.",
+        "reconfigure_successful": "Zmieniono profil."
+      }
+    }
+  }
+}

@@ -19,6 +19,7 @@ them together.
   machine, and your own. They come and go with a sensor by themselves, or are sent by name.
 - Announcements to all tablets and other speakers. Home Assistant says where they were heard and where not.
 - Every tablet has a choice of pages: the clock, the tiles and your dashboards by name.
+- In English, German, French, Spanish, Italian, Dutch, Polish and Portuguese. The translations are made by a machine.
 - Quiet times for each tablet. What is urgent still comes through; alarms and timers always ring.
 - Groups of tablets with their own switches.
 - Actions for timers and alarms, and triggers for answers, alarms and timers that count only what a tablet signed.

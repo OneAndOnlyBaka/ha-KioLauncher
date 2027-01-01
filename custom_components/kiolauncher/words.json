@@ -139,6 +139,264 @@
         "title": "Jemand ist an der Tür",
         "message": "{{ name }}"
       }
+    },
+    "es": {
+      "machine": {
+        "name": "Lavadora terminada",
+        "title": "{{ name }}",
+        "message": "La colada está lista.",
+        "buttons": [
+          "OK"
+        ]
+      },
+      "window": {
+        "name": "Ventana abierta",
+        "message": "Abierto: {{ name }}"
+      },
+      "bin": {
+        "name": "Sacar la basura",
+        "message": "Hay que sacar: {{ state_attr(entity_id, 'message') or name }}"
+      },
+      "parcel": {
+        "name": "Paquete",
+        "title": "Ha llegado un paquete",
+        "message": "{{ name }}",
+        "buttons": [
+          "OK"
+        ]
+      },
+      "battery": {
+        "name": "Batería baja",
+        "message": "{{ name }}: {{ state | round(0) }} %"
+      },
+      "alarm": {
+        "name": "Sistema de alarma",
+        "title": "¡Alarma!",
+        "message": "Se ha disparado: {{ name }}.",
+        "buttons": [
+          "OK"
+        ]
+      },
+      "door": {
+        "name": "Alguien en la puerta",
+        "title": "Hay alguien en la puerta",
+        "message": "{{ name }}"
+      }
+    },
+    "fr": {
+      "machine": {
+        "name": "Lave-linge terminé",
+        "title": "{{ name }}",
+        "message": "Le linge est prêt.",
+        "buttons": [
+          "OK"
+        ]
+      },
+      "window": {
+        "name": "Fenêtre ouverte",
+        "message": "Ouverture : {{ name }}"
+      },
+      "bin": {
+        "name": "Sortir la poubelle",
+        "message": "À sortir : {{ state_attr(entity_id, 'message') or name }}"
+      },
+      "parcel": {
+        "name": "Colis",
+        "title": "Un colis est arrivé",
+        "message": "{{ name }}",
+        "buttons": [
+          "OK"
+        ]
+      },
+      "battery": {
+        "name": "Batterie faible",
+        "message": "{{ name }} : {{ state | round(0) }} %"
+      },
+      "alarm": {
+        "name": "Système d'alarme",
+        "title": "Alarme !",
+        "message": "Déclenchement : {{ name }}.",
+        "buttons": [
+          "OK"
+        ]
+      },
+      "door": {
+        "name": "Quelqu'un à la porte",
+        "title": "Quelqu'un est à la porte",
+        "message": "{{ name }}"
+      }
+    },
+    "it": {
+      "machine": {
+        "name": "Lavatrice finita",
+        "title": "{{ name }}",
+        "message": "Il bucato è pronto.",
+        "buttons": [
+          "OK"
+        ]
+      },
+      "window": {
+        "name": "Finestra aperta",
+        "message": "Da chiudere: {{ name }}"
+      },
+      "bin": {
+        "name": "Mettere fuori i rifiuti",
+        "message": "Da mettere fuori: {{ state_attr(entity_id, 'message') or name }}"
+      },
+      "parcel": {
+        "name": "Pacco",
+        "title": "È arrivato un pacco",
+        "message": "{{ name }}",
+        "buttons": [
+          "OK"
+        ]
+      },
+      "battery": {
+        "name": "Batteria scarica",
+        "message": "{{ name }}: {{ state | round(0) }} %"
+      },
+      "alarm": {
+        "name": "Impianto di allarme",
+        "title": "Allarme!",
+        "message": "È scattato l’allarme: {{ name }}.",
+        "buttons": [
+          "OK"
+        ]
+      },
+      "door": {
+        "name": "Qualcuno alla porta",
+        "title": "C’è qualcuno alla porta",
+        "message": "{{ name }}"
+      }
+    },
+    "nl": {
+      "machine": {
+        "name": "Wasmachine klaar",
+        "title": "{{ name }}",
+        "message": "De was is klaar.",
+        "buttons": [
+          "OK"
+        ]
+      },
+      "window": {
+        "name": "Raam open",
+        "message": "{{ name }} is open"
+      },
+      "bin": {
+        "name": "Afval buitenzetten",
+        "message": "Buitenzetten: {{ state_attr(entity_id, 'message') or name }}"
+      },
+      "parcel": {
+        "name": "Pakket",
+        "title": "Er is een pakket bezorgd",
+        "message": "{{ name }}",
+        "buttons": [
+          "OK"
+        ]
+      },
+      "battery": {
+        "name": "Batterij bijna leeg",
+        "message": "{{ name }}: {{ state | round(0) }} %"
+      },
+      "alarm": {
+        "name": "Alarmsysteem",
+        "title": "Alarm!",
+        "message": "{{ name }} is afgegaan.",
+        "buttons": [
+          "OK"
+        ]
+      },
+      "door": {
+        "name": "Iemand aan de deur",
+        "title": "Er is iemand aan de deur",
+        "message": "{{ name }}"
+      }
+    },
+    "pl": {
+      "machine": {
+        "name": "Pralka skończyła",
+        "title": "{{ name }}",
+        "message": "Pranie jest gotowe.",
+        "buttons": [
+          "OK"
+        ]
+      },
+      "window": {
+        "name": "Otwarte okno",
+        "message": "{{ name }}: otwarte"
+      },
+      "bin": {
+        "name": "Wystaw śmieci",
+        "message": "Do wystawienia: {{ state_attr(entity_id, 'message') or name }}"
+      },
+      "parcel": {
+        "name": "Paczka",
+        "title": "Przyszła paczka",
+        "message": "{{ name }}",
+        "buttons": [
+          "OK"
+        ]
+      },
+      "battery": {
+        "name": "Słaba bateria",
+        "message": "{{ name }}: {{ state | round(0) }} %"
+      },
+      "alarm": {
+        "name": "System alarmowy",
+        "title": "Alarm!",
+        "message": "{{ name }}: wywołano alarm.",
+        "buttons": [
+          "OK"
+        ]
+      },
+      "door": {
+        "name": "Ktoś przy drzwiach",
+        "title": "Ktoś jest przy drzwiach",
+        "message": "{{ name }}"
+      }
+    },
+    "pt": {
+      "machine": {
+        "name": "Máquina de lavar terminou",
+        "title": "{{ name }}",
+        "message": "A roupa está pronta.",
+        "buttons": [
+          "OK"
+        ]
+      },
+      "window": {
+        "name": "Janela aberta",
+        "message": "{{ name }}: por fechar"
+      },
+      "bin": {
+        "name": "Pôr o lixo na rua",
+        "message": "Pôr na rua: {{ state_attr(entity_id, 'message') or name }}"
+      },
+      "parcel": {
+        "name": "Encomenda",
+        "title": "Chegou uma encomenda",
+        "message": "{{ name }}",
+        "buttons": [
+          "OK"
+        ]
+      },
+      "battery": {
+        "name": "Bateria fraca",
+        "message": "{{ name }}: {{ state | round(0) }} %"
+      },
+      "alarm": {
+        "name": "Sistema de alarme",
+        "title": "Alarme!",
+        "message": "{{ name }}: o alarme disparou.",
+        "buttons": [
+          "OK"
+        ]
+      },
+      "door": {
+        "name": "Alguém à porta",
+        "title": "Está alguém à porta",
+        "message": "{{ name }}"
+      }
     }
   },
   "words": {
@@ -223,6 +481,252 @@
       "group_display": "Display",
       "profile_same": "keine Änderung",
       "profile_later": "sobald es verbunden ist"
+    },
+    "es": {
+      "all_tablets": "Todas las tabletas",
+      "empty": "Vacío",
+      "everybody": "Todos",
+      "opened": "La puerta está abierta.",
+      "not_opened": "La puerta no ha confirmado que esté abierta.",
+      "reachable": "Las demás pueden llamarla",
+      "calls": "Puede llamar a las demás",
+      "doors": "Las puertas suenan aquí",
+      "quiet": "Horario de silencio",
+      "ok": "Vale.",
+      "which_tablet": "No sé a qué tableta te refieres.",
+      "no_time": "No he entendido la hora.",
+      "no_minutes": "No he entendido cuántos minutos.",
+      "wake_at": "La alarma está puesta para esta hora: {time}.",
+      "sleep_in": "Minutos que faltan para que termine el temporizador de apagado: {minutes}.",
+      "sleep_off": "El temporizador de apagado está desactivado.",
+      "told_all": "Se lo he dicho a todos.",
+      "told_nobody": "No se lo he podido decir a nadie.",
+      "no_page": "Esa página no existe.",
+      "failed": "No ha funcionado.",
+      "wake": "Espera su palabra de activación",
+      "here_is": "Aquí {name}.",
+      "music_server": "la dirección del equipo en el que funciona Music Assistant",
+      "photos": "Fotos",
+      "this_folder": "✓ Usar esta carpeta",
+      "folder_up": "← Atrás",
+      "photos_found": "Fotos: {number}.",
+      "photos_many": "Más de {number} fotos.",
+      "photos_shut": "Carpetas que no se han podido abrir: {number}.",
+      "photos_lost": "⚠ La carpeta está solo dentro del contenedor de Home Assistant y se perderá con su próxima actualización. Monta allí una carpeta del equipo, por ejemplo como `/media`.",
+      "photos_not_told": "Estas tabletas todavía no toman sus fotos de aquí: {names}. Vuelve a configurarlas una vez y activa las fotos.",
+      "photos_upload": "Para subir fotos: Multimedia → Mis medios → {path}.",
+      "group_tiles": "Mosaicos",
+      "group_look": "Colores y fondo",
+      "group_clock": "Reloj y pantalla de reposo",
+      "group_night": "Noche",
+      "group_display": "Pantalla",
+      "profile_same": "sin cambios",
+      "profile_later": "en cuanto se conecte"
+    },
+    "fr": {
+      "all_tablets": "Toutes les tablettes",
+      "empty": "Vide",
+      "everybody": "Tout le monde",
+      "opened": "La porte est ouverte.",
+      "not_opened": "La porte n'a pas confirmé qu'elle est ouverte.",
+      "reachable": "Les autres peuvent l'appeler",
+      "calls": "Elle peut appeler les autres",
+      "doors": "Les portes sonnent ici",
+      "quiet": "Période de silence",
+      "ok": "D'accord.",
+      "which_tablet": "Je ne sais pas de quelle tablette vous parlez.",
+      "no_time": "Je n'ai pas compris l'heure.",
+      "no_minutes": "Je n'ai pas compris le nombre de minutes.",
+      "wake_at": "L'alarme sonnera à {time}.",
+      "sleep_in": "Minuterie de sommeil réglée. Minutes avant la fin : {minutes}.",
+      "sleep_off": "La minuterie de sommeil est désactivée.",
+      "told_all": "Je l'ai dit à tout le monde.",
+      "told_nobody": "Je n'ai pu prévenir personne.",
+      "no_page": "Cette page n'existe pas.",
+      "failed": "Cela n'a pas fonctionné.",
+      "wake": "Elle attend son mot d'activation",
+      "here_is": "Voici {name}.",
+      "music_server": "l'adresse de l'ordinateur sur lequel tourne Music Assistant",
+      "photos": "Photos",
+      "this_folder": "✓ Choisir ce dossier",
+      "folder_up": "← Retour",
+      "photos_found": "Photos trouvées : {number}.",
+      "photos_many": "Plus de {number} photos.",
+      "photos_shut": "Dossiers impossibles à ouvrir : {number}.",
+      "photos_lost": "⚠ Le dossier se trouve uniquement dans le conteneur de Home Assistant et sera perdu à sa prochaine mise à jour. Montez-y un dossier de l'ordinateur, par exemple sous `/media`.",
+      "photos_not_told": "Ces tablettes ne prennent pas encore leurs photos ici : {names}. Reconfigurez-les une fois et activez les photos.",
+      "photos_upload": "Pour envoyer des photos : Médias → Mes médias → {path}.",
+      "group_tiles": "Tuiles",
+      "group_look": "Couleurs et arrière-plan",
+      "group_clock": "Écran de veille et horloge",
+      "group_night": "Nuit",
+      "group_display": "Écran",
+      "profile_same": "aucun changement",
+      "profile_later": "dès qu'elle sera connectée"
+    },
+    "it": {
+      "all_tablets": "Tutti i tablet",
+      "empty": "Vuoto",
+      "everybody": "Tutti",
+      "opened": "La porta è aperta.",
+      "not_opened": "La porta non ha confermato di essere aperta.",
+      "reachable": "Gli altri possono chiamarlo",
+      "calls": "Può chiamare gli altri",
+      "doors": "Le porte suonano qui",
+      "quiet": "Orario di silenzio",
+      "ok": "Va bene.",
+      "which_tablet": "Non so quale tablet intendi.",
+      "no_time": "Non ho capito l’orario.",
+      "no_minutes": "Non ho capito quanti minuti.",
+      "wake_at": "La sveglia suona alle {time}.",
+      "sleep_in": "Minuti alla fine del timer di spegnimento: {minutes}.",
+      "sleep_off": "Il timer di spegnimento è disattivato.",
+      "told_all": "L’ho detto a tutti.",
+      "told_nobody": "Non sono riuscito a dirlo a nessuno.",
+      "no_page": "Questa pagina non esiste.",
+      "failed": "Non ha funzionato.",
+      "wake": "Aspetta la parola di attivazione",
+      "here_is": "Qui è {name}.",
+      "music_server": "l’indirizzo del computer su cui è in esecuzione Music Assistant",
+      "photos": "Foto",
+      "this_folder": "✓ Usa questa cartella",
+      "folder_up": "← Indietro",
+      "photos_found": "Foto trovate: {number}.",
+      "photos_many": "Foto trovate: più di {number}.",
+      "photos_shut": "Cartelle che non è stato possibile aprire: {number}.",
+      "photos_lost": "⚠ La cartella si trova solo nel container di Home Assistant e va persa al suo prossimo aggiornamento. Monta lì una cartella del computer, per esempio come `/media`.",
+      "photos_not_told": "Questi tablet non prendono ancora le foto da qui: {names}. Configurali di nuovo una volta e attiva le foto.",
+      "photos_upload": "Per caricare foto: File multimediali → I miei media → {path}.",
+      "group_tiles": "Riquadri",
+      "group_look": "Colori e sfondo",
+      "group_clock": "Orologio e schermata di riposo",
+      "group_night": "Notte",
+      "group_display": "Display",
+      "profile_same": "nessuna modifica",
+      "profile_later": "appena si collega"
+    },
+    "nl": {
+      "all_tablets": "Alle tablets",
+      "empty": "Leeg",
+      "everybody": "Iedereen",
+      "opened": "De deur is open.",
+      "not_opened": "De deur heeft niet bevestigd dat ze open is.",
+      "reachable": "Anderen kunnen hem bellen",
+      "calls": "Hij kan anderen bellen",
+      "doors": "Deuren bellen hier aan",
+      "quiet": "Stille tijd",
+      "ok": "Oké.",
+      "which_tablet": "Ik weet niet welke tablet je bedoelt.",
+      "no_time": "Ik heb de tijd niet begrepen.",
+      "no_minutes": "Ik heb niet begrepen hoeveel minuten.",
+      "wake_at": "De wekker gaat om {time} uur.",
+      "sleep_in": "De slaaptimer stopt over {minutes} min.",
+      "sleep_off": "De slaaptimer staat uit.",
+      "told_all": "Ik heb het tegen iedereen gezegd.",
+      "told_nobody": "Ik kon het tegen niemand zeggen.",
+      "no_page": "Die pagina bestaat niet.",
+      "failed": "Dat is niet gelukt.",
+      "wake": "Hij wacht op zijn wekwoord",
+      "here_is": "Dit is {name}.",
+      "music_server": "het adres van de computer waarop Music Assistant draait",
+      "photos": "Foto's",
+      "this_folder": "✓ Deze map gebruiken",
+      "folder_up": "← Terug",
+      "photos_found": "Aantal foto's: {number}.",
+      "photos_many": "Meer dan {number} foto's.",
+      "photos_shut": "Aantal mappen dat niet kon worden geopend: {number}.",
+      "photos_lost": "⚠ De map staat alleen in de container van Home Assistant en gaat verloren bij de volgende update ervan. Koppel daar een map van de computer, bijvoorbeeld als `/media`.",
+      "photos_not_told": "Deze tablets halen hun foto's nog niet van hier: {names}. Stel ze nog een keer in en zet daarbij de foto's aan.",
+      "photos_upload": "Foto's uploaden: Media → Mijn media → {path}.",
+      "group_tiles": "Tegels",
+      "group_look": "Kleuren en achtergrond",
+      "group_clock": "Klok en rustscherm",
+      "group_night": "Nacht",
+      "group_display": "Scherm",
+      "profile_same": "geen wijziging",
+      "profile_later": "zodra hij verbonden is"
+    },
+    "pl": {
+      "all_tablets": "Wszystkie tablety",
+      "empty": "Puste",
+      "everybody": "Wszyscy",
+      "opened": "Drzwi są otwarte.",
+      "not_opened": "Drzwi nie potwierdziły, że są otwarte.",
+      "reachable": "Inni mogą do niego dzwonić",
+      "calls": "Może dzwonić do innych",
+      "doors": "Drzwi dzwonią tutaj",
+      "quiet": "Czas ciszy",
+      "ok": "OK.",
+      "which_tablet": "Nie wiem, o który tablet chodzi.",
+      "no_time": "Nie rozumiem, o którą godzinę chodzi.",
+      "no_minutes": "Nie rozumiem, ile minut.",
+      "wake_at": "Budzik zadzwoni o {time}.",
+      "sleep_in": "Wyłącznik czasowy zadziała za {minutes} min.",
+      "sleep_off": "Wyłącznik czasowy jest wyłączony.",
+      "told_all": "Wiadomość przekazana wszystkim.",
+      "told_nobody": "Nie udało się nikomu przekazać.",
+      "no_page": "Nie ma takiej strony.",
+      "failed": "Nie udało się.",
+      "wake": "Czeka na słowo wybudzające",
+      "here_is": "Tu {name}.",
+      "music_server": "adres komputera, na którym działa Music Assistant",
+      "photos": "Zdjęcia",
+      "this_folder": "✓ Wybierz ten folder",
+      "folder_up": "← Wstecz",
+      "photos_found": "Znalezione zdjęcia: {number}.",
+      "photos_many": "Liczba zdjęć: ponad {number}.",
+      "photos_shut": "Liczba folderów, których nie udało się otworzyć: {number}.",
+      "photos_lost": "⚠ Folder znajduje się tylko wewnątrz kontenera Home Assistant i przepadnie przy jego następnej aktualizacji. Zamontuj tam folder z komputera, na przykład jako `/media`.",
+      "photos_not_told": "Te tablety nie pobierają jeszcze zdjęć stąd: {names}. Skonfiguruj je raz ponownie i włącz przy tym zdjęcia.",
+      "photos_upload": "Aby przesłać zdjęcia: Media → Moje media → {path}.",
+      "group_tiles": "Kafelki",
+      "group_look": "Kolory i tło",
+      "group_clock": "Zegar i ekran spoczynkowy",
+      "group_night": "Noc",
+      "group_display": "Wyświetlacz",
+      "profile_same": "bez zmian",
+      "profile_later": "gdy tylko się połączy"
+    },
+    "pt": {
+      "all_tablets": "Todos os tablets",
+      "empty": "Vazio",
+      "everybody": "Todos",
+      "opened": "A porta está aberta.",
+      "not_opened": "A porta não confirmou que está aberta.",
+      "reachable": "Os outros podem ligar-lhe",
+      "calls": "Pode ligar a outros",
+      "doors": "As portas tocam aqui",
+      "quiet": "Período de silêncio",
+      "ok": "Está bem.",
+      "which_tablet": "Não sei de que tablet se trata.",
+      "no_time": "Não percebi a hora.",
+      "no_minutes": "Não percebi quantos minutos.",
+      "wake_at": "Hora do alarme: {time}.",
+      "sleep_in": "Minutos até o temporizador para dormir terminar: {minutes}.",
+      "sleep_off": "O temporizador para dormir está desligado.",
+      "told_all": "Já avisei todos.",
+      "told_nobody": "Não foi possível avisar ninguém.",
+      "no_page": "Essa página não existe.",
+      "failed": "Não funcionou.",
+      "wake": "Aguarda a palavra de ativação",
+      "here_is": "Aqui está {name}.",
+      "music_server": "o endereço do computador onde corre o Music Assistant",
+      "photos": "Fotos",
+      "this_folder": "✓ Usar esta pasta",
+      "folder_up": "← Voltar",
+      "photos_found": "Fotos: {number}.",
+      "photos_many": "Mais de {number} fotos.",
+      "photos_shut": "Pastas que não foi possível abrir: {number}.",
+      "photos_lost": "⚠ A pasta só existe dentro do contentor do Home Assistant e perde-se na próxima atualização. Monte aí uma pasta do computador, por exemplo como `/media`.",
+      "photos_not_told": "Estes tablets ainda não vão buscar as fotos aqui: {names}. Configure-os de novo uma vez e ative as fotos.",
+      "photos_upload": "Para enviar fotos: Multimédia → Os meus ficheiros multimédia → {path}.",
+      "group_tiles": "Mosaicos",
+      "group_look": "Cores e fundo",
+      "group_clock": "Relógio e ecrã de repouso",
+      "group_night": "Noite",
+      "group_display": "Ecrã",
+      "profile_same": "sem alterações",
+      "profile_later": "assim que tiver ligação"
     }
   }
 }

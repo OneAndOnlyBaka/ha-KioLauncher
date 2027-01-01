@@ -652,7 +652,7 @@
       "message": "None of these tablets has a player that can be reached."
     },
     "which_player": {
-      "message": "Say from where: music plays nowhere else, or in several places."
+      "message": "Say which tablet the music is to come from: it plays on no other one, or on several."
     }
   },
   "issues": {
@@ -758,7 +758,7 @@
         },
         "wait_for_answer": {
           "name": "Wait for the answer",
-          "description": "The automation goes on once a button was touched. The answer is in the response."
+          "description": "The automation goes on once a button was touched. The response of the action says what was chosen."
         },
         "during_call": {
           "name": "During a call",
@@ -816,7 +816,7 @@
         },
         "wait_for_answer": {
           "name": "Wait for the answer",
-          "description": "The automation goes on once a button was touched. The answer is in the response."
+          "description": "The automation goes on once a button was touched. The response of the action says what was chosen."
         },
         "message_id": {
           "name": "Id",
@@ -960,7 +960,7 @@
       "fields": {
         "page": {
           "name": "Page",
-          "description": "By its name as in the choice of the tablet, as a path such as /lovelace/cameras, or clock or apps."
+          "description": "By its name as in the choice of the tablet, as a path such as /lovelace/cameras, or `clock` or `apps`."
         },
         "duration": {
           "name": "For how long",
@@ -992,7 +992,7 @@
       "fields": {
         "command": {
           "name": "What to do",
-          "description": "Stop is for one that rings."
+          "description": "Only a timer that rings can be stopped; end any other one."
         },
         "name": {
           "name": "Name",
@@ -1316,7 +1316,7 @@
         "data_description": {
           "phones": "Get the messages nobody answers at a tablet, if the message asks for it.",
           "sound": "An address, or a path in Home Assistant such as {example}.",
-          "check_updates": "Asks GitHub once a day. Installed is at the tablet.",
+          "check_updates": "Asks GitHub once a day. Updates are installed at the tablet.",
           "everybody": "Offered from three tablets on. Whoever answers first gets the call. Empty: not offered."
         },
         "menu_options": {
@@ -1725,7 +1725,7 @@
             "name": "Name",
             "number": "Number"
           },
-          "description": "An ordinary telephone at your telephone system. Tablets with the phone app can have it in their list, see their options."
+          "description": "An ordinary telephone at your telephone system. Tablets with the phone app can have it in their list; that is set in the options of each tablet."
         },
         "reconfigure": {
           "title": "Telephone",

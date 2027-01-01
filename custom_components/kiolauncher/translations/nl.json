@@ -1,0 +1,1878 @@
+{
+  "config": {
+    "flow_title": "{name}",
+    "step": {
+      "user": {
+        "title": "Tablet toevoegen",
+        "description": "De assistent verbindt de tablet met Home Assistant en de MQTT-broker, en zet aan het einde de instelpagina op de tablet weer uit.",
+        "menu_options": {
+          "pair": "Een tablet instellen",
+          "by_hand": "De tablet is al ingesteld: zijn sleutel invoeren"
+        }
+      },
+      "pair": {
+        "title": "Code van de tablet",
+        "description": "Tik op de tablet op **Verbinden met Home Assistant**. Je vindt dit op het eerste scherm, later in de instellingen onder **Verbinding**. De tablet toont dan een adres en een code.",
+        "data": {
+          "host": "Adres",
+          "code": "Code"
+        },
+        "data_description": {
+          "host": "Zoals de tablet het toont, bijvoorbeeld 192.0.2.10",
+          "code": "12 tekens. Streepjes en hoofdletters maken niet uit."
+        }
+      },
+      "by_hand": {
+        "title": "Sleutel invoeren",
+        "description": "Voor een tablet die al via MQTT werkt. Onderwerp en sleutel staan in zijn instellingen onder **Verbinding → Ondertekende opdrachten**, of in `custom_templates/kiolauncher.jinja`.",
+        "data": {
+          "topic": "Onderwerp",
+          "key": "Sleutel"
+        },
+        "data_description": {
+          "topic": "Bijvoorbeeld kiolauncher/k3m8p2q7",
+          "key": "64 tekens"
+        }
+      },
+      "connected": {
+        "title": "{name} is al verbonden",
+        "description": "De tablet heeft een broker en kan die bereiken. Je kunt dat zo laten.",
+        "menu_options": {
+          "keep": "Verbindingen behouden",
+          "place": "Verbindingen opnieuw instellen"
+        }
+      },
+      "place": {
+        "title": "Wat is het en waar?",
+        "data": {
+          "name": "Naam",
+          "area": "Ruimte",
+          "role": "Rol"
+        },
+        "data_description": {
+          "area": "Lampen en berichten voor deze ruimte bedoelen dan ook deze tablet. Je kunt dit later bij het apparaat wijzigen.",
+          "role": "Stelt goede beginwaarden in. Een wekker neemt geen oproepen via de intercom aan."
+        }
+      },
+      "broker": {
+        "title": "MQTT-broker",
+        "description": "Het adres moet voor de tablet werken. Namen van containers zoals `mosquitto` of `core-mosquitto` werken niet.",
+        "data": {
+          "host": "Adres van de broker",
+          "port": "Poort"
+        },
+        "data_description": {
+          "port": "8883 is gebruikelijk voor versleutelde verbindingen."
+        }
+      },
+      "unreachable": {
+        "title": "De broker antwoordt niet",
+        "description": "Home Assistant bereikt niemand op {host}, poort {port}. Misschien klopt het adres niet, is de poort niet door de container gepubliceerd of zit er een firewall tussen.\n\nAls alleen Home Assistant er niet bij kan, maar de tablet wel, ga dan door: de tablet probeert het.",
+        "menu_options": {
+          "broker": "Adres wijzigen",
+          "look": "Opnieuw controleren",
+          "secure": "Tonen hoe je versleuteling instelt",
+          "login": "Doorgaan, de tablet kan erbij"
+        }
+      },
+      "no_tls": {
+        "title": "De broker versleutelt niet",
+        "description": "Op {host}, poort {port}, antwoordt iemand, maar zonder versleuteling. Stel die nu in: het duurt een paar minuten en hoeft maar één keer voor alle tablets.",
+        "menu_options": {
+          "secure": "Versleuteling instellen (aanbevolen)",
+          "broker": "Adres of poort wijzigen",
+          "look": "Opnieuw controleren",
+          "plain_broker": "Toch onversleuteld gebruiken"
+        }
+      },
+      "secure": {
+        "title": "Versleuteling voor Mosquitto",
+        "description": "1. Bewaar het [certificaat]({certificate}) en de [sleutel]({key}) in een map `tls` naast `mosquitto.conf`. Houd de sleutel voor jezelf. De gebruiker van Mosquitto moet beide kunnen lezen.\n2. Zet dit in `mosquitto.conf`. Gebruiken andere apparaten nog poort 1883, houd dan de bijbehorende `listener` en laat weg wat er al staat:\n```\n{configuration}\n```\n3. Publiceer de poort in het compose-bestand:\n```\n{compose}\n```\n4. Start de broker opnieuw. `acl_file` beperkt elke login tot wat daar staat: heb je zo'n bestand nog niet, voeg dan eerst de regels `user NAME` en `topic readwrite #` toe voor de login van Home Assistant.\n\nGa daarna door: de assistent controleert opnieuw."
+      },
+      "secure_app": {
+        "title": "Versleuteling voor de Mosquitto-app",
+        "description": "1. Bewaar het [certificaat]({certificate}) en de [sleutel]({key}) in de map `ssl` van Home Assistant. Staan daar al bestanden met deze namen, kies dan andere.\n2. Stel onder **Instellingen → Apps → Mosquitto broker → Configuratie** dit in:\n```\n{options}\n```\n3. Zorg dat poort 8883 daar onder **Netwerk** aanstaat en start de app opnieuw.\n\nGa daarna door: de assistent controleert opnieuw."
+      },
+      "plain_broker": {
+        "title": "Onversleuteld: wat er kan gebeuren",
+        "description": "Iedereen die in je netwerk kan meeluisteren, bijvoorbeeld een gehackte lamp of een gast, ziet dan:\n- het wachtwoord voor de broker,\n- elk bericht dat de tablet toont, en wie er wanneer aanbelt,\n- wanneer er iemand thuis is.\n\nOpdrachten blijven ondertekend en kunnen niet worden vervalst. Toch kan alles worden gelezen.",
+        "data": {
+          "confirm": "Ik ken het risico en gebruik de broker onversleuteld"
+        }
+      },
+      "login": {
+        "title": "Login bij de broker",
+        "description": "Een eigen login beperkt de tablet tot zijn eigen onderwerpen. Raakt hij kwijt, dan sluit je alleen deze buiten.",
+        "menu_options": {
+          "new_login": "Een login voor deze tablet maken (aanbevolen)",
+          "known_login": "Een login invoeren"
+        }
+      },
+      "new_login": {
+        "title": "Een login voor deze tablet",
+        "description": "1. Voeg deze regel toe aan het wachtwoordbestand van de broker (`passwd`). Staat er al een met dezelfde naam, dan komt deze in de plaats daarvan:\n```\n{line}\n```\n2. Voeg dit toe aan het bestand met de toegangsrechten (`acl`), als het er nog niet staat:\n```\n{access}\n```\n3. Start de broker opnieuw.\n\nHet wachtwoord zelf gaat rechtstreeks naar de tablet; niemand hoeft het te typen. Ga daarna door: de assistent probeert de login."
+      },
+      "new_login_app": {
+        "title": "Een login voor deze tablet",
+        "description": "Voeg dit toe onder **Instellingen → Apps → Mosquitto broker → Configuratie → Logins** en start de app opnieuw. Staat deze naam er al, wijzig dan alleen het wachtwoord:\n```\n{login}\n```\nGa daarna door: de assistent probeert de login."
+      },
+      "known_login": {
+        "title": "Login bij de broker",
+        "data": {
+          "username": "Gebruikersnaam",
+          "password": "Wachtwoord"
+        },
+        "data_description": {
+          "password": "Gaat naar de tablet en wordt niet in Home Assistant bewaard."
+        }
+      },
+      "home_assistant": {
+        "title": "Home Assistant",
+        "description": "De tablet gebruikt het voor het dashboard, voor afbeeldingen, voor spraak en voor de intercom.",
+        "data": {
+          "url": "Adres voor de tablet",
+          "dashboard": "Dashboard",
+          "create": "Een gebruiker voor deze tablet maken",
+          "token": "Token van een andere gebruiker"
+        },
+        "data_description": {
+          "url": "Met https als je dat hebt, bijvoorbeeld {example}",
+          "create": "Zonder beheerdersrechten. Je kunt hem op elk moment verwijderen.",
+          "token": "Alleen als er geen gebruiker moet worden gemaakt."
+        }
+      },
+      "plain_home": {
+        "title": "Onversleuteld: wat er kan gebeuren",
+        "description": "Het adres {url} begint met `http`. Iedereen die in je netwerk kan meeluisteren, kan dan het token van de tablet lezen en daarmee Home Assistant gebruiken: schakelen, camera's bekijken, deuren openen die Home Assistant kan openen.\n\nHome Assistant kan versleutelen met een eigen certificaat, of achter een reverse proxy.",
+        "data": {
+          "confirm": "Ik ken het risico en gebruik Home Assistant onversleuteld"
+        }
+      },
+      "certificate": {
+        "title": "Is dit jouw broker?",
+        "description": "De tablet ziet een certificaat dat nog niemand heeft bevestigd. Home Assistant kon het niet zelf bekijken. Vergelijk het met dat van je broker:\n\n`{fingerprint}`\n\nDe opdracht hiervoor is `openssl x509 -in server.crt -noout -fingerprint -sha256`.",
+        "data": {
+          "confirm": "Het certificaat is dat van mijn broker"
+        }
+      },
+      "broker_certificate": {
+        "title": "Is dit jouw broker?",
+        "description": "Op {host} wordt dit certificaat getoond. Het is niet door de assistent gemaakt en geen enkele autoriteit staat ervoor in:\n\n`{fingerprint}`\n\nVergelijk het met dat van je broker, want de login gaat naar wie het heeft. De opdracht hiervoor is `openssl x509 -in server.crt -noout -fingerprint -sha256`.",
+        "data": {
+          "confirm": "Het certificaat is dat van mijn broker"
+        }
+      },
+      "trouble": {
+        "title": "Dat is niet gelukt",
+        "description": "De tablet meldt: {detail}",
+        "menu_options": {
+          "apply": "Opnieuw proberen",
+          "broker": "Broker wijzigen",
+          "home_assistant": "Home Assistant wijzigen"
+        }
+      },
+      "trouble_cannot_connect": {
+        "title": "De tablet antwoordt niet meer",
+        "description": "Misschien is de instelpagina uitgegaan, of is de wifi weggevallen.",
+        "menu_options": {
+          "apply": "Opnieuw proberen",
+          "broker": "Broker wijzigen",
+          "home_assistant": "Home Assistant wijzigen"
+        }
+      },
+      "trouble_broker_unreachable": {
+        "title": "De tablet kan de broker niet bereiken",
+        "description": "Adres {host}, poort {port}. De tablet meldt: {detail}\n\nZit de tablet in een ander netwerk dan de broker, dan moet de firewall **tablet → broker, TCP {port}** toestaan.",
+        "menu_options": {
+          "apply": "Opnieuw proberen",
+          "broker": "Broker wijzigen",
+          "home_assistant": "Home Assistant wijzigen"
+        }
+      },
+      "trouble_other_certificate": {
+        "title": "De tablet ziet een ander certificaat",
+        "description": "Home Assistant en de tablet krijgen op {host}, poort {port}, verschillende certificaten te zien. Of het adres leidt ze naar twee verschillende brokers, of er zit iemand tussen. Er is niets geaccepteerd.",
+        "menu_options": {
+          "apply": "Opnieuw proberen",
+          "broker": "Broker wijzigen",
+          "home_assistant": "Home Assistant wijzigen"
+        }
+      },
+      "trouble_other_broker": {
+        "title": "Er komt niets aan op de tablet",
+        "description": "De tablet is verbonden met zijn broker, maar wat Home Assistant stuurt, komt daar niet aan. Gebruiken beide dezelfde broker? Heeft de broker toegangsrechten, dan moet de login van Home Assistant onder `kiolauncher/` mogen schrijven.",
+        "menu_options": {
+          "apply": "Opnieuw proberen",
+          "broker": "Broker wijzigen",
+          "home_assistant": "Home Assistant wijzigen"
+        }
+      },
+      "trouble_own_mqtt": {
+        "title": "Home Assistant is niet verbonden met zijn broker",
+        "description": "De tablet is verbonden, maar de MQTT-integratie van Home Assistant op dit moment niet. Na een herstart van de broker duurt het een paar seconden voordat ze terug is.",
+        "menu_options": {
+          "apply": "Opnieuw proberen",
+          "broker": "Broker wijzigen",
+          "home_assistant": "Home Assistant wijzigen"
+        }
+      },
+      "trouble_clock_off": {
+        "title": "De klokken lopen niet gelijk",
+        "description": "De tablet en Home Assistant schelen meer dan een minuut. Ondertekende opdrachten worden dan geweigerd. Laat de tablet zijn klok via het netwerk instellen; de firewall moet **tablet → tijdserver, UDP 123** toestaan.",
+        "menu_options": {
+          "apply": "Opnieuw proberen",
+          "broker": "Broker wijzigen",
+          "home_assistant": "Home Assistant wijzigen"
+        }
+      },
+      "trouble_home_unreachable": {
+        "title": "De tablet kan Home Assistant niet bereiken",
+        "description": "Adres {url}. Zit de tablet in een ander netwerk, dan moet de firewall **tablet → Home Assistant** op deze poort toestaan.",
+        "menu_options": {
+          "apply": "Opnieuw proberen",
+          "broker": "Broker wijzigen",
+          "home_assistant": "Home Assistant wijzigen"
+        }
+      },
+      "trouble_home_bad_certificate": {
+        "title": "De tablet vertrouwt Home Assistant niet",
+        "description": "Het certificaat op {url} is zelfgemaakt, verlopen of voor een andere naam. De tablet heeft er een nodig dat hij kan controleren, bijvoorbeeld van Let's Encrypt, of je eigen certificeringsinstantie die in Android is geïnstalleerd.",
+        "menu_options": {
+          "apply": "Opnieuw proberen",
+          "broker": "Broker wijzigen",
+          "home_assistant": "Home Assistant wijzigen"
+        }
+      },
+      "trouble_home_bad_token": {
+        "title": "Home Assistant weigert het token",
+        "description": "Het token hoort niet bij {url}, of het is verwijderd.",
+        "menu_options": {
+          "apply": "Opnieuw proberen",
+          "broker": "Broker wijzigen",
+          "home_assistant": "Home Assistant wijzigen"
+        }
+      },
+      "trouble_home_plain": {
+        "title": "De tablet weigert een onversleuteld adres",
+        "description": "Adres {url}. Voer het opnieuw in en bevestig het risico, of gebruik er een met https.",
+        "menu_options": {
+          "apply": "Opnieuw proberen",
+          "broker": "Broker wijzigen",
+          "home_assistant": "Home Assistant wijzigen"
+        }
+      },
+      "intercom": {
+        "title": "Intercom",
+        "description": "Tablets met de intercom kunnen elkaar bellen, en deuren bellen erop aan. De microfoon gaat alleen open als iemand de tablet aanraakt. Wie wie mag bellen, en wanneer, kies je later in de opties van de tablet.",
+        "data": {
+          "on": "Intercom inschakelen"
+        }
+      },
+      "microphone": {
+        "title": "De microfoon",
+        "description": "Android laat de launcher de microfoon nog niet gebruiken. Dat kan alleen iemand bij de tablet toestaan: zet onder Instellingen, Spraak en geluid, de intercom uit en weer aan en sta de microfoon toe. Zonder die toestemming kun je anderen horen, maar zij jou niet.",
+        "menu_options": {
+          "microphone": "Opnieuw kijken",
+          "without_microphone": "Doorgaan zonder"
+        }
+      },
+      "phone": {
+        "title": "Telefoon",
+        "description": "De telefoon-app is geïnstalleerd. Die kan zich aanmelden bij een telefooncentrale in huis, voor gesprekken en voor deuren die via de telefoon bellen. Voor de intercom is dit niet nodig.",
+        "menu_options": {
+          "phone_account": "Telefoon instellen",
+          "no_phone": "Zo laten"
+        }
+      },
+      "phone_account": {
+        "title": "Account bij de telefooncentrale",
+        "description": "Elke tablet heeft daar een eigen account nodig. Home Assistant geeft het wachtwoord door en bewaart het niet.",
+        "data": {
+          "server": "Server",
+          "username": "Gebruiker",
+          "password": "Wachtwoord",
+          "transport": "Transport",
+          "number": "Nummer van deze tablet"
+        },
+        "data_description": {
+          "server": "Adres van de telefooncentrale, met een poort als het niet de gebruikelijke is.",
+          "password": "Leeg: het wachtwoord dat de tablet al heeft.",
+          "transport": "TLS is de versleutelde.",
+          "number": "Waarop anderen hem bellen. Voor de telefoonlijst, en alleen als je de tablet daarin wilt."
+        }
+      },
+      "plain_phone": {
+        "title": "Zonder versleuteling",
+        "description": "Iedereen die in je netwerk kan meelezen, ziet dan wie wie belt, kan de gesprekken horen en ziet de toetsen die een deur openen. Kies dit alleen als de telefooncentrale geen TLS kan.",
+        "data": {
+          "confirm": "Toch zonder versleuteling gebruiken"
+        }
+      },
+      "phone_doors": {
+        "title": "Deuren bij de telefooncentrale",
+        "description": "Nu op de tablet: {doors}",
+        "menu_options": {
+          "doors_done": "Doorgaan",
+          "phone_door": "Deur toevoegen of wijzigen"
+        }
+      },
+      "phone_door": {
+        "title": "Welke deur",
+        "data": {
+          "slot": "Plek"
+        }
+      },
+      "phone_door_fields": {
+        "title": "Deur",
+        "description": "De toetsen die een deurintercom verwacht, staan in zijn eigen instellingen, vaak onder deuropener, relais of DTMF.",
+        "data": {
+          "name": "Naam",
+          "number": "Nummer waarmee hij belt",
+          "call": "Nummer om hem te bellen",
+          "buttons": "Knoppen"
+        },
+        "data_description": {
+          "number": "Zoals de telefooncentrale het toont als hij belt.",
+          "call": "Alleen als dat een ander nummer is.",
+          "buttons": "Maximaal zes, elk als naam, isgelijkteken en toetsen, zoals Openen=#1. De toetsen gaan alleen naar de tablet en nooit via MQTT."
+        }
+      },
+      "phone_certificate": {
+        "title": "Certificaat van de telefooncentrale",
+        "description": "De telefooncentrale toont een certificaat waar niemand voor instaat. Vergelijk deze vingerafdruk met die daar:\n\n{fingerprint}",
+        "data": {
+          "confirm": "Het is dezelfde"
+        }
+      },
+      "trouble_phone_failed": {
+        "title": "De telefoon kon zich niet aanmelden",
+        "description": "Al het andere werkt. De telefooncentrale meldt: {detail}\n\nControleer server, gebruiker en wachtwoord. In een ander netwerk moet de firewall de tablet doorlaten naar de telefooncentrale, meestal op poort 5061 voor TLS of 5060.",
+        "menu_options": {
+          "apply": "Opnieuw proberen",
+          "phone_account": "Account wijzigen",
+          "no_phone": "Doorgaan zonder telefoon"
+        }
+      },
+      "music": {
+        "title": "Muziek",
+        "description": "Muziek komt van Music Assistant en speelt via de app Squeezelite op de tablet. Voer in die app in:\n\n- Server: {server}\n- Name: {name}\n\nStart de app daarna, en de tablet verschijnt hieronder als speler. Dit kan ook later, in de opties van de tablet.",
+        "data": {
+          "player": "Speler van deze tablet",
+          "autostart": "App met de tablet starten",
+          "player_room": "Speler in de ruimte van de tablet houden"
+        },
+        "data_description": {
+          "player": "Leeg: geen muziek op deze tablet. Wekkers gaan dan af met hun geluid.",
+          "player_room": "Zodat ‘speel de radio’, gezegd tegen de tablet, daar te horen is."
+        }
+      },
+      "photos": {
+        "title": "Foto's",
+        "description": "De klok met foto's kan ze uit Home Assistant halen. Welke, kies je daar, in het item voor alle tablets onder ‘Album’, en wijzig je wanneer je wilt. Tot die tijd toont de klok er geen.",
+        "data": {
+          "photos": "Foto's uit Home Assistant halen"
+        },
+        "data_description": {
+          "photos": "De foto's zijn ook te zien als de tablet vergrendeld is. Uit: de tablet houdt wat daar is gekozen."
+        }
+      },
+      "trouble_photos_failed": {
+        "title": "De tablet kan zijn album niet openen",
+        "description": "Al het andere werkt. De tablet meldt: {detail}",
+        "menu_options": {
+          "apply": "Opnieuw proberen",
+          "no_photos": "Doorgaan zonder foto's"
+        }
+      },
+      "new": {
+        "title": "Een nieuwe tablet",
+        "description": "Is dit een extra tablet, of komt hij in de plaats van een die kapot of weg is?",
+        "menu_options": {
+          "another": "Een extra tablet",
+          "replace": "Hij vervangt een andere"
+        }
+      },
+      "replace": {
+        "title": "Welke vervangt hij?",
+        "description": "Hij krijgt de naam, ruimte, entiteiten, het uiterlijk en de wekkers van de oude, en automatiseringen blijven werken. Hij heeft een eigen sleutel, en een token dat de assistent voor de oude heeft gemaakt, werkt niet meer.\n\nEen token of brokerlogin die je zelf hebt ingetypt, blijft voor de oude tablet werken. Verwijder het token in het profiel van de gebruiker ervan en de login bij de broker.\n\nAlleen tablets die niet verbonden zijn, worden aangeboden: zet de oude eerst uit. Achter elke naam staat de dag van zijn laatste back-up.\n\nMicrofoon, bewegingsdetectie, de telefoon met zijn deuren en foto's die op de tablet zelf staan, moeten opnieuw worden ingesteld.",
+        "data": {
+          "tablet": "Tablet"
+        }
+      }
+    },
+    "progress": {
+      "apply": "De tablet krijgt zijn instellingen en probeert de verbindingen. Dit kan een minuut duren."
+    },
+    "error": {
+      "cannot_connect": "Daar antwoordt niemand. Staat de instelpagina op de tablet nog aan? In een ander netwerk moet de firewall Home Assistant → tablet, TCP 8765, toestaan.",
+      "not_a_tablet": "Daar antwoordt iets, maar het is geen KioLauncher.",
+      "wrong_version": "De launcher en deze integratie passen niet bij elkaar. Werk beide bij.",
+      "wrong_code": "De code klopt niet. Typ hem opnieuw. Klopt hij zeker, dan antwoordt er een ander apparaat in plaats van de tablet.",
+      "uploaded_certificate": "De tablet gebruikt een geüpload certificaat voor zijn instelpagina. Kies daar ‘Weer het certificaat van de tablet gebruiken’.",
+      "certificate_changed": "Het certificaat is zojuist gewijzigd. Probeer het opnieuw; blijft dit zo, dan zit er misschien iemand tussen.",
+      "session_over": "De code is opgebruikt. Zet de instelpagina op de tablet uit en weer aan voor een nieuwe.",
+      "refused": "De tablet heeft dat niet aangenomen.",
+      "unknown": "Er is iets onverwachts gebeurd.",
+      "code_form": "Een code heeft 12 tekens.",
+      "topic_form": "Een onderwerp heeft geen spaties, + of #.",
+      "key_form": "Een sleutel heeft 64 tekens, 0 tot en met 9 en a tot en met f.",
+      "url_form": "Voer alleen het begin van het adres in, bijvoorbeeld {example}",
+      "token_missing": "Voer een token in, of laat een gebruiker maken.",
+      "not_confirmed": "Vink dit aan om door te gaan.",
+      "login_refused": "De broker weigert deze login. Is hij opnieuw gestart?",
+      "no_broker": "Daar antwoordt iemand, maar het is geen MQTT-broker.",
+      "no_password": "Voer het wachtwoord in.",
+      "button_form": "Schrijf elke knop als naam, isgelijkteken en toetsen."
+    },
+    "abort": {
+      "already_configured": "Deze tablet is er al.",
+      "already_in_progress": "De assistent is voor deze tablet al geopend.",
+      "another_tablet": "De code hoort bij een andere tablet.",
+      "not_a_tablet": "Dat is geen KioLauncher.",
+      "nothing_to_do": "Hier valt niets in te stellen. Gebruik de instellingen van dit item.",
+      "session_over": "De instelpagina op de tablet is uitgegaan. Zet haar daar aan en begin opnieuw.",
+      "certificate_changed": "De tablet heeft een ander certificaat getoond dan eerder. Begin opnieuw.",
+      "set_up_again": "De tablet is ingesteld. Zijn instelpagina is uit."
+    },
+    "create_entry": {
+      "default": "De tablet is verbonden en zijn instelpagina is uit. Meld je één keer aan op de tablet als het dashboard daarom vraagt."
+    }
+  },
+  "selector": {
+    "role": {
+      "options": {
+        "wall": "Paneel aan de wand",
+        "desk": "Op een bureau of tafel",
+        "alarm_clock": "Wekker in de slaapkamer"
+      }
+    },
+    "during_call": {
+      "options": {
+        "wait": "Wachten tot het voorbij is",
+        "show": "Meteen tonen",
+        "only": "Alleen tonen terwijl iemand belt"
+      }
+    },
+    "tone": {
+      "options": {
+        "neutral": "Neutraal",
+        "info": "Informatie",
+        "done": "Klaar",
+        "warning": "Waarschuwing",
+        "alarm": "Alarm"
+      }
+    },
+    "timer_command": {
+      "options": {
+        "pause": "Pauzeren",
+        "resume": "Hervatten",
+        "add": "Tijd toevoegen",
+        "stop": "Geluid stoppen",
+        "cancel": "Annuleren",
+        "cancel_all": "Alles annuleren"
+      }
+    },
+    "alarm_command": {
+      "options": {
+        "snooze": "Sluimeren",
+        "dismiss": "Stoppen"
+      }
+    },
+    "weekday": {
+      "options": {
+        "mon": "Maandag",
+        "tue": "Dinsdag",
+        "wed": "Woensdag",
+        "thu": "Donderdag",
+        "fri": "Vrijdag",
+        "sat": "Zaterdag",
+        "sun": "Zondag"
+      }
+    },
+    "alarm_event": {
+      "options": {
+        "ringing": "Gaat af",
+        "snoozed": "Is gesluimerd",
+        "dismissed": "Is gestopt",
+        "unanswered": "Niemand is opgestaan"
+      }
+    },
+    "timer_event": {
+      "options": {
+        "started": "Gestart",
+        "finished": "Afgelopen",
+        "stopped": "Geluid is gestopt",
+        "cancelled": "Is geannuleerd",
+        "paused": "Gepauzeerd",
+        "resumed": "Loopt weer",
+        "extended": "Heeft meer tijd gekregen"
+      }
+    },
+    "quiet": {
+      "options": {
+        "never": "Geen",
+        "times": "Tussen twee tijden",
+        "entity": "Terwijl iets in Home Assistant aan is",
+        "always": "Altijd"
+      }
+    },
+    "then": {
+      "options": {
+        "wait": "Wachten tot die voorbij is",
+        "silent": "Tonen zonder het scherm in te schakelen"
+      }
+    },
+    "kind": {
+      "options": {
+        "card": "Kaart over alles heen",
+        "clock": "Regel op de klok"
+      }
+    },
+    "when": {
+      "options": {
+        "always": "Altijd",
+        "times": "Tussen twee tijden",
+        "entity": "Terwijl iets in Home Assistant aan is",
+        "never": "Nooit"
+      }
+    },
+    "transport": {
+      "options": {
+        "tls": "TLS (versleuteld)",
+        "tcp": "TCP",
+        "udp": "UDP"
+      }
+    },
+    "wake": {
+      "options": {
+        "keep": "Zoals op de tablet ingesteld",
+        "always": "Altijd",
+        "times": "Tussen twee tijden",
+        "entity": "Terwijl iets aan is",
+        "never": "Nooit"
+      }
+    },
+    "locked": {
+      "options": {
+        "keep": "Zoals op de tablet ingesteld",
+        "yes": "Ja",
+        "no": "Nee"
+      }
+    },
+    "settings": {
+      "options": {
+        "tiles": "Tegels",
+        "look": "Kleuren en achtergrond",
+        "clock": "Klok en rustscherm",
+        "night": "Nacht",
+        "display": "Scherm"
+      }
+    }
+  },
+  "exceptions": {
+    "no_mqtt": {
+      "message": "MQTT is niet verbonden."
+    },
+    "not_announced": {
+      "message": "De tablet heeft zich nog niet via MQTT gemeld."
+    },
+    "no_tablet": {
+      "message": "Er is geen tablet gekozen die hier is ingesteld."
+    },
+    "no_tablet_online": {
+      "message": "Geen van de tablets is bereikbaar."
+    },
+    "no_page": {
+      "message": "Er is geen pagina met de naam {page}."
+    },
+    "nothing_to_change": {
+      "message": "Geef aan wat er moet veranderen: voortgang, aftellen of camera's."
+    },
+    "which_timer": {
+      "message": "Geef aan welke timer, met naam of id."
+    },
+    "empty_message": {
+      "message": "Er is niets om te tonen of te zeggen."
+    },
+    "too_many_buttons": {
+      "message": "Maximaal aantal knoppen in een bericht: {most}."
+    },
+    "button_twice": {
+      "message": "Twee knoppen zouden dezelfde id hebben: {label}."
+    },
+    "button_without_label": {
+      "message": "Knop {number} heeft geen naam."
+    },
+    "no_camera": {
+      "message": "Dat is geen camera: {entity}"
+    },
+    "too_many_pictures": {
+      "message": "Maximaal aantal afbeeldingen in een bericht: {most}."
+    },
+    "progress_or_countdown": {
+      "message": "Voortgang en aftellen gaan niet samen."
+    },
+    "progress_form": {
+      "message": "Voortgang is een getal van 0 tot en met 100, of spinner."
+    },
+    "too_long": {
+      "message": "Maximaal {most} is mogelijk."
+    },
+    "id_form": {
+      "message": "Dat is geen id: {id}. Mogelijk zijn letters zonder accenten, cijfers, punt, koppelteken en onderstrepingsteken."
+    },
+    "alarm_id_form": {
+      "message": "Geef een naam, of een id van kleine letters, cijfers en onderstrepingstekens: {id}"
+    },
+    "too_much_text": {
+      "message": "Maximaal aantal tekens in een omroepbericht: {most}."
+    },
+    "no_language": {
+      "message": "De stem {voice} spreekt geen {language}."
+    },
+    "no_template": {
+      "message": "Er is geen bericht met de naam {name}."
+    },
+    "template_wrong": {
+      "message": "Het bericht {name} kan niet worden gelezen: {error}"
+    },
+    "no_door": {
+      "message": "Er is geen deur met de naam {name}."
+    },
+    "rings_nowhere": {
+      "message": "Er gaat nergens een bel: geen tablet van deze deur is bereikbaar en mag nu overgaan."
+    },
+    "no_last_day": {
+      "message": "Een vakantie heeft een laatste dag nodig, en die mag niet vóór de eerste liggen."
+    },
+    "no_music": {
+      "message": "Music Assistant heeft geen zender of afspeellijst met de naam {name}."
+    },
+    "no_player": {
+      "message": "Geen van deze tablets heeft een speler die bereikbaar is."
+    },
+    "which_player": {
+      "message": "Geef aan van welke tablet de muziek moet komen: ze speelt op geen andere, of op meerdere."
+    }
+  },
+  "issues": {
+    "removed": {
+      "title": "{name} is verwijderd",
+      "fix_flow": {
+        "step": {
+          "init": {
+            "title": "{name} is verwijderd",
+            "description": "De tablet heeft hier nog een sleutel voor ondertekende opdrachten, en een gebruiker als de assistent er een heeft gemaakt. Zolang beide bestaan, blijven zijn entiteiten en automatiseringen via MQTT werken.\n\nVerwijder ze als de tablet niet meer wordt gebruikt, kwijt is of is verkocht. De login bij de broker moet je daar verwijderen.",
+            "data": {
+              "delete": "Sleutel en gebruiker verwijderen"
+            }
+          }
+        }
+      }
+    },
+    "key_file": {
+      "title": "Het bestand voor ondertekening kan niet worden geschreven",
+      "description": "De entiteiten van de tablets ondertekenen hun opdrachten met `{path}`. Dit bestand kon niet worden bijgewerkt, omdat het niet beschrijfbaar is of niet het bestand is dat de launcher heeft gemaakt. Verplaats het en laad de integratie opnieuw."
+    },
+    "no_player": {
+      "title": "De muziekspeler van {name} is weg",
+      "description": "De tablet speelt via `{player}`, dat Home Assistant niet kent. Wekkers met muziek gaan af met hun geluid totdat dit is hersteld.\n\nIs Music Assistant verwijderd of heeft de speler nu een andere naam, kies hem dan in de opties van de tablet onder Muziek."
+    },
+    "away": {
+      "title": "Al een uur niets gehoord van {name}",
+      "description": "Wekkers en timers gaan daar gewoon af, maar berichten komen niet aan. Staat hij aan en zit hij op het draadloze netwerk? Werkt hij verder wel, kijk dan in zijn instellingen onder Verbinding.\n\n[KioLauncher openen]({page})"
+    },
+    "battery": {
+      "title": "De batterij van {name} is bijna leeg",
+      "description": "Er is nog {level} % over en hij wordt niet opgeladen. Controleer de stekker en de kabel."
+    },
+    "accessibility": {
+      "title": "{name} kan zijn scherm niet meer uitschakelen",
+      "description": "Android heeft de toegankelijkheidsservice van KioLauncher uitgeschakeld. Dat gebeurt nadat de app is gestopt of door sommige opschoon-apps. Open op de tablet de instellingen van de launcher onder Apparaat en zet de service weer aan."
+    },
+    "clock": {
+      "title": "De klok van {name} loopt verkeerd",
+      "description": "Die wijkt meer dan 45 seconden af van die van Home Assistant. Ondertekende opdrachten worden dan geweigerd, zodat niemand oude kan herhalen. Laat beide de tijd van het netwerk halen. In een eigen netwerk moet de tablet een tijdserver kunnen bereiken (UDP-poort 123)."
+    },
+    "key": {
+      "title": "De sleutel van {name} past niet",
+      "description": "De tablet neemt geen opdrachten van hier aan. Waarschijnlijk heeft iemand op de tablet een nieuwe sleutel gemaakt, of is hij gereset. Stel hem opnieuw in: open de tablet hier en kies om hem opnieuw te configureren.\n\n[KioLauncher openen]({page})"
+    },
+    "unsigned": {
+      "title": "{name} neemt opdrachten aan van iedereen bij de broker",
+      "description": "Iemand heeft ondertekende opdrachten op de tablet uitgeschakeld. Wie een login bij je broker heeft, kan hem bedienen en er een deur mee openen. De intercom en gedeelde wekkers werken zo niet.\n\nOpen op de tablet de instellingen onder Verbinding en schakel ondertekende opdrachten in, of stel hem opnieuw in.\n\n[KioLauncher openen]({page})"
+    },
+    "plain": {
+      "title": "{name} is zonder versleuteling verbonden",
+      "description": "Dit is bij het instellen bevestigd. Wie in je netwerk meeluistert, kan wachtwoorden, berichten en wie er wanneer aanbelt lezen.\n\nWil je dit nu beveiligen, tik dan op de tablet op Verbinden met Home Assistant, open daarna de tablet hier en kies om hem opnieuw te configureren. De assistent toont wat de broker nodig heeft.\n\n[KioLauncher openen]({page})"
+    },
+    "certificate": {
+      "title": "Het certificaat van de broker {host} verloopt binnenkort",
+      "description": "Resterende geldigheid in dagen: {days}. Daarna kunnen tablets mogelijk geen verbinding meer maken. Vernieuw het en stel dan de tablets opnieuw in, zodat ze het nieuwe overnemen. Heeft de assistent het gemaakt, dan maakt die ook het volgende: kies om een tablet opnieuw te configureren, en daar om de verbinding niet te behouden.\n\n[KioLauncher openen]({page})"
+    },
+    "old_intercom": {
+      "title": "De intercom draait dubbel",
+      "description": "Deze automatiseringen zijn gemaakt met de blauwdruk die deze integratie vervangt: {names}. Alles zou twee keer overgaan. Schakel ze uit zodra de intercom via de integratie werkt."
+    }
+  },
+  "services": {
+    "send_message": {
+      "name": "Bericht verzenden",
+      "description": "Toont een bericht op tablets. Wordt het op een ervan beantwoord, dan verdwijnt het op alle.",
+      "fields": {
+        "title": {
+          "name": "Titel",
+          "description": "Eerste regel, in grote letters."
+        },
+        "message": {
+          "name": "Bericht",
+          "description": "Maximaal 500 tekens."
+        },
+        "buttons": {
+          "name": "Knoppen",
+          "description": "Maximaal vier, als lijst met namen."
+        },
+        "cameras": {
+          "name": "Camera's",
+          "description": "Livebeelden naast de tekst."
+        },
+        "timeout": {
+          "name": "Verdwijnt na",
+          "description": "Zonder dit blijft het bericht staan tot het is beantwoord."
+        },
+        "wake": {
+          "name": "Scherm inschakelen",
+          "description": "Aan, tenzij je het hier uitzet."
+        },
+        "urgent": {
+          "name": "Dringend",
+          "description": "Komt ook in stille tijden door."
+        },
+        "only_where_somebody_is": {
+          "name": "Alleen waar iemand is",
+          "description": "Volgens de bewegings- en aanwezigheidssensoren in de ruimte van de tablet. Heeft geen ervan iemand gezien, dan tonen alle tablets het."
+        },
+        "phones_after": {
+          "name": "Telefoons na",
+          "description": "Heeft tegen dan niemand geantwoord of is er geen tablet bereikbaar, dan krijgen de telefoons die voor alle tablets zijn gekozen het bericht."
+        },
+        "wait_for_answer": {
+          "name": "Op het antwoord wachten",
+          "description": "De automatisering gaat verder zodra er op een knop is getikt. Het antwoord staat in de respons."
+        },
+        "during_call": {
+          "name": "Tijdens een gesprek",
+          "description": "Voor telefoongesprekken."
+        },
+        "progress": {
+          "name": "Voortgang",
+          "description": "0 tot en met 100 voor een balk, of `spinner`."
+        },
+        "countdown": {
+          "name": "Aftellen",
+          "description": "Toont de resterende tijd. Er klinkt geen geluid."
+        },
+        "message_id": {
+          "name": "Id",
+          "description": "Dezelfde id vervangt het eerdere bericht. Nodig om het te wijzigen, te verwijderen of het antwoord te vinden."
+        },
+        "images": {
+          "name": "Afbeeldingen",
+          "description": "Adressen van afbeeldingen, of paden in Home Assistant."
+        }
+      }
+    },
+    "send_template": {
+      "name": "Sjabloon verzenden",
+      "description": "Verzendt een bericht dat je één keer hebt geschreven, in het item voor alle tablets. Zonder tablets gaat het naar de daar gekozen tablets.",
+      "fields": {
+        "template": {
+          "name": "Bericht",
+          "description": "De naam ervan."
+        },
+        "variables": {
+          "name": "Plaatshouders",
+          "description": "Waarden voor je eigen plaatshouders."
+        },
+        "title": {
+          "name": "Titel",
+          "description": "Eerste regel, in grote letters."
+        },
+        "message": {
+          "name": "Bericht",
+          "description": "Maximaal 500 tekens."
+        },
+        "timeout": {
+          "name": "Verdwijnt na",
+          "description": "Zonder dit blijft het bericht staan tot het is beantwoord."
+        },
+        "progress": {
+          "name": "Voortgang",
+          "description": "0 tot en met 100 voor een balk, of `spinner`."
+        },
+        "countdown": {
+          "name": "Aftellen",
+          "description": "Toont de resterende tijd. Er klinkt geen geluid."
+        },
+        "wait_for_answer": {
+          "name": "Op het antwoord wachten",
+          "description": "De automatisering gaat verder zodra er op een knop is getikt. Het antwoord staat in de respons."
+        },
+        "message_id": {
+          "name": "Id",
+          "description": "Dezelfde id vervangt het eerdere bericht. Nodig om het te wijzigen, te verwijderen of het antwoord te vinden."
+        }
+      }
+    },
+    "update_message": {
+      "name": "Bericht wijzigen",
+      "description": "Werkt de balk van een bericht bij of wijzigt de afbeeldingen, zonder iemand opnieuw te roepen.",
+      "fields": {
+        "message_id": {
+          "name": "Id",
+          "description": "Dezelfde id vervangt het eerdere bericht. Nodig om het te wijzigen, te verwijderen of het antwoord te vinden."
+        },
+        "progress": {
+          "name": "Voortgang",
+          "description": "0 tot en met 100 voor een balk, of `spinner`."
+        },
+        "countdown": {
+          "name": "Aftellen",
+          "description": "Toont de resterende tijd. Er klinkt geen geluid."
+        },
+        "cameras": {
+          "name": "Camera's",
+          "description": "Deze in plaats van de eerdere."
+        }
+      }
+    },
+    "remove_message": {
+      "name": "Bericht verwijderen",
+      "description": "Haalt een bericht weer weg.",
+      "fields": {
+        "message_id": {
+          "name": "Id",
+          "description": "Dezelfde id vervangt het eerdere bericht. Nodig om het te wijzigen, te verwijderen of het antwoord te vinden."
+        }
+      }
+    },
+    "show_on_clock": {
+      "name": "Op de klok tonen",
+      "description": "Zet een regel op de klok die blijft staan tot je hem verwijdert.",
+      "fields": {
+        "message": {
+          "name": "Tekst",
+          "description": "Maximaal 60 tekens."
+        },
+        "message_id": {
+          "name": "Id",
+          "description": "Dezelfde id vervangt het eerdere bericht. Nodig om het te wijzigen, te verwijderen of het antwoord te vinden."
+        },
+        "tone": {
+          "name": "Soort",
+          "description": "Bepaalt de kleur en wat voorgaat."
+        },
+        "icon": {
+          "name": "Pictogram",
+          "description": "Een pictogram dat begint met mdi:"
+        },
+        "category": {
+          "name": "Groep",
+          "description": "Regels van dezelfde groep wisselen elkaar af."
+        },
+        "timeout": {
+          "name": "Verdwijnt na",
+          "description": "Een dag als er niets is ingesteld."
+        },
+        "progress": {
+          "name": "Voortgang",
+          "description": "0 tot en met 100 voor een balk, of `spinner`."
+        },
+        "countdown": {
+          "name": "Aftellen",
+          "description": "Toont de resterende tijd. Er klinkt geen geluid."
+        }
+      }
+    },
+    "remove_from_clock": {
+      "name": "Van de klok verwijderen",
+      "description": "Haalt een regel van de klok.",
+      "fields": {
+        "message_id": {
+          "name": "Id",
+          "description": "Dezelfde id vervangt het eerdere bericht. Nodig om het te wijzigen, te verwijderen of het antwoord te vinden."
+        }
+      }
+    },
+    "announce": {
+      "name": "Omroepen",
+      "description": "Spreekt op tablets. De respons zegt waar het te horen was en waar niet.",
+      "fields": {
+        "message": {
+          "name": "Tekst",
+          "description": "Wat er wordt gezegd."
+        },
+        "sound": {
+          "name": "Geluid vooraf",
+          "description": "Een adres, of een pad in Home Assistant."
+        },
+        "volume": {
+          "name": "Volume",
+          "description": "Anders dat van de tablet."
+        },
+        "urgent": {
+          "name": "Dringend",
+          "description": "Is ook in stille tijden te horen."
+        },
+        "show_text": {
+          "name": "Tekst tonen",
+          "description": "Als bericht, tien minuten lang."
+        },
+        "until_confirmed": {
+          "name": "Herhalen tot bevestiging",
+          "description": "Spreekt elke 45 seconden opnieuw, hoogstens tien keer, tot iemand op OK tikt."
+        },
+        "message_id": {
+          "name": "Id",
+          "description": "Van het bericht met de tekst. Dat bericht verwijderen stopt het herhalen."
+        },
+        "speakers": {
+          "name": "Andere luidsprekers",
+          "description": "Spreken ook mee."
+        },
+        "wake": {
+          "name": "Scherm inschakelen",
+          "description": "Aan, tenzij je het hier uitzet."
+        },
+        "language": {
+          "name": "Taal",
+          "description": "Anders die van de spraakassistent."
+        },
+        "engine": {
+          "name": "Spraakengine",
+          "description": "Anders die van de spraakassistent."
+        }
+      }
+    },
+    "show_page": {
+      "name": "Pagina tonen",
+      "description": "Opent een dashboardweergave, de tegels of de klok.",
+      "fields": {
+        "page": {
+          "name": "Pagina",
+          "description": "Op naam zoals in de keuze van de tablet, als pad zoals /lovelace/cameras, of `clock` of `apps`."
+        },
+        "duration": {
+          "name": "Hoelang",
+          "description": "Daarna gaat hij terug, tenzij iemand intussen naar iets anders is gegaan."
+        }
+      }
+    },
+    "start_timer": {
+      "name": "Timer starten",
+      "description": "Start een timer op tablets.",
+      "fields": {
+        "duration": {
+          "name": "Duur",
+          "description": "Maximaal 24 uur."
+        },
+        "name": {
+          "name": "Naam",
+          "description": "Wordt op de klok getoond."
+        },
+        "timer_id": {
+          "name": "Id",
+          "description": "Anders van de naam gemaakt. Dezelfde id start de timer opnieuw."
+        }
+      }
+    },
+    "control_timer": {
+      "name": "Timer bedienen",
+      "description": "Pauzeert, beëindigt of verlengt een timer.",
+      "fields": {
+        "command": {
+          "name": "Wat te doen",
+          "description": "Geluid stoppen is voor een timer die afgaat."
+        },
+        "name": {
+          "name": "Naam",
+          "description": "Zoals bij het starten opgegeven."
+        },
+        "timer_id": {
+          "name": "Id",
+          "description": "In plaats van de naam."
+        },
+        "duration": {
+          "name": "Extra tijd",
+          "description": "Alleen bij tijd toevoegen."
+        }
+      }
+    },
+    "set_alarm": {
+      "name": "Wekker instellen",
+      "description": "Maakt een wekker of wijzigt er een. Alleen wat je opgeeft, verandert.",
+      "fields": {
+        "name": {
+          "name": "Naam",
+          "description": "Een wekker met de id die van deze naam is gemaakt, wordt gewijzigd."
+        },
+        "alarm_id": {
+          "name": "Id",
+          "description": "In plaats van de naam."
+        },
+        "time": {
+          "name": "Tijd",
+          "description": "Nodig voor een nieuwe wekker."
+        },
+        "days": {
+          "name": "Dagen",
+          "description": "Geen betekent eenmalig."
+        },
+        "date": {
+          "name": "Datum",
+          "description": "Voor een wekker die één keer afgaat."
+        },
+        "enabled": {
+          "name": "Ingeschakeld",
+          "description": "Zet de wekker aan of uit."
+        },
+        "snooze_minutes": {
+          "name": "Sluimeren voor",
+          "description": "Minuten."
+        },
+        "insist": {
+          "name": "Verslaapbeveiliging",
+          "description": "Wordt luid en komt terug als niemand reageert."
+        },
+        "skip_next": {
+          "name": "Volgende overslaan",
+          "description": "Voor een wekker die zich herhaalt."
+        },
+        "music": {
+          "name": "Muziek",
+          "description": "De naam van een zender of afspeellijst van Music Assistant om mee te wekken. ‘off’ haalt die weer weg. Komt er geen muziek, dan klinkt het wekkergeluid."
+        }
+      }
+    },
+    "delete_alarm": {
+      "name": "Wekker verwijderen",
+      "description": "Verwijdert een wekker.",
+      "fields": {
+        "alarm_id": {
+          "name": "Id",
+          "description": "Zoals in de lijst met wekkers."
+        }
+      }
+    },
+    "control_alarm": {
+      "name": "Wekker sluimeren of stoppen",
+      "description": "Voor de wekker die afgaat.",
+      "fields": {
+        "command": {
+          "name": "Wat te doen",
+          "description": "Stoppen beëindigt ook wachtende sluimeringen."
+        }
+      }
+    },
+    "ring": {
+      "name": "Aanbellen bij een deur",
+      "description": "Belt aan op de tablets van een deur, met haar camera's en knoppen. De respons noemt de tablets.",
+      "fields": {
+        "door": {
+          "name": "Deur",
+          "description": "Een deur uit het item voor alle tablets."
+        }
+      }
+    },
+    "set_vacation": {
+      "name": "Vakantie instellen",
+      "description": "Herhalende wekkers zwijgen van de eerste tot en met de laatste dag. Zonder dagen eindigt de vakantie.",
+      "fields": {
+        "first_day": {
+          "name": "Eerste dag",
+          "description": "Leeg: vanaf nu."
+        },
+        "last_day": {
+          "name": "Laatste dag",
+          "description": "De dag erna gaan de wekkers weer af."
+        }
+      }
+    },
+    "play_music": {
+      "name": "Muziek afspelen",
+      "description": "Speelt een radiozender of afspeellijst van Music Assistant op tablets, gelijktijdig als de spelers dat kunnen.",
+      "fields": {
+        "music": {
+          "name": "Muziek",
+          "description": "De naam van een zender of afspeellijst zoals in de keuze van de tablet, of het adres ervan in Music Assistant."
+        },
+        "volume": {
+          "name": "Volume",
+          "description": "Anders blijft het zoals het is."
+        },
+        "shuffle": {
+          "name": "Shuffle",
+          "description": "Anders blijft het zoals het is."
+        },
+        "together": {
+          "name": "Gelijktijdig",
+          "description": "Uitgeschakeld speelt elke tablet voor zichzelf."
+        }
+      }
+    },
+    "stop_music": {
+      "name": "Muziek stoppen",
+      "description": "Stopt de spelers van tablets."
+    },
+    "fetch_music": {
+      "name": "Muziek overnemen",
+      "description": "Speelt hier verder wat elders speelt; daar wordt het dan stil.",
+      "fields": {
+        "source": {
+          "name": "Van",
+          "description": "Een tablet of een speler. Niet nodig als er maar op één plek muziek speelt."
+        }
+      }
+    }
+  },
+  "triggers": {
+    "message_answered": {
+      "name": "Bericht beantwoord",
+      "description": "Iemand heeft op een knop van een bericht getikt. Alleen wat de tablet heeft ondertekend, telt, en alleen het eerste antwoord.",
+      "fields": {
+        "message_id": {
+          "name": "Id van het bericht",
+          "description": "Leeg voor elk bericht."
+        },
+        "button": {
+          "name": "Knop",
+          "description": "De id, of de naam in kleine letters. Leeg voor elke knop."
+        }
+      }
+    },
+    "alarm": {
+      "name": "Wekker",
+      "description": "Er is iets met een wekker gebeurd.",
+      "fields": {
+        "what": {
+          "name": "Wat",
+          "description": "Wat er moet gebeuren."
+        }
+      }
+    },
+    "timer": {
+      "name": "Timer",
+      "description": "Er is iets met een timer gebeurd.",
+      "fields": {
+        "what": {
+          "name": "Wat",
+          "description": "Wat er moet gebeuren."
+        }
+      }
+    },
+    "door_button": {
+      "name": "Knop van een deur",
+      "description": "Iemand heeft op een knop getikt terwijl een deur aanbelde of tijdens het gesprek. Alleen wat de tablet in de laatste 15 seconden heeft ondertekend, telt.",
+      "fields": {
+        "door": {
+          "name": "Deur",
+          "description": "Leeg voor elke deur."
+        },
+        "button": {
+          "name": "Knop",
+          "description": "Het nummer ervan, van 1 tot en met 4. Leeg voor elke knop."
+        }
+      }
+    }
+  },
+  "entity": {
+    "select": {
+      "display_page": {
+        "name": "Pagina",
+        "state": {
+          "clock": "Klok",
+          "apps": "Tegels"
+        }
+      },
+      "music": {
+        "name": "Muziek",
+        "state": {
+          "off": "Niets"
+        }
+      }
+    },
+    "switch": {
+      "displays": {
+        "name": "Schermen"
+      },
+      "night_mode": {
+        "name": "Nachtmodus"
+      }
+    },
+    "text": {
+      "announcement": {
+        "name": "Omroepbericht"
+      }
+    },
+    "update": {
+      "launcher": {
+        "name": "Launcher"
+      }
+    },
+    "sensor": {
+      "condition": {
+        "name": "Toestand",
+        "state": {
+          "fine": "In orde",
+          "offline": "Niet bereikbaar",
+          "wrong_key": "Sleutel past niet",
+          "unsigned": "Ondertekening uitgeschakeld",
+          "unencrypted": "Niet versleuteld"
+        },
+        "state_attributes": {
+          "version": {
+            "name": "Versie"
+          },
+          "role": {
+            "name": "Rol",
+            "state": {
+              "wall": "Wand",
+              "desk": "Bureau",
+              "alarm_clock": "Wekker"
+            }
+          },
+          "profile": {
+            "name": "Profiel"
+          },
+          "differs_in": {
+            "name": "Wijkt af in"
+          }
+        }
+      },
+      "reachable": {
+        "name": "Bereikbare tablets",
+        "unit_of_measurement": "tablets",
+        "state_attributes": {
+          "tablets": {
+            "name": "Tablets"
+          },
+          "not_reachable": {
+            "name": "Niet bereikbaar"
+          },
+          "without_room": {
+            "name": "Zonder ruimte"
+          }
+        }
+      },
+      "last_announcement": {
+        "name": "Laatste omroepbericht",
+        "state_attributes": {
+          "heard": {
+            "name": "Gehoord"
+          },
+          "not_heard": {
+            "name": "Niet gehoord"
+          }
+        }
+      }
+    },
+    "event": {
+      "bell": {
+        "name": "Bel",
+        "state_attributes": {
+          "event_type": {
+            "state": {
+              "ring": "Gaat over",
+              "answered": "Opgenomen",
+              "unanswered": "Niemand nam op",
+              "button": "Knop aangetikt",
+              "ended": "Beëindigd",
+              "failed": "Geen verbinding"
+            }
+          }
+        }
+      }
+    },
+    "button": {
+      "ring": {
+        "name": "Proefbel"
+      },
+      "apply_profiles": {
+        "name": "Profielen toepassen"
+      }
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Opties",
+        "data": {
+          "phones": "Telefoons",
+          "sound": "Geluid vóór omroepberichten",
+          "check_updates": "Zoeken naar nieuwe versies van de launcher",
+          "everybody": "Naam om alle tablets te bellen",
+          "ring_time": "Tablets bellen gedurende"
+        },
+        "data_description": {
+          "phones": "Krijgen de berichten die niemand op een tablet beantwoordt, als het bericht daarom vraagt.",
+          "sound": "Een adres, of een pad in Home Assistant zoals {example}.",
+          "check_updates": "Vraagt het één keer per dag aan GitHub. Installeren doe je op de tablet.",
+          "everybody": "Aangeboden vanaf drie tablets. Wie het eerst opneemt, krijgt het gesprek. Leeg: niet aangeboden."
+        },
+        "menu_options": {
+          "messages": "Berichten en omroepen",
+          "voice": "Spraakassistent",
+          "timers": "Timers",
+          "intercom": "Intercom",
+          "directory": "Telefoonlijst",
+          "music": "Muziek",
+          "photos": "Foto's",
+          "backup": "Een back-up terugzetten",
+          "profile": "Profiel"
+        }
+      },
+      "times": {
+        "title": "Wanneer",
+        "data": {
+          "from": "Van",
+          "until": "Tot"
+        },
+        "description": "**{what}** tussen deze tijden."
+      },
+      "entity": {
+        "title": "Wanneer",
+        "description": "**{what}** terwijl dit aan is.",
+        "data": {
+          "entity": "Entiteit"
+        },
+        "data_description": {
+          "entity": "Bijvoorbeeld een schema of een schakelaar. Is die niet beschikbaar, dan is het op de tablet geen stille tijd en kan hij worden gebeld."
+        }
+      },
+      "messages": {
+        "title": "Berichten en omroepen",
+        "description": "Wekkers en timers gaan altijd af. Wat als dringend is gemarkeerd, komt altijd door.",
+        "data": {
+          "quiet": "Stille tijd",
+          "then": "Berichten in stille tijden",
+          "announce_volume": "Volume van omroepberichten"
+        },
+        "data_description": {
+          "quiet": "Omroepberichten worden dan overgeslagen.",
+          "announce_volume": "Leeg: zoals op de tablet ingesteld."
+        }
+      },
+      "intercom": {
+        "title": "Intercom",
+        "description": "Ook op de tablet zelf moet de intercom aanstaan, in zijn instellingen onder Spraak en geluid. De microfoon gaat alleen open als iemand de tablet aanraakt.",
+        "data": {
+          "on": "Doet mee aan de intercom",
+          "name": "Naam die de anderen zien",
+          "whom": "Wie hij kan bellen",
+          "reachable": "De anderen kunnen hem bellen",
+          "calls": "Hij kan anderen bellen",
+          "doors": "Deuren bellen hier aan"
+        },
+        "data_description": {
+          "name": "Leeg: de naam van zijn ruimte.",
+          "whom": "Niets gekozen betekent iedereen.",
+          "doors": "Deuren van Home Assistant. Een deur bij de telefooncentrale gaat over zodra ze belt."
+        }
+      },
+      "directory": {
+        "title": "Telefoonlijst",
+        "description": "Voor tablets met de telefoon-app. De tablet toont nieuwe namen en nummers als voorstel, en iemand daar neemt ze over. Zijn eigen lijst wordt dan vervangen.",
+        "data": {
+          "sip_number": "Nummer van deze tablet",
+          "on": "Nummers uit de telefoonlijst voorstellen",
+          "who": "Wie"
+        },
+        "data_description": {
+          "sip_number": "Waaronder de telefooncentrale hem kent. Daarmee staat de tablet in de telefoonlijst van de anderen.",
+          "who": "Niets gekozen betekent iedereen, tot acht. Telefoons voeg je toe in het item voor alle tablets."
+        }
+      },
+      "voice": {
+        "title": "Spraakassistent",
+        "description": "De spraakassistent zelf schakel je in op de tablet of tijdens het instellen ervan. Hij heeft de microfoon nodig, wat alleen iemand bij de tablet kan toestaan.",
+        "data": {
+          "pipeline": "Assistent die antwoordt",
+          "wake": "Op het wekwoord wachten",
+          "locked": "Gebruiken terwijl de tablet vergrendeld is"
+        },
+        "data_description": {
+          "pipeline": "Leeg: zoals op de tablet ingesteld.",
+          "wake": "Zolang hij wacht, staat de microfoon open. De tablet luistert zelf en stuurt niets voordat hij het woord heeft gehoord. Schakelt iemand dit op de tablet uit, dan blijft het uit tot de volgende tijd begint of je het hier opnieuw kiest.",
+          "locked": "Iedereen die voor de tablet staat, kan er dan tegen praten."
+        }
+      },
+      "timers": {
+        "title": "Timers",
+        "description": "Timers van deze tablet kunnen ook op andere lopen. Ze gaan daar ook af en kunnen overal worden gepauzeerd of beëindigd.",
+        "data": {
+          "timers_on": "Timers ook tonen op"
+        }
+      },
+      "music": {
+        "title": "Muziek",
+        "description": "Muziek komt van Music Assistant en speelt via de app Squeezelite op de tablet. Voer in die app in:\n\n- Server: {server}\n- Name: {name}\n\nStart de app daarna, en de tablet verschijnt hieronder als speler.",
+        "data": {
+          "player": "Speler van deze tablet",
+          "autostart": "App met de tablet starten",
+          "player_room": "Speler in de ruimte van de tablet houden",
+          "try": "Daar de naam van de tablet zeggen"
+        },
+        "data_description": {
+          "player": "Leeg: geen muziek op deze tablet. Wekkers gaan dan af met hun geluid.",
+          "player_room": "Zodat ‘speel de radio’, gezegd tegen de tablet, daar te horen is.",
+          "try": "Om te horen of het de juiste is. Daarna komt deze pagina terug."
+        }
+      },
+      "photos": {
+        "title": "Foto's",
+        "description": "Album van deze tablet: **{album}**. Albums maak en wijzig je in het item voor alle tablets.",
+        "data": {
+          "show": "De klok met foto's tonen",
+          "seconds": "Elke foto blijft staan",
+          "captions": "Plaats en datum tonen"
+        },
+        "data_description": {
+          "show": "De foto's zijn ook te zien als de tablet vergrendeld is."
+        }
+      },
+      "backup": {
+        "title": "Een back-up terugzetten",
+        "description": "Het uiterlijk, de tegels en de wekkers van de tablet worden één keer per dag bewaard als er iets is veranderd, de laatste tien keer. Wachtwoorden, sleutels, nummers, deurcodes en de keuze van foto's zitten er nooit in.\n\nWekkers die sindsdien zijn gemaakt, blijven.",
+        "data": {
+          "state": "Van"
+        }
+      },
+      "profile": {
+        "title": "Profiel",
+        "description": "Deze tablet heeft het profiel **{profile}**. Wat je hier kiest, houdt hij voor zichzelf.",
+        "data": {
+          "own_groups": "Houdt zijn eigen"
+        }
+      }
+    },
+    "error": {
+      "number_form": "Dit is geen nummer dat kan worden gebeld.",
+      "no_voice": "Home Assistant heeft geen stem om het mee te proberen. Speel in plaats daarvan iets af in Music Assistant."
+    },
+    "abort": {
+      "not_online": "De tablet is op dit moment niet bereikbaar."
+    }
+  },
+  "config_subentries": {
+    "alarm": {
+      "entry_type": "Gedeelde wekker",
+      "initiate_flow": {
+        "user": "Wekker delen",
+        "reconfigure": "Gedeelde wekker wijzigen"
+      },
+      "step": {
+        "user": {
+          "title": "Dezelfde wekker op meerdere tablets",
+          "description": "Wie hem op de ene tablet wijzigt, wijzigt hem op alle. Elke tablet gaat zelf af, ook zonder netwerk. Elk houdt zijn eigen geluid en volume.",
+          "data": {
+            "alarm": "Wekker",
+            "tablets": "Tablets",
+            "together": "Stoppen of sluimeren geldt voor alle"
+          },
+          "data_description": {
+            "together": "Uit: elke tablet gaat af tot iemand daar hem stopt."
+          }
+        },
+        "reconfigure": {
+          "title": "Dezelfde wekker op meerdere tablets",
+          "description": "Een tablet die je eruit haalt, houdt de wekker als eigen wekker.",
+          "data": {
+            "tablets": "Tablets",
+            "together": "Stoppen of sluimeren geldt voor alle"
+          }
+        }
+      },
+      "abort": {
+        "no_alarms": "Geen tablet heeft een wekker die kan worden gedeeld. Maak er eerst een op een tablet.",
+        "reconfigure_successful": "De gedeelde wekker is gewijzigd."
+      }
+    },
+    "group": {
+      "entry_type": "Groep",
+      "initiate_flow": {
+        "user": "Groep toevoegen",
+        "reconfigure": "Groep wijzigen"
+      },
+      "step": {
+        "user": {
+          "title": "Groep",
+          "data": {
+            "name": "Naam",
+            "tablets": "Tablets"
+          },
+          "description": "Een groep krijgt eigen schakelaars en kan in acties worden gekozen."
+        },
+        "reconfigure": {
+          "title": "Groep",
+          "data": {
+            "name": "Naam",
+            "tablets": "Tablets"
+          }
+        }
+      },
+      "error": {
+        "no_name": "Geef een naam op.",
+        "name_taken": "Deze naam bestaat al.",
+        "no_tablets": "Kies minstens één tablet."
+      },
+      "abort": {
+        "reconfigure_successful": "De groep is gewijzigd."
+      }
+    },
+    "message": {
+      "entry_type": "Bericht",
+      "initiate_flow": {
+        "user": "Bericht toevoegen",
+        "reconfigure": "Bericht wijzigen"
+      },
+      "step": {
+        "user": {
+          "title": "Bericht",
+          "description": "Alles kan in de volgende stappen worden gewijzigd.",
+          "data": {
+            "start": "Beginnen met"
+          }
+        },
+        "text": {
+          "title": "Wat er staat",
+          "description": "{name} staat voor de naam van de entiteit die je in de volgende stap kiest, {state} voor de status ervan. Alle sjablonen van Home Assistant zijn mogelijk.",
+          "data": {
+            "name": "Naam van het bericht",
+            "kind": "Getoond als",
+            "title": "Titel",
+            "message": "Tekst",
+            "buttons": "Knoppen",
+            "cameras": "Camera's",
+            "icon": "Pictogram",
+            "tone": "Soort",
+            "progress": "Voortgang"
+          },
+          "data_description": {
+            "name": "De actie Sjabloon verzenden roept het met deze naam aan.",
+            "buttons": "Maximaal vier. Alleen op een kaart.",
+            "cameras": "Alleen op een kaart.",
+            "icon": "Alleen op de klok.",
+            "tone": "Alleen op de klok. Bepaalt de kleur en wat voorgaat.",
+            "progress": "0 tot en met 100, of leeg."
+          }
+        },
+        "when": {
+          "title": "Waar en wanneer",
+          "description": "Met een entiteit komt en gaat het bericht vanzelf. Zonder wordt het door automatiseringen verzonden.",
+          "data": {
+            "tablets": "Tablets",
+            "entity": "Getoond vanwege",
+            "state": "Zolang de status is",
+            "below": "Zolang de waarde lager is dan",
+            "for": "Pas na",
+            "timeout": "Verdwijnt na",
+            "urgent": "Dringend",
+            "only_where_somebody_is": "Alleen waar iemand is",
+            "phones_after": "Telefoons na"
+          },
+          "data_description": {
+            "tablets": "Niets gekozen betekent alle.",
+            "state": "Leeg betekent aan.",
+            "urgent": "Komt ook in stille tijden door.",
+            "phones_after": "Als tegen dan niemand heeft geantwoord. De telefoons kies je in de opties."
+          }
+        },
+        "check": {
+          "title": "Dit staat er nu",
+          "description": "**{title}**\n\n{text}\n\n{sent}",
+          "menu_options": {
+            "save": "Opslaan",
+            "test": "Als proef verzenden",
+            "text": "Wijzigen"
+          }
+        }
+      },
+      "error": {
+        "no_name": "Geef een naam op.",
+        "name_taken": "Deze naam bestaat al.",
+        "empty_message": "Geef een titel of een tekst op.",
+        "state_or_below": "Of een status, of een getal.",
+        "button_without_label": "Een knop heeft geen naam.",
+        "button_twice": "Twee knoppen hebben dezelfde naam.",
+        "too_many_buttons": "Maximaal vier knoppen."
+      },
+      "abort": {
+        "reconfigure_successful": "Het bericht is gewijzigd."
+      }
+    },
+    "door": {
+      "entry_type": "Deur",
+      "initiate_flow": {
+        "user": "Deur toevoegen",
+        "reconfigure": "Deur wijzigen"
+      },
+      "step": {
+        "user": {
+          "title": "Deur",
+          "description": "Wat er aanbelt, kies je in een automatisering, het best met de blauwdruk voor deurbellen.",
+          "data": {
+            "name": "Naam",
+            "camera": "Camera van de deur",
+            "cameras": "Meer camera's",
+            "sip": "Nummers of namen bij de telefooncentrale",
+            "buttons": "Knoppen",
+            "confirm": "Slot of contact"
+          },
+          "data_description": {
+            "camera": "Met het geluid ervan, en met dat van jou als de camera dat kan.",
+            "cameras": "Ernaast getoond, in deze volgorde, zonder geluid.",
+            "sip": "Belt een hiervan via de telefoon, dan toont de tablet de camera's van deze deur.",
+            "buttons": "Maximaal vier. De eerste is om te openen. Wat ze doen, kies je in de automatisering.",
+            "confirm": "Na de eerste knop zegt de tablet of de deur echt is opengegaan."
+          }
+        },
+        "where": {
+          "title": "Waar de bel gaat",
+          "data": {
+            "tablets": "Tablets",
+            "ring_time": "Belt gedurende",
+            "more_tablets": "Als niemand opneemt, ook op",
+            "more_after": "Na",
+            "bring_in": "Anderen kunnen bij het gesprek worden gehaald"
+          },
+          "data_description": {
+            "tablets": "Niets gekozen betekent alle. Elke tablet kan in zijn opties eigen tijden hebben.",
+            "bring_in": "Zij zien en horen de deur dan. Er spreekt maar één tablet tegelijk met de deur."
+          }
+        },
+        "camera_talks": {
+          "title": "De camera",
+          "description": "{camera} heeft beeld en geluid, en je kunt ertegen spreken.",
+          "menu_options": {
+            "save": "Opslaan",
+            "again": "Opnieuw kijken"
+          }
+        },
+        "camera_listens": {
+          "title": "De camera",
+          "description": "{camera} heeft beeld en geluid. Ertegen spreken kan niet: de camera of de integratie ervan biedt dat niet.",
+          "menu_options": {
+            "save": "Opslaan",
+            "again": "Opnieuw kijken"
+          }
+        },
+        "camera_labs": {
+          "title": "De camera",
+          "description": "{camera} heeft beeld en geluid, en je zou ertegen kunnen spreken. Schakel Tweerichtingsaudio in onder Instellingen, Systeem, Labs.",
+          "menu_options": {
+            "save": "Opslaan",
+            "again": "Opnieuw kijken"
+          }
+        },
+        "camera_silent": {
+          "title": "De camera",
+          "description": "{camera} heeft beeld maar geen geluid, omdat Home Assistant er geen WebRTC voor biedt.",
+          "menu_options": {
+            "save": "Opslaan",
+            "again": "Opnieuw kijken"
+          }
+        },
+        "camera_picture": {
+          "title": "De camera",
+          "description": "{camera} toont alleen losse beelden, zonder geluid.",
+          "menu_options": {
+            "save": "Opslaan",
+            "again": "Opnieuw kijken"
+          }
+        },
+        "camera_gone": {
+          "title": "De camera",
+          "description": "{camera} is nu niet beschikbaar, dus er valt niets over te zeggen.",
+          "menu_options": {
+            "save": "Opslaan",
+            "again": "Opnieuw kijken"
+          }
+        }
+      },
+      "error": {
+        "no_name": "Geef een naam op.",
+        "name_taken": "Deze naam bestaat al.",
+        "no_time": "Geef aan na hoelang.",
+        "too_late": "Dan zou de bel nauwelijks meer gaan. Kies korter, of laat langer bellen.",
+        "button_without_label": "Een knop heeft geen naam.",
+        "button_twice": "Twee knoppen hebben dezelfde naam.",
+        "too_many_buttons": "Maximaal vier knoppen."
+      },
+      "abort": {
+        "reconfigure_successful": "De deur is gewijzigd."
+      }
+    },
+    "phone": {
+      "entry_type": "Telefoon",
+      "initiate_flow": {
+        "user": "Telefoon toevoegen",
+        "reconfigure": "Telefoon wijzigen"
+      },
+      "step": {
+        "user": {
+          "title": "Telefoon",
+          "data": {
+            "name": "Naam",
+            "number": "Nummer"
+          },
+          "description": "Een gewone telefoon op je telefooncentrale. Tablets met de telefoon-app kunnen hem in hun lijst hebben; dat stel je in bij de opties van elke tablet."
+        },
+        "reconfigure": {
+          "title": "Telefoon",
+          "data": {
+            "name": "Naam",
+            "number": "Nummer"
+          }
+        }
+      },
+      "error": {
+        "no_name": "Geef een naam op, zonder isgelijkteken.",
+        "name_taken": "Deze naam bestaat al.",
+        "number_form": "Dit is geen nummer dat kan worden gebeld."
+      },
+      "abort": {
+        "reconfigure_successful": "De telefoon is gewijzigd."
+      }
+    },
+    "album": {
+      "entry_type": "Album",
+      "initiate_flow": {
+        "user": "Album toevoegen",
+        "reconfigure": "Album wijzigen"
+      },
+      "step": {
+        "user": {
+          "title": "Foto's voor de klok",
+          "description": "Een album wordt getoond door alle tablets die je hier kiest. Wat je eraan toevoegt of eruit verwijdert, verschijnt binnen tien minuten vanzelf op allemaal.",
+          "data": {
+            "name": "Naam",
+            "tablets": "Tablets",
+            "later": "Ook voor tablets die later worden toegevoegd"
+          },
+          "data_description": {
+            "tablets": "Elke tablet toont één album. Hij wordt uit het album gehaald dat hij nu heeft."
+          }
+        },
+        "reconfigure": {
+          "title": "Foto's voor de klok",
+          "description": "Een tablet die je eruit haalt, toont geen foto's tot hij een ander album krijgt.",
+          "data": {
+            "name": "Naam",
+            "tablets": "Tablets",
+            "later": "Ook voor tablets die later worden toegevoegd"
+          },
+          "data_description": {
+            "tablets": "Elke tablet toont één album. Hij wordt uit het album gehaald dat hij nu heeft."
+          }
+        },
+        "sources": {
+          "title": "Waar de foto's staan",
+          "description": "Tot nu toe:\n\n{sources}",
+          "menu_options": {
+            "preview": "Bekijken en opslaan",
+            "folder": "Een map toevoegen om naar te uploaden",
+            "media": "Een bestaande map of een bestaand album toevoegen",
+            "leave_out": "Iets weghalen"
+          }
+        },
+        "folder": {
+          "title": "Een map voor foto's",
+          "description": "De map wordt gemaakt als ze er niet is. Foto's die er al in staan, worden getoond en nooit verplaatst of verwijderd.\n\nHome Assistant mag media tonen uit: {allowed}. Voor een andere plek, zoals een netwerkschijf, voeg je die toe aan `configuration.yaml` en start je Home Assistant opnieuw:\n\n```\n{lines}\n```",
+          "data": {
+            "path": "Map op de computer van Home Assistant"
+          }
+        },
+        "media": {
+          "title": "Een map of album kiezen",
+          "description": "Je bent hier: **{where}**\n\nWat in een map staat, hoort erbij. Diensten zoals Immich verschijnen hier zodra ze in Home Assistant zijn ingesteld.",
+          "data": {
+            "folder": "Map"
+          }
+        },
+        "leave_out": {
+          "title": "Iets weghalen",
+          "description": "De foto's blijven waar ze zijn, het album toont ze alleen niet meer.",
+          "data": {
+            "folders": "Weghalen"
+          }
+        },
+        "preview": {
+          "title": "Wat de tablets tonen",
+          "description": "{notes}\n\n{pictures}\n\nDe foto's zijn ook te zien als een tablet vergrendeld is."
+        }
+      },
+      "error": {
+        "no_name": "Er is een naam nodig.",
+        "name_taken": "Er is al een album met deze naam.",
+        "path_form": "Geef het hele pad, beginnend met een schuine streep en zonder `..`.",
+        "path_outside": "Home Assistant mag van daar geen media tonen. Zie hierboven wat je moet toevoegen.",
+        "path_missing": "De plek waarin deze map staat, is er niet. Is de schijf aangesloten?",
+        "path_closed": "Home Assistant mag deze map niet lezen of maken.",
+        "not_opened": "Dit kon niet worden geopend."
+      },
+      "abort": {
+        "no_media": "Home Assistant toont geen media. Voeg `media_source:` toe aan `configuration.yaml` en start opnieuw.",
+        "reconfigure_successful": "Het album is gewijzigd."
+      }
+    },
+    "profile": {
+      "entry_type": "Profiel",
+      "initiate_flow": {
+        "user": "Profiel toevoegen",
+        "reconfigure": "Profiel wijzigen"
+      },
+      "step": {
+        "user": {
+          "title": "Hetzelfde uiterlijk op meerdere tablets",
+          "description": "Stel één tablet in zoals je wilt en geef zijn uiterlijk dan aan andere. Een wijziging die je later op een tablet maakt, blijft daar. Ze wordt als verschil getoond, en ‘Profielen toepassen’ brengt het uiterlijk terug.",
+          "data": {
+            "name": "Naam",
+            "source": "Uiterlijk overnemen van",
+            "groups": "Wat erbij hoort",
+            "tablets": "Tablets die het krijgen"
+          },
+          "data_description": {
+            "tablets": "Elke tablet heeft één profiel. Hij wordt uit het profiel gehaald dat hij nu heeft."
+          }
+        },
+        "reconfigure": {
+          "title": "Hetzelfde uiterlijk op meerdere tablets",
+          "description": "Opslaan geeft het profiel opnieuw aan zijn tablets.",
+          "data": {
+            "name": "Naam",
+            "source": "Uiterlijk overnemen van",
+            "groups": "Wat erbij hoort",
+            "tablets": "Tablets die het krijgen"
+          },
+          "data_description": {
+            "source": "Leeg: het profiel houdt het uiterlijk dat het heeft.",
+            "tablets": "Elke tablet heeft één profiel. Hij wordt uit het profiel gehaald dat hij nu heeft."
+          }
+        },
+        "check": {
+          "title": "Wat er verandert",
+          "description": "{changes}\n\nMicrofoon, camera, vergrendeling, telefoon, adressen en foto's horen nooit bij een profiel."
+        }
+      },
+      "error": {
+        "no_name": "Er is een naam nodig.",
+        "name_taken": "Er is al een profiel met deze naam.",
+        "no_groups": "Kies er minstens een."
+      },
+      "abort": {
+        "nobody_there": "Nog geen tablet heeft zijn instellingen gemeld.",
+        "reconfigure_successful": "Het profiel is gewijzigd."
+      }
+    }
+  }
+}
