@@ -10,9 +10,13 @@ from homeassistant.components import mqtt
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers.http import current_request
 from homeassistant.helpers.network import NoURLAvailableError, get_url
+from homeassistant.util.package import is_docker_env
 from yarl import URL
 
 from .const import CONF_BROKER, CONF_HA_URL
+
+# Where Docker and Podman put the networks between containers.
+BETWEEN_CONTAINERS = [ipaddress.ip_network(net) for net in ("172.16.0.0/12", "10.88.0.0/13")]
 
 
 def usable(host: str | None) -> bool:
@@ -25,6 +29,15 @@ def usable(host: str | None) -> bool:
         # "mosquitto" and "core-mosquitto" are names between containers.
         return "." in host and not host.endswith(".localhost")
     return not (address.is_loopback or address.is_unspecified)
+
+
+def _inside_container(host: str | None) -> bool:
+    """Return whether this is most likely the address of the container, which nobody outside can use."""
+    try:
+        address = ipaddress.ip_address(host or "")
+    except ValueError:
+        return False
+    return is_docker_env() and any(address in net for net in BETWEEN_CONTAINERS)
 
 
 def _of_others(hass: HomeAssistant, domain: str, key: str) -> str | None:
@@ -40,9 +53,10 @@ def _seen_here(hass: HomeAssistant) -> list[URL]:
         urls.append(request.url.origin())
     urls = [url for url in urls if usable(url.host)]
     if not urls:
-        # Its own guess. In a container this is an address nobody outside can use, so it comes last.
+        # Its own guess. With a network of its own, a container guesses an address that holds only inside.
         with suppress(NoURLAvailableError):
-            urls = [url for url in [URL(get_url(hass, allow_external=False, allow_cloud=False))] if usable(url.host)]
+            url = URL(get_url(hass, allow_external=False, allow_cloud=False))
+            urls = [url] if usable(url.host) and not _inside_container(url.host) else []
     return urls
 
 

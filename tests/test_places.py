@@ -1,7 +1,9 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 from types import SimpleNamespace
+from unittest.mock import patch
 
 import pytest
+from homeassistant.core import HomeAssistant
 from homeassistant.helpers.http import current_request
 from yarl import URL
 
@@ -37,3 +39,23 @@ async def test_suggestions(hass, broker, add_tablet):
         assert places.suggest_home_assistant(hass, DOMAIN) == "https://other.example.org"
     finally:
         current_request.reset(token)
+
+
+@pytest.mark.parametrize(
+    ("container", "address", "proposed"),
+    [
+        (True, "http://10.89.3.11:8123", ""),
+        (True, "http://172.18.0.4:8123", ""),
+        (True, "http://192.0.2.7:8123", "http://192.0.2.7:8123"),
+        (False, "http://172.18.0.4:8123", "http://172.18.0.4:8123"),
+    ],
+)
+async def test_an_address_inside_a_container_is_not_proposed(
+    hass: HomeAssistant, container: bool, address: str, proposed: str
+) -> None:
+    """A network between containers ends at the computer; nobody at a tablet could use it."""
+    with (
+        patch.object(places, "get_url", return_value=address),
+        patch.object(places, "is_docker_env", return_value=container),
+    ):
+        assert places.suggest_home_assistant(hass, DOMAIN) == proposed
