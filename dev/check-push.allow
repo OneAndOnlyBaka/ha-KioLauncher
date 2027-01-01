@@ -7,3 +7,5 @@ tests/data/pairing[.]json: +"toke[n]": "2a314fddd03f233c207575a184300d5f95dd16dd
 tests/test_broker[.]py: .*passwor[d]="hidden".*
 tests/test_config_flow[.]py: +self[.]has_passwor[d] = .*
 dev/check-push[.]sh: PERSONA[L]=.*
+tests/test_config_flow[.]py: .*passwor[d]="sip-pw".*
+tests/test_[a-z_]+[.]py: .*"passwor[d]": "no_password".*

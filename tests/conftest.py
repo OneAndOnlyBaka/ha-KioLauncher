@@ -113,6 +113,8 @@ async def hass(tmp_path: Path, caplog: pytest.LogCaptureFixture) -> AsyncIterato
     await hass.async_stop(force=True)
     # What Home Assistant says will stop working stops the work here at once.
     assert "will stop working" not in caplog.text
+    # A plain function given to a timer runs beside the event loop, where nothing of Home Assistant may be touched.
+    assert "from a thread other than" not in caplog.text
 
 
 @pytest.fixture

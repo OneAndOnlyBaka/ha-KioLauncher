@@ -25,6 +25,8 @@ them together.
   and when it may be called, call others, or be rung at by a door. Groups can be called, too.
 - Doors with camera, more cameras, up to four buttons, tablets that ring later if nobody answers, and a word on the
   tablet whether the door has really opened. The cameras also appear when the door calls by telephone.
+- The telephone is set up by the assistant as well, if KioLauncher Phone is installed: account, encryption and up to six doors.
+- One list of telephone numbers and doors for the whole house. Each tablet shows what changed and asks before it takes it.
 - An overview of the state of each tablet, and a note when there is a new launcher.
 
 ### Works with

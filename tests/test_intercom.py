@@ -1,6 +1,7 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 """The intercom of the house with tablets that sign, and its doors."""
 
+import asyncio
 
 import pytest
 from homeassistant.exceptions import ServiceValidationError
@@ -172,10 +173,35 @@ async def test_says_whether_the_door_is_open(hass, both):
     await made.intercom.ring(door)
     one.report("intercom/event", {"event_type": "action", "id": told(one, "ring")[-1]["id"], "action": "b1"})
     await hass.async_block_till_done()
-    assert one.heard("notify") == []
+    assert told(one, "note") == []
     hass.states.async_set("lock.street", "unlocked")
     await hass.async_block_till_done()
-    assert one.heard("notify")[-1]["message"] == "The door is open."
+    assert told(one, "note") == [{"command": "note", "id": told(one, "ring")[-1]["id"], "text": "The door is open."}]
+
+
+async def test_says_so_if_the_door_stays_shut(hass, both, monkeypatch):
+    made, one, *_ = both
+    monkeypatch.setattr("custom_components.kiolauncher.intercom._CONFIRM_WITHIN", 0.05)
+    hass.states.async_set("lock.street", "locked")
+    door = await add_door(hass, made, confirm="lock.street")
+    await made.intercom.ring(door)
+    one.report("intercom/event", {"event_type": "action", "id": told(one, "ring")[-1]["id"], "action": "b1"})
+    await asyncio.sleep(0.2)
+    await hass.async_block_till_done()
+    assert [note["text"] for note in told(one, "note")] == ["The door has not confirmed that it is open."]
+
+
+async def test_an_old_call_is_put_away(hass, both, monkeypatch):
+    made, one, *_ = both
+    monkeypatch.setattr("custom_components.kiolauncher.intercom._KEEP", 0.05)
+    door = await add_door(hass, made)
+    await made.intercom.ring(door)
+    one.report("intercom/event", {"event_type": "answered", "id": told(one, "ring")[-1]["id"]})
+    await hass.async_block_till_done()
+    assert made.intercom._rings
+    await asyncio.sleep(0.2)
+    await hass.async_block_till_done()
+    assert not made.intercom._rings
 
 
 async def test_cameras_while_a_door_calls_by_telephone(hass, both):

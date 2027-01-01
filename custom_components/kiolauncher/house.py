@@ -21,6 +21,7 @@ from .downloads import DownloadView
 from .intercom import Intercom
 from .messages import MAX_TEXT, shorten
 from .mosquitto import Certificate
+from .numbers import Directory
 from .pages import Showing
 from .tablet import Heard, Tablet
 
@@ -55,6 +56,7 @@ class House:
         self.courier = Courier(self)
         self.showing = Showing(hass)
         self.intercom = Intercom(self)
+        self.directory = Directory(self)
         # Launcher that is offered on GitHub, once somebody has looked.
         self.newest: str | None = None
         self.last_announcement: dict[str, str] | None = None

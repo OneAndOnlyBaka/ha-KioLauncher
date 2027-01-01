@@ -47,6 +47,10 @@ ROLE_SETTINGS: dict[str, dict[str, object]] = {
 OPT_QUIET = "quiet"
 OPT_ANNOUNCE_VOLUME = "announce_volume"
 OPT_INTERCOM = "intercom"
+# Under which number the telephone system knows it.
+OPT_SIP_NUMBER = "sip_number"
+# Whom of the directory it is to have.
+OPT_DIRECTORY = "directory"
 
 # Chosen for the house.
 OPT_EVERYBODY = "everybody"
@@ -64,4 +68,5 @@ SUB_DOOR = "door"
 # What the actions and the blueprints choose a door by.
 DOOR_MODEL = "Door"
 SUB_GROUP = "group"
+SUB_PHONE = "phone"
 SUB_TEMPLATE = "message"

@@ -166,7 +166,7 @@ class Courier:
                 sending.stops.append(async_call_later(self.hass, delay, later))
         if timeout := payload.get("timeout"):
             # The tablets count for themselves; this is for one that never got it.
-            sending.stops.append(async_call_later(self.hass, timeout + 15, lambda now: self._forget(ident)))
+            sending.stops.append(async_call_later(self.hass, timeout + 15, callback(lambda now: self._forget(ident))))
         return sending
 
     async def update(self, tablets: Iterable[Tablet], ident: str, changes: dict[str, Any]) -> None:

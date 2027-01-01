@@ -13,17 +13,20 @@ from . import quiet
 from .const import (
     CONF_ROLE,
     OPT_ANNOUNCE_VOLUME,
+    OPT_DIRECTORY,
     OPT_EVERYBODY,
     OPT_INTERCOM,
     OPT_PHONES,
     OPT_QUIET,
     OPT_RING_TIME,
+    OPT_SIP_NUMBER,
     OPT_SOUND,
     OPT_UPDATES,
     ROLE_ALARM_CLOCK,
 )
 from .house import the_house
 from .intercom import RING_TIME
+from .numbers import is_number
 from .words import word
 
 WAIT = "wait"
@@ -75,7 +78,9 @@ class TabletOptions(OptionsFlow):
     @override
     async def async_step_init(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
         """Ask what it is about."""
-        return self.async_show_menu(step_id="init", menu_options=["messages", "intercom"])
+        tablet = the_house(self.hass).by_entry(self.config_entry.entry_id)
+        telephone = ["directory"] if tablet and "sip_targets" in tablet.config else []
+        return self.async_show_menu(step_id="init", menu_options=["messages", "intercom", *telephone])
 
     async def async_step_messages(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
         """Ask when the tablet is to be left alone."""
@@ -126,6 +131,34 @@ class TabletOptions(OptionsFlow):
         }
         schema |= {vol.Required(name, default=(old.get(name) or {}).get("mode", first)): modes for name in RULES}
         return self.async_show_form(step_id="intercom", data_schema=vol.Schema(schema))
+
+    async def async_step_directory(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
+        """Ask for its number, and whose numbers it is to have."""
+        options = self.config_entry.options
+        errors: dict[str, str] = {}
+        if user_input is not None:
+            number = user_input.get(OPT_SIP_NUMBER, "").strip().replace(" ", "")
+            if number and not is_number(number):
+                errors[OPT_SIP_NUMBER] = "number_form"
+            else:
+                directory = {"on": user_input["on"], "who": user_input.get("who", [])}
+                return self.async_create_entry(data={**options, OPT_SIP_NUMBER: number, OPT_DIRECTORY: directory})
+        others = [
+            sel.SelectOptionDict(value=ident, label=f"{name} ({number})")
+            for ident, (name, number) in the_house(self.hass).directory.entries().items() if ident != self.config_entry.entry_id
+        ]
+        known = {option["value"] for option in others}
+        old = options.get(OPT_DIRECTORY) or {}
+        schema = vol.Schema(
+            {
+                vol.Optional(OPT_SIP_NUMBER, description=suggested(options.get(OPT_SIP_NUMBER))): sel.TextSelector(),
+                vol.Required("on", default=old.get("on", False)): sel.BooleanSelector(),
+                vol.Optional("who", default=[ident for ident in old.get("who", []) if ident in known]): sel.SelectSelector(
+                    sel.SelectSelectorConfig(options=others, multiple=True)
+                ),
+            }
+        )
+        return self.async_show_form(step_id="directory", data_schema=schema, errors=errors)
 
     async def _ask(self, key: str, data: dict[str, Any], old: dict[str, Any], rest: dict[str, Any]) -> ConfigFlowResult:
         """Go on with the rules that need more than a choice."""

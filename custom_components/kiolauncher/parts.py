@@ -15,6 +15,7 @@ from .const import SUB_TEMPLATE
 from .house import the_house
 from .intercom import RING_TIME
 from .messages import Unfit
+from .numbers import is_number
 from .options import choice, suggested
 
 OWN = "own"
@@ -82,6 +83,34 @@ class GroupFlow(_Part):
         schema = vol.Schema(
             {vol.Required("name", default=name): TEXT, vol.Required("tablets", default=tablets): self._tablets(groups=False)}
         )
+        return self.async_show_form(step_id=step, data_schema=schema, errors=errors)
+
+
+class PhoneFlow(_Part):
+    """An ordinary telephone, for the directory."""
+
+    async def async_step_user(self, user_input: dict[str, Any] | None = None) -> SubentryFlowResult:
+        """Ask for name and number."""
+        return await self._ask("user", "", "", user_input)
+
+    async def async_step_reconfigure(self, user_input: dict[str, Any] | None = None) -> SubentryFlowResult:
+        """Change them."""
+        old = self._get_reconfigure_subentry()
+        return await self._ask("reconfigure", old.title, old.data["number"], user_input)
+
+    async def _ask(self, step: str, name: str, number: str, user_input: dict[str, Any] | None) -> SubentryFlowResult:
+        errors: dict[str, str] = {}
+        if user_input is not None:
+            name, number = user_input["name"].strip(), user_input["number"].strip().replace(" ", "")
+            if not name or "=" in name:
+                errors["name"] = "no_name"
+            elif self._is_taken(name):
+                errors["name"] = "name_taken"
+            elif not is_number(number):
+                errors["number"] = "number_form"
+            else:
+                return self._store(name, {"number": number})
+        schema = vol.Schema({vol.Required("name", default=name): TEXT, vol.Required("number", default=number): TEXT})
         return self.async_show_form(step_id=step, data_schema=schema, errors=errors)
 
 

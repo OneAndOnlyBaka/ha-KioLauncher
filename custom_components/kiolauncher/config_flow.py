@@ -15,7 +15,6 @@ from homeassistant.components.http.auth import async_sign_path
 from homeassistant.config_entries import (
     SOURCE_RECONFIGURE,
     ConfigEntry,
-    ConfigFlow,
     ConfigFlowResult,
     ConfigSubentryFlow,
     OptionsFlow,
@@ -48,16 +47,18 @@ from .const import (
     ROLES,
     SUB_DOOR,
     SUB_GROUP,
+    SUB_PHONE,
     SUB_TEMPLATE,
 )
 from .downloads import DOWNLOAD_URL
 from .house import the_house
 from .options import HouseOptions, TabletOptions
 from .pairing import is_device_id, is_hex64, normalize_code
-from .parts import DoorFlow, GroupFlow, TemplateFlow
+from .parts import DoorFlow, GroupFlow, PhoneFlow, TemplateFlow
 from .repairs import REMOVED
 from .signing import Seen, Signer
 from .tablet import discovery_node, now_ms
+from .talk_steps import TalkSteps
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -92,13 +93,14 @@ def host_of(typed: str) -> str:
     return typed.strip("[]/")
 
 
-class KioLauncherFlow(ConfigFlow, domain=DOMAIN):
+class KioLauncherFlow(TalkSteps, domain=DOMAIN):
     """Sets up a tablet."""
 
     VERSION = 1
 
     def __init__(self) -> None:
         """Begin with nothing known."""
+        super().__init__()
         self._client: SetupClient | None = None
         self._host = ""
         self._info: dict[str, Any] = {}
@@ -140,7 +142,12 @@ class KioLauncherFlow(ConfigFlow, domain=DOMAIN):
         """Return what can be added to the entry for all tablets."""
         if config_entry.unique_id != HOUSE_ID:
             return {}
-        return {SUB_DOOR: DoorFlow, SUB_GROUP: GroupFlow, SUB_TEMPLATE: TemplateFlow}
+        return {SUB_DOOR: DoorFlow, SUB_GROUP: GroupFlow, SUB_PHONE: PhoneFlow, SUB_TEMPLATE: TemplateFlow}
+
+    @override
+    def old_options(self) -> dict[str, Any]:
+        """Return what was chosen for this tablet before."""
+        return dict(self._entry.options) if self._entry else {}
 
     # Getting in
 
@@ -262,7 +269,7 @@ class KioLauncherFlow(ConfigFlow, domain=DOMAIN):
             self._name = user_input["name"].strip()
             self._area = user_input.get("area")
             self._role = user_input["role"]
-            return await (self.async_step_apply() if self._keep else self.async_step_broker())
+            return await (self.async_step_intercom() if self._keep else self.async_step_broker())
         area = self._area
         if area is None and self._entry and (tablet := the_house(self.hass).by_entry(self._entry.entry_id)):
             area = tablet.area_id
@@ -435,7 +442,7 @@ class KioLauncherFlow(ConfigFlow, domain=DOMAIN):
                 if user_input["create"]:
                     self._token = ""
                 self._plain.discard("home_assistant")
-                return await (self.async_step_plain_home() if parsed.scheme == "http" else self.async_step_apply())
+                return await (self.async_step_plain_home() if parsed.scheme == "http" else self.async_step_intercom())
         dashboards = [sel.SelectOptionDict(value=path, label=title) for path, title in await pages.dashboards(self.hass)]
         url = self._ha_url or places.suggest_home_assistant(self.hass, DOMAIN)
         schema = vol.Schema(
@@ -461,7 +468,7 @@ class KioLauncherFlow(ConfigFlow, domain=DOMAIN):
         if user_input is not None:
             if user_input["confirm"]:
                 self._plain.add("home_assistant")
-                return await self.async_step_apply()
+                return await self.async_step_intercom()
             errors["confirm"] = "not_confirmed"
         return self.async_show_form(
             step_id="plain_home", data_schema=vol.Schema(CONFIRM), errors=errors, description_placeholders={"url": self._ha_url}
@@ -469,6 +476,7 @@ class KioLauncherFlow(ConfigFlow, domain=DOMAIN):
 
     # Doing it
 
+    @override
     async def async_step_apply(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
         """Send everything to the tablet and wait until it works."""
         if self._task is None:
@@ -490,8 +498,8 @@ class KioLauncherFlow(ConfigFlow, domain=DOMAIN):
             self._task = None
         if self._trouble is None:
             return self.async_show_progress_done(next_step_id="finish")
-        if self._trouble.key == "certificate":
-            return self.async_show_progress_done(next_step_id="certificate")
+        if self._trouble.key in ("certificate", "phone_certificate"):
+            return self.async_show_progress_done(next_step_id=self._trouble.key)
         return self.async_show_progress_done(next_step_id="trouble")
 
     async def _apply(self) -> None:
@@ -506,9 +514,11 @@ class KioLauncherFlow(ConfigFlow, domain=DOMAIN):
         role = ROLE_SETTINGS[self._role] if self._entry is None or self._entry.options.get(CONF_ROLE) != self._role else {}
         there = await client.settings()
         wanted = {name: value for name, value in (role | {"remote_config": True}).items() if name in there}
-        await client.change(wanted | {"device_name": self._name})
+        await client.change(wanted | self._talk | {"device_name": self._name})
         self._key = await client.signature()
         await self._check_signature(client)
+        if problem := await self.send_phone(client):
+            raise Trouble(*problem)
         # On from the beginning, unless somebody has switched it off at the tablet.
         await client.off()
 
@@ -614,6 +624,8 @@ class KioLauncherFlow(ConfigFlow, domain=DOMAIN):
         if key in (SessionOver.key, CertificateChanged.key):
             return self.async_abort(reason=key)
         options = ["apply"] if self._keep else ["apply", "broker", "home_assistant"]
+        if key == "phone_failed":
+            options = ["apply", "phone_account", "no_phone"]
         return self.async_show_menu(
             step_id=f"trouble_{key}" if key in TROUBLES else "trouble",
             menu_options=options,
@@ -642,7 +654,9 @@ class KioLauncherFlow(ConfigFlow, domain=DOMAIN):
             }
             if self._user_id:
                 data[CONF_USER] = self._user_id
-        options = (dict(old.options) if old else {}) | {CONF_ROLE: self._role}
+        elif "phone" in self._plain:
+            data[CONF_PLAIN] = sorted({*(data.get(CONF_PLAIN) or []), "phone"})
+        options = self.old_options() | {CONF_ROLE: self._role} | self.intercom_options()
         self._stored = True
         ir.async_delete_issue(self.hass, DOMAIN, f"{REMOVED}{data[CONF_DEVICE_ID]}")
         if old:
@@ -682,6 +696,7 @@ TROUBLES = frozenset(
         "other_broker",
         "other_certificate",
         "own_mqtt",
+        "phone_failed",
         "cannot_connect",
     }
 )

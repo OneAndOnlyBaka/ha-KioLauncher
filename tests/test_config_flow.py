@@ -37,6 +37,10 @@ class FakeClient:
         self.problem = None
         self.has_password = False
         self.device_id = "k3m8p2q7"
+        # Settings only some tablets have, and the rest of the status.
+        self.more: dict = {}
+        self.phone: list[dict] = [{"state": "ready"}]
+        self.microphone = True
 
     async def pair(self, code):
         if self.problem:
@@ -49,13 +53,20 @@ class FakeClient:
         return {"device_id": self.device_id, "topic": f"kiolauncher/{self.device_id}", "name": "Tablet", "version": "0.4.0"}
 
     async def status(self):
-        return {"mqtt": self.mqtt.pop(0) if len(self.mqtt) > 1 else self.mqtt[0], "signature": self.signature_state}
+        return {
+            "mqtt": self.mqtt.pop(0) if len(self.mqtt) > 1 else self.mqtt[0],
+            "signature": self.signature_state,
+            "phone": self.phone.pop(0) if len(self.phone) > 1 else self.phone[0],
+            "permissions": {"microphone": self.microphone},
+        }
 
     async def settings(self):
-        return {"mode": {}, "remote_config": {}, "device_name": {}, "night_schedule": {}}
+        return {"mode": {}, "remote_config": {}, "device_name": {}, "night_schedule": {}, **self.more}
 
     async def change(self, settings):
         self.changes.append(settings)
+        if "sip_cert" in settings:
+            self.phone = [{"state": "ready"}]
         # As the tablet does: a password was meant for the server with the certificate of before.
         self.has_password = "mqtt_password" in settings or (self.has_password and "mqtt_cert" not in settings)
         return []
@@ -392,3 +403,73 @@ async def test_our_own_broker_is_away(hass, world, broker):
     assert await flow.go(url="https://home.example.org", dashboard="", create=True) == "trouble_own_mqtt"
     broker.is_on = True
     assert await flow.go("apply") == FlowResultType.CREATE_ENTRY
+
+
+PHONE = {"sip_server": {"value": ""}, "sip_password": {"stored": False}, "sip_door_number": {"value": ""}}
+
+
+async def test_intercom_and_telephone(hass, world):
+    world.client.more = {"intercom_enabled": {"value": False}, **PHONE}
+    world.client.microphone = False
+    flow = await to_home(hass)
+    world.client.mqtt = [{"state": "connected"}]
+    assert await flow.go(url="https://home.example", dashboard="lovelace", create=True) == "intercom"
+    # An alarm clock takes part only if somebody wants it.
+    assert flow.at["data_schema"]({})["on"] is False
+    assert await flow.go(on=True) == "microphone"
+    assert await flow.go("microphone") == "microphone"
+    assert await flow.go("without_microphone") == "phone"
+    assert await flow.go("phone_account") == "phone_account"
+    account = {"server": "pbx.example", "username": "tablet", "transport": "tls", "number": "31"}
+    assert await flow.go(**account) == "phone_account"
+    assert flow.at["errors"] == {"password": "no_password"}
+    assert await flow.go(**account, password="sip-pw") == "phone_doors"
+    assert await flow.go("phone_door") == "phone_door"
+    assert await flow.go(slot="2") == "phone_door_fields"
+    assert await flow.go(name="Street", number="20", buttons=["Open"]) == "phone_door_fields"
+    assert flow.at["errors"] == {"buttons": "button_form"}
+    assert await flow.go(name="Street", number="20", buttons=["Open=#1"]) == "phone_doors"
+    assert flow.at["description_placeholders"]["doors"] == "Street"
+    world.client.phone = [{"state": "failed", "certificate": PRINT}]
+    assert await flow.go("doors_done") == "phone_certificate"
+    assert await flow.go(confirm=True) == FlowResultType.CREATE_ENTRY
+    sent = world.client.sent
+    assert sent["intercom_enabled"] is True
+    assert (sent["door2_number"], sent["door2_buttons"], sent["sip_cert"]) == ("20", ["Open=#1"], PRINT)
+    assert sent["allow_plain"] is False
+    options, kept = flow.at["options"], str(flow.at["data"]) + str(flow.at["options"])
+    assert options["intercom"] == {
+        "on": True, "reachable": {"mode": "never"}, "calls": {"mode": "always"}, "doors": {"mode": "never"},
+    }
+    assert options["sip_number"] == "31"
+    assert "sip-pw" not in kept
+    assert "#1" not in kept
+    assert not world.client.is_on
+
+
+async def test_a_telephone_without_encryption_or_without_luck(hass, world):
+    world.client.more = PHONE
+    world.client.phone = [{"state": "failed", "reason": "403 Forbidden"}]
+    flow = await to_home(hass)
+    world.client.mqtt = [{"state": "connected"}]
+    assert await flow.go(url="https://home.example", dashboard="lovelace", create=True) == "phone"
+    assert await flow.go("phone_account") == "phone_account"
+    assert await flow.go(server="pbx.example", username="tablet", password="pw", transport="udp") == "plain_phone"
+    assert await flow.go(confirm=False) == "plain_phone"
+    assert await flow.go(confirm=True) == "phone_doors"
+    assert await flow.go("doors_done") == "trouble_phone_failed"
+    assert flow.at["description_placeholders"]["detail"] == "403 Forbidden"
+    assert world.client.sent["allow_plain"] is True
+    assert await flow.go("no_phone") == FlowResultType.CREATE_ENTRY
+    assert world.client.sent["allow_plain"] is False
+
+
+async def test_a_telephone_that_works_is_left_alone(hass, world):
+    world.client.more = PHONE | {"sip_enabled": {"value": True}, "sip_transport": {"value": "udp"}}
+    flow = await to_home(hass)
+    world.client.mqtt = [{"state": "connected"}]
+    assert await flow.go(url="https://home.example", dashboard="lovelace", create=True) == "phone"
+    assert await flow.go("no_phone") == FlowResultType.CREATE_ENTRY
+    assert world.client.sent["allow_plain"] is True
+    assert "sip_server" not in world.client.sent
+    assert flow.at["data"]["plain"] == ["phone"]

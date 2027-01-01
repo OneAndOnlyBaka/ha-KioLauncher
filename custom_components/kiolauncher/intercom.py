@@ -30,7 +30,6 @@ RING_TIME = 45
 _TARGETS = 12
 # A lock needs a moment.
 _CONFIRM_WITHIN = 10
-_CONFIRM_SECONDS = 6
 _OPEN = ("on", "open", "opening", "unlocked")
 # The longest conversation, and a little more.
 _KEEP = 3700
@@ -278,7 +277,7 @@ class Intercom:
             if number.isdecimal() and 0 < int(number) <= len(labels):
                 self._tell(door, "button", tablet, button=int(number), label=labels[int(number) - 1])
                 if number == "1" and (entity := door.data.get("confirm")):
-                    self._confirm(tablet, door, entity)
+                    self._confirm(tablet, ident, entity)
         elif kind == "answered":
             self._send((other, {"command": "end", "id": ident, "reason": "taken"}) for other in where - {tablet})
             if ring:
@@ -286,7 +285,7 @@ class Intercom:
                 ring.talking.add(tablet)
                 for stop in ring.stops:
                     stop()
-                ring.stops = [async_call_later(self.hass, _KEEP, lambda now: self._close(ring))]
+                ring.stops = [async_call_later(self.hass, _KEEP, callback(lambda now: self._close(ring)))]
             self._tell(door, "answered", tablet)
         elif kind == "ended":
             self._tell(door, "failed" if fields.get("reason") == "failed" else "ended", tablet)
@@ -300,8 +299,8 @@ class Intercom:
                 self._tell(door, "unanswered")
                 self._close(ring)
 
-    def _confirm(self, tablet: Tablet, door: ConfigSubentry, entity_id: str) -> None:
-        """Say at the tablet whether the door has really opened."""
+    def _confirm(self, tablet: Tablet, ident: str, entity_id: str) -> None:
+        """Say on the card of the door whether it has really opened."""
         stops: list[CALLBACK_TYPE] = []
 
         def is_open() -> bool:
@@ -312,8 +311,7 @@ class Intercom:
             for stop in stops:
                 stop()
             text = word(self.hass, "opened" if opened else "not_opened")
-            card = {"id": door_key(door.subentry_id), "title": door.title, "message": text, "timeout": _CONFIRM_SECONDS}
-            self.hass.async_create_task(_quietly(tablet.send("notify", card | {"call": True, "wake": False})))
+            self._send([(tablet, {"command": "note", "id": ident, "text": text})])
 
         @callback
         def changed(event: Event[Any]) -> None:
@@ -324,7 +322,7 @@ class Intercom:
             done(True)
             return
         stops.append(async_track_state_change_event(self.hass, [entity_id], changed))
-        stops.append(async_call_later(self.hass, _CONFIRM_WITHIN, lambda now: done(False)))
+        stops.append(async_call_later(self.hass, _CONFIRM_WITHIN, callback(lambda now: done(False))))
 
     # Doors at the telephone system
 

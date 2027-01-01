@@ -54,7 +54,15 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
         raise ConfigEntryNotReady(translation_domain=DOMAIN, translation_key="no_mqtt") from err
     await hass.config_entries.async_forward_entry_setups(entry, TABLET_PLATFORMS)
     _settle(hass, entry, tablet)
+    entry.async_on_unload(entry.add_update_listener(_on_options))
     return True
+
+
+async def _on_options(hass: HomeAssistant, entry: ConfigEntry) -> None:
+    """Take what somebody has chosen for a tablet into account at once."""
+    house = hass.data[HOUSE]
+    house.changed()
+    house.directory.look()
 
 
 async def _load_house(hass: HomeAssistant, entry: ConfigEntry) -> None:
@@ -66,6 +74,7 @@ async def _load_house(hass: HomeAssistant, entry: ConfigEntry) -> None:
     entry.async_on_unload(hass.bus.async_listen(EVENT_LOVELACE_UPDATED, refresh))
     entry.async_on_unload(hass.bus.async_listen(EVENT_PANELS_UPDATED, refresh))
     await refresh()
+    house.directory.look()
     if entry.options.get(OPT_UPDATES, True):
         releases.watch(hass, entry, house)
     for part in entry.subentries.values():

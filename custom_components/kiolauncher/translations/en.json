@@ -253,6 +253,98 @@
           "broker": "Change the broker",
           "home_assistant": "Change Home Assistant"
         }
+      },
+      "intercom": {
+        "title": "Intercom",
+        "description": "Tablets with the intercom can call each other, and doors ring at them. The microphone opens only when somebody touches the tablet. Who may call whom, and when, can be chosen in the options of the tablet later.",
+        "data": {
+          "on": "Switch the intercom on"
+        }
+      },
+      "microphone": {
+        "title": "The microphone",
+        "description": "Android does not let the launcher use the microphone yet. Only somebody at the tablet can allow it: under Settings, Voice and sound, switch the intercom off and on again and allow the microphone. Without it others can be heard, but do not hear you.",
+        "menu_options": {
+          "microphone": "Look again",
+          "without_microphone": "Go on without"
+        }
+      },
+      "phone": {
+        "title": "Telephone",
+        "description": "The phone app is installed. It can sign in at a telephone system in your house, for calls and for doors that call by telephone. This is not needed for the intercom.",
+        "menu_options": {
+          "phone_account": "Set the telephone up",
+          "no_phone": "Leave it as it is"
+        }
+      },
+      "phone_account": {
+        "title": "Account at the telephone system",
+        "description": "Each tablet needs an account of its own there. Home Assistant passes the password on and does not keep it.",
+        "data": {
+          "server": "Server",
+          "username": "User",
+          "password": "Password",
+          "transport": "Transport",
+          "number": "Number of this tablet"
+        },
+        "data_description": {
+          "server": "Address of the telephone system, with a port if it is not the usual one.",
+          "password": "Empty: the one the tablet has.",
+          "transport": "TLS is the encrypted one.",
+          "number": "Under which others call it. For the directory, and only if you want the tablet in it."
+        }
+      },
+      "plain_phone": {
+        "title": "Without encryption",
+        "description": "Anybody who can read along in your network then sees who calls whom and can hear the conversations, and sees the keys that open a door. Choose this only if the telephone system cannot do TLS.",
+        "data": {
+          "confirm": "Use it without encryption all the same"
+        }
+      },
+      "phone_doors": {
+        "title": "Doors at the telephone system",
+        "description": "Now on the tablet: {doors}",
+        "menu_options": {
+          "doors_done": "Go on",
+          "phone_door": "Add or change a door"
+        }
+      },
+      "phone_door": {
+        "title": "Which door",
+        "data": {
+          "slot": "Place"
+        }
+      },
+      "phone_door_fields": {
+        "title": "Door",
+        "description": "The keys a door station expects are in its own settings, often under door opener, relay or DTMF.",
+        "data": {
+          "name": "Name",
+          "number": "Number it calls from",
+          "call": "Number to call it",
+          "buttons": "Buttons"
+        },
+        "data_description": {
+          "number": "As the telephone system shows it when it rings.",
+          "call": "Only if it is another one.",
+          "buttons": "Up to six, each as name, equals sign and keys, such as Open=#1. The keys go to the tablet only and never over MQTT."
+        }
+      },
+      "phone_certificate": {
+        "title": "Certificate of the telephone system",
+        "description": "The telephone system shows a certificate nobody has vouched for. Compare this fingerprint with the one there:\n\n{fingerprint}",
+        "data": {
+          "confirm": "It is the same"
+        }
+      },
+      "trouble_phone_failed": {
+        "title": "The telephone could not sign in",
+        "description": "Everything else works. The telephone system says: {detail}\n\nLook at server, user and password. In another network the firewall has to let the tablet through to the telephone system, usually on port 5061 for TLS or 5060.",
+        "menu_options": {
+          "apply": "Try again",
+          "phone_account": "Change the account",
+          "no_phone": "Go on without the telephone"
+        }
       }
     },
     "progress": {
@@ -275,7 +367,9 @@
       "token_missing": "Enter a token, or have a user made.",
       "not_confirmed": "Tick this to go on.",
       "login_refused": "The broker refuses this login. Was it started again?",
-      "no_broker": "Somebody answers there, but it is no MQTT broker."
+      "no_broker": "Somebody answers there, but it is no MQTT broker.",
+      "no_password": "Enter the password.",
+      "button_form": "Write each as name, equals sign and keys."
     },
     "abort": {
       "already_configured": "This tablet is there already.",
@@ -384,6 +478,13 @@
         "times": "Between two times",
         "entity": "While something in Home Assistant is on",
         "never": "Never"
+      }
+    },
+    "transport": {
+      "options": {
+        "tls": "TLS (encrypted)",
+        "tcp": "TCP",
+        "udp": "UDP"
       }
     }
   },
@@ -1011,7 +1112,8 @@
         },
         "menu_options": {
           "messages": "Messages and announcements",
-          "intercom": "Intercom"
+          "intercom": "Intercom",
+          "directory": "Telephone directory"
         }
       },
       "times": {
@@ -1061,7 +1163,23 @@
           "whom": "None chosen means everybody.",
           "doors": "Doors of Home Assistant. A door at the telephone system rings whenever it calls."
         }
+      },
+      "directory": {
+        "title": "Telephone directory",
+        "description": "For tablets with the phone app. The tablet shows new names and numbers as a proposal, and somebody there accepts them. Its own list is replaced then.",
+        "data": {
+          "sip_number": "Number of this tablet",
+          "on": "Propose the numbers of the directory",
+          "who": "Whom"
+        },
+        "data_description": {
+          "sip_number": "Under which the telephone system knows it. With it the tablet is in the directory of the others.",
+          "who": "None chosen means everybody, up to eight. Telephones are added in the entry for all tablets."
+        }
       }
+    },
+    "error": {
+      "number_form": "This is not a number that can be called."
     }
   },
   "config_subentries": {
@@ -1278,6 +1396,38 @@
       },
       "abort": {
         "reconfigure_successful": "The door was changed."
+      }
+    },
+    "phone": {
+      "entry_type": "Telephone",
+      "initiate_flow": {
+        "user": "Add telephone",
+        "reconfigure": "Change telephone"
+      },
+      "step": {
+        "user": {
+          "title": "Telephone",
+          "data": {
+            "name": "Name",
+            "number": "Number"
+          },
+          "description": "An ordinary telephone at your telephone system. Tablets with the phone app can have it in their list, see their options."
+        },
+        "reconfigure": {
+          "title": "Telephone",
+          "data": {
+            "name": "Name",
+            "number": "Number"
+          }
+        }
+      },
+      "error": {
+        "no_name": "Give it a name, without an equals sign.",
+        "name_taken": "There is one with this name.",
+        "number_form": "This is not a number that can be called."
+      },
+      "abort": {
+        "reconfigure_successful": "The telephone was changed."
       }
     }
   }
