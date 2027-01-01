@@ -1,0 +1,85 @@
+{
+  "services": {
+    "send_message": {
+      "service": "mdi:message-text"
+    },
+    "update_message": {
+      "service": "mdi:message-text-clock"
+    },
+    "remove_message": {
+      "service": "mdi:message-off"
+    },
+    "show_on_clock": {
+      "service": "mdi:clock-plus"
+    },
+    "remove_from_clock": {
+      "service": "mdi:clock-minus"
+    },
+    "announce": {
+      "service": "mdi:bullhorn"
+    },
+    "show_page": {
+      "service": "mdi:monitor-dashboard"
+    },
+    "start_timer": {
+      "service": "mdi:timer-plus"
+    },
+    "control_timer": {
+      "service": "mdi:timer-cog"
+    },
+    "set_alarm": {
+      "service": "mdi:alarm-plus"
+    },
+    "delete_alarm": {
+      "service": "mdi:alarm-off"
+    },
+    "control_alarm": {
+      "service": "mdi:alarm-snooze"
+    },
+    "send_template": {
+      "service": "mdi:message-star"
+    }
+  },
+  "triggers": {
+    "message_answered": {
+      "trigger": "mdi:message-check"
+    },
+    "alarm": {
+      "trigger": "mdi:alarm"
+    },
+    "timer": {
+      "trigger": "mdi:timer"
+    }
+  },
+  "entity": {
+    "select": {
+      "display_page": {
+        "default": "mdi:monitor-dashboard"
+      }
+    },
+    "switch": {
+      "displays": {
+        "default": "mdi:tablet"
+      },
+      "night_mode": {
+        "default": "mdi:weather-night"
+      }
+    },
+    "text": {
+      "announcement": {
+        "default": "mdi:bullhorn"
+      }
+    },
+    "sensor": {
+      "condition": {
+        "default": "mdi:tablet-dashboard"
+      },
+      "reachable": {
+        "default": "mdi:tablet-dashboard"
+      },
+      "last_announcement": {
+        "default": "mdi:bullhorn"
+      }
+    }
+  }
+}

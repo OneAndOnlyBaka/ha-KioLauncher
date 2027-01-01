@@ -1,0 +1,357 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+send_message:
+  target:
+    entity:
+      integration: kiolauncher
+  fields:
+    title:
+      example: "Front door"
+      selector:
+        text:
+    message:
+      example: "Someone rang"
+      selector:
+        text:
+          multiline: true
+    buttons:
+      example: "[\"Open\", \"Ignore\"]"
+      selector:
+        object:
+    cameras:
+      selector:
+        entity:
+          multiple: true
+          domain: camera
+    images:
+      example: '["/local/door.jpg"]'
+      selector:
+        object:
+    timeout:
+      selector:
+        duration:
+    wake:
+      selector:
+        boolean:
+    urgent:
+      selector:
+        boolean:
+    only_where_somebody_is:
+      selector:
+        boolean:
+    phones_after:
+      selector:
+        duration:
+    wait_for_answer:
+      selector:
+        boolean:
+    during_call:
+      selector:
+        select:
+          translation_key: during_call
+          options:
+            - "wait"
+            - "show"
+            - "only"
+    progress:
+      example: "68"
+      selector:
+        text:
+    countdown:
+      selector:
+        duration:
+    message_id:
+      example: "door"
+      selector:
+        text:
+send_template:
+  target:
+    entity:
+      integration: kiolauncher
+  fields:
+    template:
+      required: true
+      example: "Window open"
+      selector:
+        text:
+    variables:
+      example: '{"who": "Anna"}'
+      selector:
+        object:
+    title:
+      selector:
+        text:
+    message:
+      selector:
+        text:
+    timeout:
+      selector:
+        duration:
+    progress:
+      selector:
+        text:
+    countdown:
+      selector:
+        duration:
+    wait_for_answer:
+      selector:
+        boolean:
+    message_id:
+      selector:
+        text:
+update_message:
+  target:
+    entity:
+      integration: kiolauncher
+  fields:
+    message_id:
+      required: true
+      example: "door"
+      selector:
+        text:
+    progress:
+      example: "68"
+      selector:
+        text:
+    countdown:
+      selector:
+        duration:
+    cameras:
+      selector:
+        entity:
+          multiple: true
+          domain: camera
+remove_message:
+  target:
+    entity:
+      integration: kiolauncher
+  fields:
+    message_id:
+      required: true
+      example: "door"
+      selector:
+        text:
+show_on_clock:
+  target:
+    entity:
+      integration: kiolauncher
+  fields:
+    message:
+      required: true
+      example: "Bathroom window is open"
+      selector:
+        text:
+    message_id:
+      required: true
+      example: "window"
+      selector:
+        text:
+    tone:
+      selector:
+        select:
+          translation_key: tone
+          options:
+            - "neutral"
+            - "info"
+            - "done"
+            - "warning"
+            - "alarm"
+    icon:
+      selector:
+        icon:
+    category:
+      example: "household"
+      selector:
+        text:
+    timeout:
+      selector:
+        duration:
+    progress:
+      example: "68"
+      selector:
+        text:
+    countdown:
+      selector:
+        duration:
+remove_from_clock:
+  target:
+    entity:
+      integration: kiolauncher
+  fields:
+    message_id:
+      required: true
+      example: "window"
+      selector:
+        text:
+announce:
+  target:
+    entity:
+      integration: kiolauncher
+  fields:
+    message:
+      example: "Dinner is ready"
+      selector:
+        text:
+          multiline: true
+    sound:
+      example: "/local/gong.mp3"
+      selector:
+        text:
+    volume:
+      selector:
+        number:
+          min: 0
+          max: 100
+          unit_of_measurement: "%"
+    urgent:
+      selector:
+        boolean:
+    show_text:
+      selector:
+        boolean:
+    until_confirmed:
+      selector:
+        boolean:
+    speakers:
+      selector:
+        entity:
+          multiple: true
+          domain: media_player
+    wake:
+      selector:
+        boolean:
+    language:
+      example: "en"
+      selector:
+        text:
+    engine:
+      example: "tts.piper"
+      selector:
+        text:
+show_page:
+  target:
+    entity:
+      integration: kiolauncher
+  fields:
+    page:
+      required: true
+      example: "Home: Cameras"
+      selector:
+        text:
+    duration:
+      selector:
+        duration:
+start_timer:
+  target:
+    entity:
+      integration: kiolauncher
+  fields:
+    duration:
+      required: true
+      selector:
+        duration:
+    name:
+      example: "Pasta"
+      selector:
+        text:
+    timer_id:
+      example: "pasta"
+      selector:
+        text:
+control_timer:
+  target:
+    entity:
+      integration: kiolauncher
+  fields:
+    command:
+      required: true
+      selector:
+        select:
+          translation_key: timer_command
+          options:
+            - "pause"
+            - "resume"
+            - "add"
+            - "stop"
+            - "cancel"
+            - "cancel_all"
+    name:
+      example: "Pasta"
+      selector:
+        text:
+    timer_id:
+      example: "pasta"
+      selector:
+        text:
+    duration:
+      selector:
+        duration:
+set_alarm:
+  target:
+    entity:
+      integration: kiolauncher
+  fields:
+    name:
+      example: "Work"
+      selector:
+        text:
+    alarm_id:
+      example: "work"
+      selector:
+        text:
+    time:
+      selector:
+        time:
+    days:
+      selector:
+        select:
+          translation_key: weekday
+          multiple: true
+          options:
+            - "mon"
+            - "tue"
+            - "wed"
+            - "thu"
+            - "fri"
+            - "sat"
+            - "sun"
+    date:
+      selector:
+        date:
+    enabled:
+      selector:
+        boolean:
+    snooze_minutes:
+      selector:
+        number:
+          min: 1
+          max: 60
+          unit_of_measurement: min
+    insist:
+      selector:
+        boolean:
+    skip_next:
+      selector:
+        boolean:
+delete_alarm:
+  target:
+    entity:
+      integration: kiolauncher
+  fields:
+    alarm_id:
+      required: true
+      example: "work"
+      selector:
+        text:
+control_alarm:
+  target:
+    entity:
+      integration: kiolauncher
+  fields:
+    command:
+      required: true
+      selector:
+        select:
+          translation_key: alarm_command
+          options:
+            - "snooze"
+            - "dismiss"

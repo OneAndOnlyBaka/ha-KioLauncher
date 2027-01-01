@@ -1,0 +1,44 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+message_answered:
+  target:
+    entity:
+      integration: kiolauncher
+  fields:
+    message_id:
+      selector:
+        text:
+    button:
+      selector:
+        text:
+alarm:
+  target:
+    entity:
+      integration: kiolauncher
+  fields:
+    what:
+      required: true
+      default: ringing
+      selector:
+        select:
+          translation_key: alarm_event
+          options:
+            - "ringing"
+            - "snoozed"
+            - "dismissed"
+            - "unanswered"
+timer:
+  target:
+    entity:
+      integration: kiolauncher
+  fields:
+    what:
+      required: true
+      default: finished
+      selector:
+        select:
+          translation_key: timer_event
+          options:
+            - "started"
+            - "finished"
+            - "stopped"
+            - "cancelled"

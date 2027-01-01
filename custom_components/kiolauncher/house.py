@@ -3,22 +3,32 @@
 
 from __future__ import annotations
 
+import asyncio
 import logging
 from collections.abc import Iterable
 from functools import partial
 from pathlib import Path
+from typing import Any
 
-from homeassistant.config_entries import ConfigEntry
+from homeassistant.config_entries import ConfigEntry, ConfigSubentry
 from homeassistant.core import CALLBACK_TYPE, HomeAssistant, callback
 from homeassistant.helpers import issue_registry as ir
 
-from . import keyfile
-from .const import CONF_KEY, CONF_TOPIC, DOMAIN, HOUSE, HOUSE_ID
+from . import keyfile, speech
+from .const import CONF_KEY, CONF_TOPIC, DOMAIN, HOUSE, HOUSE_ID, OPT_SOUND, SUB_GROUP, SUB_TEMPLATE
+from .courier import Courier, Sending
 from .downloads import DownloadView
+from .messages import MAX_TEXT, shorten
 from .mosquitto import Certificate
+from .pages import Showing
 from .tablet import Heard, Tablet
 
 _LOGGER = logging.getLogger(__name__)
+
+# How long the text of an announcement stays, and how often one is spoken that nobody confirms.
+_CARD_SECONDS = 600
+_REPEAT_AFTER = 45
+_REPEATS = 10
 
 
 @callback
@@ -41,6 +51,11 @@ class House:
         self.downloads: dict[str, Certificate] = {}
         self._ears: dict[str, list[Heard]] = {}
         self._changed: list[CALLBACK_TYPE] = []
+        self.courier = Courier(self)
+        self.showing = Showing(hass)
+        # Launcher that is offered on GitHub, once somebody has looked.
+        self.newest: str | None = None
+        self.last_announcement: dict[str, str] | None = None
 
     @property
     def entry(self) -> ConfigEntry | None:
@@ -59,6 +74,66 @@ class House:
     def pick(self, entry_ids: Iterable[str]) -> list[Tablet]:
         """Return the loaded ones of these."""
         return [tablet for entry_id in entry_ids if (tablet := self.tablets.get(entry_id))]
+
+    @callback
+    def groups(self) -> dict[str, ConfigSubentry]:
+        """Return the groups somebody has made."""
+        entry = self.entry
+        found = entry.subentries.items() if entry else ()
+        return {subentry_id: subentry for subentry_id, subentry in found if subentry.subentry_type == SUB_GROUP}
+
+    @callback
+    def members(self, group: str) -> list[Tablet]:
+        """Return the tablets of a group, or all of them for the house itself."""
+        if group == HOUSE_ID:
+            return list(self.tablets.values())
+        subentry = self.groups().get(group)
+        return self.pick(subentry.data["tablets"]) if subentry else []
+
+    @callback
+    def template(self, name: str) -> ConfigSubentry | None:
+        """Return the message that was written once under this name."""
+        found = self.entry.subentries.values() if self.entry else ()
+        wanted = name.strip().casefold()
+        return next((part for part in found if part.subentry_type == SUB_TEMPLATE and part.title.casefold() == wanted), None)
+
+    async def announce(
+        self,
+        tablets: list[Tablet],
+        payload: dict[str, Any],
+        *,
+        urgent: bool = False,
+        show: bool = False,
+        speakers: Iterable[str] = (),
+        until_confirmed: bool = False,
+    ) -> dict[str, str]:
+        """Speak on tablets, and on other speakers if wanted; say where it was to be heard."""
+        text = str(payload.get("message") or "")
+        if "url" not in payload and self.entry and (sound := self.entry.options.get(OPT_SOUND)):
+            payload = payload | {"url": sound}
+        sending = None
+        if text and (show or until_confirmed):
+            card = {"title": "", "message": shorten(text, MAX_TEXT), "wake": payload.get("wake", True), "timeout": _CARD_SECONDS}
+            if until_confirmed:
+                card["actions"] = [{"id": "ok", "label": "OK"}]
+            sending = await self.courier.send(tablets, card, urgent=urgent, wait=until_confirmed)
+        if text:
+            await speech.on_speakers(self.hass, speakers, text, payload.get("language"), payload.get("engine"))
+        outcome = await self.courier.announce(tablets, payload, urgent=urgent)
+        self.last_announcement = outcome
+        self.changed()
+        if sending and sending.answer:
+            self.hass.async_create_background_task(self._repeat(tablets, payload, urgent, sending), "kiolauncher announcement")
+        return outcome
+
+    async def _repeat(self, tablets: list[Tablet], payload: dict[str, Any], urgent: bool, sending: Sending) -> None:
+        """Speak again until somebody touches OK."""
+        assert sending.answer is not None
+        for _ in range(_REPEATS):
+            done, _pending = await asyncio.wait({sending.answer}, timeout=_REPEAT_AFTER)
+            if done:
+                return
+            await self.courier.announce(tablets, payload, urgent=urgent)
 
     async def add(self, tablet: Tablet) -> None:
         """Take up a tablet whose entry is being loaded."""

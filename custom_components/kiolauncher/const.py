@@ -42,3 +42,20 @@ ROLE_SETTINGS: dict[str, dict[str, object]] = {
     ROLE_DESK: {"mode": "desk"},
     ROLE_ALARM_CLOCK: {"mode": "desk", "night_schedule": True},
 }
+
+# Chosen for one tablet.
+OPT_QUIET = "quiet"
+OPT_ANNOUNCE_VOLUME = "announce_volume"
+
+# Chosen for the house.
+OPT_PHONES = "phones"
+OPT_SOUND = "sound"
+OPT_UPDATES = "check_updates"
+
+# What a tablet shows, apart from a dashboard.
+PAGE_CLOCK = "clock"
+PAGE_TILES = "apps"
+
+# What the entry for the house holds.
+SUB_GROUP = "group"
+SUB_TEMPLATE = "message"

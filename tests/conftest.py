@@ -15,6 +15,7 @@ from homeassistant.core import CoreState, HomeAssistant, callback
 from homeassistant.helpers import device_registry as dr
 from homeassistant.setup import async_setup_component
 
+from custom_components.kiolauncher import releases
 from custom_components.kiolauncher.const import DOMAIN, HOUSE
 from custom_components.kiolauncher.signing import Signer, mac
 from custom_components.kiolauncher.tablet import now_ms
@@ -105,7 +106,7 @@ async def hass(tmp_path: Path) -> AsyncIterator[HomeAssistant]:
     await bootstrap.async_load_base_functionality(hass)
     hass.auth = await auth.auth_manager_from_config(hass, [], [])
     hass.set_state(CoreState.running)
-    hass.config.components.update({"http", "mqtt"})
+    hass.config.components.update({"frontend", "http", "lovelace", "mqtt", "repairs"})
     hass.http = SimpleNamespace(register_view=lambda view: None)
     assert await async_setup_component(hass, "homeassistant", {})
     yield hass
@@ -127,6 +128,11 @@ async def broker(hass: HomeAssistant, monkeypatch: pytest.MonkeyPatch) -> Broker
     hass.config_entries._entries[entry.entry_id] = entry
     object.__setattr__(entry, "state", config_entries.ConfigEntryState.LOADED)
     made.entry = entry
+
+    async def newest(hass):
+        return "0.5.0"
+
+    monkeypatch.setattr(releases, "newest", newest)
     return made
 
 

@@ -12,7 +12,14 @@ from typing import Any, override
 import probatio as vol
 from homeassistant.components import mqtt
 from homeassistant.components.http.auth import async_sign_path
-from homeassistant.config_entries import SOURCE_RECONFIGURE, ConfigEntry, ConfigFlow, ConfigFlowResult
+from homeassistant.config_entries import (
+    SOURCE_RECONFIGURE,
+    ConfigEntry,
+    ConfigFlow,
+    ConfigFlowResult,
+    ConfigSubentryFlow,
+    OptionsFlow,
+)
 from homeassistant.core import callback
 from homeassistant.exceptions import HomeAssistantError
 from homeassistant.helpers import issue_registry as ir
@@ -39,10 +46,14 @@ from .const import (
     ROLE_SETTINGS,
     ROLE_WALL,
     ROLES,
+    SUB_GROUP,
+    SUB_TEMPLATE,
 )
 from .downloads import DOWNLOAD_URL
 from .house import the_house
+from .options import HouseOptions, TabletOptions
 from .pairing import is_device_id, is_hex64, normalize_code
+from .parts import GroupFlow, TemplateFlow
 from .repairs import REMOVED
 from .signing import Seen, Signer
 from .tablet import discovery_node, now_ms
@@ -113,6 +124,20 @@ class KioLauncherFlow(ConfigFlow, domain=DOMAIN):
         self._task: asyncio.Task[None] | None = None
         self._trouble: Trouble | None = None
         self._stored = False
+
+    @override
+    @staticmethod
+    @callback
+    def async_get_options_flow(config_entry: ConfigEntry) -> OptionsFlow:
+        """Return what can be changed later."""
+        return HouseOptions() if config_entry.unique_id == HOUSE_ID else TabletOptions()
+
+    @override
+    @classmethod
+    @callback
+    def async_get_supported_subentry_types(cls, config_entry: ConfigEntry) -> dict[str, type[ConfigSubentryFlow]]:
+        """Return what can be added to the entry for all tablets."""
+        return {SUB_GROUP: GroupFlow, SUB_TEMPLATE: TemplateFlow} if config_entry.unique_id == HOUSE_ID else {}
 
     # Getting in
 
@@ -420,7 +445,12 @@ class KioLauncherFlow(ConfigFlow, domain=DOMAIN):
                 vol.Optional("token"): SECRET,
             }
         )
-        return self.async_show_form(step_id="home_assistant", data_schema=schema, errors=errors)
+        return self.async_show_form(
+            step_id="home_assistant",
+            data_schema=schema,
+            errors=errors,
+            description_placeholders={"example": "https://home.example.org"},
+        )
 
     async def async_step_plain_home(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
         """Make somebody confirm that the token is to be sent without encryption."""

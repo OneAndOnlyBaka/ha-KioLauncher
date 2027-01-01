@@ -4,32 +4,38 @@
 from __future__ import annotations
 
 from homeassistant.components import mqtt
+from homeassistant.components.frontend import EVENT_PANELS_UPDATED
+from homeassistant.components.lovelace.const import EVENT_LOVELACE_UPDATED
 from homeassistant.config_entries import SOURCE_IMPORT, ConfigEntry
 from homeassistant.const import Platform
-from homeassistant.core import HomeAssistant
+from homeassistant.core import Event, HomeAssistant
 from homeassistant.exceptions import ConfigEntryNotReady, HomeAssistantError
 from homeassistant.helpers import config_validation as cv
 from homeassistant.helpers import device_registry as dr
 from homeassistant.helpers.typing import ConfigType
 
-from .const import CONF_AREA, CONF_DEVICE_ID, CONF_TOPIC, CONF_USER, DOMAIN, HOUSE, HOUSE_ID
+from . import actions, releases, templates
+from .const import CONF_AREA, CONF_DEVICE_ID, CONF_TOPIC, CONF_USER, DOMAIN, HOUSE, HOUSE_ID, OPT_UPDATES, SUB_TEMPLATE
 from .house import the_house
 from .repairs import ask_after_removal
 from .tablet import Tablet
 
 CONFIG_SCHEMA = cv.config_entry_only_config_schema(DOMAIN)
-TABLET_PLATFORMS: list[Platform] = []
+TABLET_PLATFORMS = [Platform.SELECT, Platform.SENSOR, Platform.UPDATE]
+HOUSE_PLATFORMS = [Platform.SELECT, Platform.SENSOR, Platform.SWITCH, Platform.TEXT]
 
 
 async def async_setup(hass: HomeAssistant, config: ConfigType) -> bool:
     """Get ready for the tablets."""
     the_house(hass)
+    actions.register(hass)
     return True
 
 
 async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
     """Load a tablet, or what belongs to the whole house."""
     if entry.unique_id == HOUSE_ID:
+        await _load_house(hass, entry)
         return True
     if not await mqtt.async_wait_for_mqtt_client(hass):
         raise ConfigEntryNotReady(translation_domain=DOMAIN, translation_key="no_mqtt")
@@ -48,6 +54,29 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
     return True
 
 
+async def _load_house(hass: HomeAssistant, entry: ConfigEntry) -> None:
+    house = the_house(hass)
+
+    async def refresh(event: Event | None = None) -> None:
+        await house.showing.refresh()
+
+    entry.async_on_unload(hass.bus.async_listen(EVENT_LOVELACE_UPDATED, refresh))
+    entry.async_on_unload(hass.bus.async_listen(EVENT_PANELS_UPDATED, refresh))
+    await refresh()
+    if entry.options.get(OPT_UPDATES, True):
+        releases.watch(hass, entry, house)
+    for part in entry.subentries.values():
+        if part.subentry_type == SUB_TEMPLATE and part.data.get("entity"):
+            templates.Watch(house, part).start(entry)
+    # Groups come and go with their entities.
+    entry.async_on_unload(entry.add_update_listener(_reload))
+    await hass.config_entries.async_forward_entry_setups(entry, HOUSE_PLATFORMS)
+
+
+async def _reload(hass: HomeAssistant, entry: ConfigEntry) -> None:
+    await hass.config_entries.async_reload(entry.entry_id)
+
+
 def _settle(hass: HomeAssistant, entry: ConfigEntry, tablet: Tablet) -> None:
     """Do what the assistant could not: put the device into its room, and make the entry for the house."""
     if area := entry.data.get(CONF_AREA):
@@ -64,7 +93,7 @@ def _settle(hass: HomeAssistant, entry: ConfigEntry, tablet: Tablet) -> None:
 async def async_unload_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
     """Let go of a tablet."""
     if entry.unique_id == HOUSE_ID:
-        return True
+        return await hass.config_entries.async_unload_platforms(entry, HOUSE_PLATFORMS)
     return await hass.config_entries.async_unload_platforms(entry, TABLET_PLATFORMS)
 
 

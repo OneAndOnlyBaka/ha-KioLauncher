@@ -12,6 +12,16 @@ them together.
 - An assistant connects a tablet by a code: broker, address and a user of its own, all encrypted and signed. It
   switches the setup page on the tablet off again when it is done, or when you give up.
 - If the broker does not encrypt yet, the assistant makes the certificate and shows every line Mosquitto needs.
+- Messages with buttons and live cameras on one tablet, a room, a floor or all. Answered once, a message is gone
+  everywhere. If you want, it appears only where somebody is, and goes to your phones if nobody answers.
+- Messages written once, in the entry for all tablets: seven ready ones, such as a window left open or the washing
+  machine, and your own. They come and go with a sensor by themselves, or are sent by name.
+- Announcements to all tablets and other speakers. Home Assistant says where they were heard and where not.
+- Every tablet has a choice of pages: the clock, the tiles and your dashboards by name.
+- Quiet times for each tablet. What is urgent still comes through; alarms and timers always ring.
+- Groups of tablets with their own switches.
+- Actions for timers and alarms, and triggers for answers, alarms and timers that count only what a tablet signed.
+- An overview of the state of each tablet, and a note when there is a new launcher.
 
 ### Works with
 
