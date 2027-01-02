@@ -40,6 +40,8 @@ _EVENTS = {
 }
 # A button that opens a door counts for this long only.
 ANSWER_MS = 15_000
+# A tablet in use signs its lists anew every five minutes; twice that, and a little for the way.
+LATELY_MS = 11 * 60_000
 
 
 def now_ms() -> int:
@@ -101,6 +103,8 @@ class Tablet:
         self._ears: dict[str, list[Heard]] = {}
         self._changed: list[CALLBACK_TYPE] = []
         self._signed_at: dict[str, int] = {}
+        # The broker had a signed list that is too old to go by, but not older than a tablet in use lets it become.
+        self._signed_lately = False
         self.voice: Voice | None = None
 
     @property
@@ -139,7 +143,7 @@ class Tablet:
     @property
     def signs(self) -> bool:
         """Whether it reports signed lists, which it does while it asks for signatures itself."""
-        return self.alarms is not None
+        return self.alarms is not None or self._signed_lately
 
     async def start(self) -> None:
         """Listen to the tablet and ask it to report."""
@@ -261,6 +265,9 @@ class Tablet:
         fields = self._seen.fresh(message.topic, str(message.payload), now_ms())
         # Not an older one again: somebody at the broker could have kept it.
         if fields is None or fields["t"] < self._signed_at.get(key, 0):
+            if key == "alarms" and not self.signs and self._seen.fresh(message.topic, str(message.payload), now_ms(), LATELY_MS):
+                self._signed_lately = True
+                self.changed()
             return
         self._signed_at[key] = fields["t"]
         if key in ("alarms", "timers"):

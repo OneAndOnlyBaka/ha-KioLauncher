@@ -63,6 +63,16 @@ async def test_lists_and_states(add_tablet):
     assert len(changes) == 4
 
 
+async def test_a_list_from_a_few_minutes_ago_shows_that_it_signs(add_tablet):
+    fake, tablet = await add_tablet()
+    topic, minute = f"{fake.topic}/signed/alarms", 60_000
+    for minutes, signs in ((15, False), (4, True)):
+        fake.broker.say(topic, fake.sealed("signed/alarms", {"alarms": [{"id": "a"}]}, now_ms() - minutes * minute), True)
+        assert tablet.signs is signs
+        # It may have changed since then, so nobody goes by it.
+        assert tablet.alarms is None
+
+
 async def test_the_house_hears_of_all_tablets(hass, add_tablet):
     one, first = await add_tablet()
     house = hass.data[HOUSE]
