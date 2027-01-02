@@ -261,6 +261,12 @@ class KioLauncherFlow(TalkSteps, domain=DOMAIN):
             description_placeholders={"name": known.as_text(self.context["title_placeholders"]["name"])},
         )
 
+    def _is_reopened(self, step_id: str) -> bool:
+        """Say whether an offer was closed at the form of one way and is opened again: both ways are open then."""
+        # Home Assistant asks for the step an offer was left at. Coming from the menu, the step before is the menu.
+        was_there = self.cur_step is not None and self.cur_step.get("step_id") == step_id
+        return was_there and self.source == SOURCE_MQTT and self._client is None
+
     def _title_of(self, device_id: str) -> str:
         entry = next((entry for entry in the_house(self.hass).tablet_entries() if entry.unique_id == device_id), None)
         return entry.title if entry else self._known_name(f"kiolauncher/{device_id}", device_id) or device_id
@@ -281,6 +287,8 @@ class KioLauncherFlow(TalkSteps, domain=DOMAIN):
 
     async def async_step_pair(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
         """Ask for the address and the code the tablet shows."""
+        if user_input is None and self._is_reopened("pair"):
+            return await self.async_step_found()
         errors: dict[str, str] = {}
         if user_input is not None:
             self._host = host_of(user_input["host"])
@@ -409,6 +417,8 @@ class KioLauncherFlow(TalkSteps, domain=DOMAIN):
 
     async def async_step_by_hand(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
         """Take topic and key of a tablet that is set up already."""
+        if user_input is None and self._is_reopened("by_hand"):
+            return await self.async_step_found()
         errors: dict[str, str] = {}
         if user_input is not None:
             topic, key = user_input[CONF_TOPIC].strip().strip("/"), user_input[CONF_KEY].strip().lower()
@@ -442,7 +452,7 @@ class KioLauncherFlow(TalkSteps, domain=DOMAIN):
                         data[CONF_PLAIN] = plain
                         await self._take_up(data, goes_on=True)
                         title = self._known_name(topic, unique_id) or own
-                        return self.async_create_entry(title=title, data=data, options={})
+                        return self.async_create_entry(title=title, data=data, options={}, description="by_hand")
         schema = vol.Schema(
             {
                 vol.Required(CONF_TOPIC, default=self._topic): TEXT,

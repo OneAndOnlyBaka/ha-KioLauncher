@@ -464,7 +464,8 @@
       "too_many": "Proponowanych jest już zbyt wiele tabletów."
     },
     "create_entry": {
-      "default": "Tablet jest połączony, a jego strona konfiguracji wyłączona. Zaloguj się raz na tablecie, jeśli pulpit o to poprosi."
+      "default": "Tablet jest połączony, a jego strona konfiguracji wyłączona. Zaloguj się raz na tablecie, jeśli pulpit o to poprosi.",
+      "by_hand": "Tablet został dodany. Nic na nim nie zmieniono, a jego automatyzacje i encje pozostają bez zmian."
     }
   },
   "selector": {

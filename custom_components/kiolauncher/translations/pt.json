@@ -464,7 +464,8 @@
       "too_many": "Já estão a ser propostos demasiados tablets."
     },
     "create_entry": {
-      "default": "O tablet está ligado e a sua página de configuração está desligada. Inicie sessão uma vez no tablet se o painel o pedir."
+      "default": "O tablet está ligado e a sua página de configuração está desligada. Inicie sessão uma vez no tablet se o painel o pedir.",
+      "by_hand": "O tablet foi adicionado. Nada foi alterado nele, e as suas automatizações e entidades ficam como estão."
     }
   },
   "selector": {

@@ -697,6 +697,37 @@ async def test_offered_because_it_is_at_the_broker(hass, world, broker):
     assert await other.begin("mqtt", data=at_the_broker()) == "already_configured"
 
 
+async def test_an_offer_that_is_opened_again_has_both_ways(hass, world, broker):
+    kept(world, broker)
+    flow = Assistant(hass)
+    await flow.begin("mqtt", data=at_the_broker())
+
+    async def open_again():
+        # What the browser does: it asks for the step the offer was left at.
+        flow.at = await hass.config_entries.flow.async_configure(flow.at["flow_id"])
+        return flow.at["step_id"]
+
+    assert await open_again() == "found"
+    for way in ("by_hand", "pair"):
+        assert await flow.go(way) == way
+        assert await open_again() == "found"
+    # Also after a mistake, and what is typed wrong stays in the form while it is open.
+    await flow.go("by_hand")
+    await flow.go(topic=TOPIC, key="x", encrypted=True)
+    assert (flow.at["step_id"], flow.at["errors"]) == ("by_hand", {"key": "key_form"})
+    assert await open_again() == "found"
+    await flow.go("by_hand")
+    assert await flow.go(topic=TOPIC, key=KEY, encrypted=True) == FlowResultType.CREATE_ENTRY
+    # No setup page was used, so nothing is said about one.
+    assert "setup page" not in TEXTS["config"]["create_entry"][flow.at["description"]]
+
+
+async def test_an_announced_tablet_stays_at_the_code(hass, world):
+    flow = Assistant(hass)
+    assert await flow.begin("zeroconf", data=announced("k3m8p2q7")) == "pair"
+    assert (await hass.config_entries.flow.async_configure(flow.at["flow_id"]))["step_id"] == "pair"
+
+
 async def test_an_offer_does_not_stand_in_the_way(hass, world, broker):
     kept(world, broker)
     await Assistant(hass).begin("mqtt", data=at_the_broker())

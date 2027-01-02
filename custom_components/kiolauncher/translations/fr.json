@@ -464,7 +464,8 @@
       "too_many": "Trop de tablettes sont déjà proposées."
     },
     "create_entry": {
-      "default": "La tablette est connectée et sa page de configuration est désactivée. Connectez-vous une fois sur la tablette si le tableau de bord le demande."
+      "default": "La tablette est connectée et sa page de configuration est désactivée. Connectez-vous une fois sur la tablette si le tableau de bord le demande.",
+      "by_hand": "La tablette est ajoutée. Rien n'a été modifié sur celle-ci, et ses automatisations et entités restent telles quelles."
     }
   },
   "selector": {
