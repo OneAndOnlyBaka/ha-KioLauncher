@@ -727,7 +727,18 @@
     },
     "no_player": {
       "title": "Der Musik-Player von {name} ist weg",
-      "description": "Das Tablet spielt über `{player}`, den Home Assistant nicht kennt. Bis das behoben ist, klingeln Wecker mit Musik mit ihrem Ton.\n\nWurde Music Assistant entfernt oder heißt der Player jetzt anders, wähle ihn in den Optionen des Tablets unter „Musik“ aus."
+      "description": "Das Tablet spielt über `{player}`, den Home Assistant nicht kennt. Bis das behoben ist, klingeln Wecker mit Musik mit ihrem Ton.\n\nWähle am Tablet unter **Sprache und Ton → Musik-Player dieses Tablets in Home Assistant** einen anderen Player oder leere das Feld. Ist Music Assistant hier eingerichtet, geht das auch in den Optionen des Tablets unter **Musik**."
+    },
+    "voice_taken": {
+      "title": "{name}: vom Sprachassistenten genommen",
+      "fix_flow": {
+        "step": {
+          "confirm": {
+            "title": "{name}: vom Sprachassistenten genommen",
+            "description": "Dieses Tablet war schon in Gebrauch, bevor KioLauncher sich darum gekümmert hat. Damit „Licht aus“ es nicht dunkel macht und niemand einen Wecker verpasst, bekommen die Sprachassistenten von Home Assistant diese Entitäten nicht mehr: {entities}\n\nAutomationen und Dashboards sind nicht betroffen. Auf Deutsch und Englisch gibt es dafür Sätze wie „Display aus“ oder „Schalte den Wecker Früh ein“. Möchtest du etwas davon zurück, gib es unter **Einstellungen → Sprachassistenten → Verfügbarkeit** wieder frei. Dabei bleibt es dann.\n\nDieser Hinweis kommt nur einmal. Bestätige ihn, wenn du ihn gelesen hast."
+          }
+        }
+      }
     },
     "away": {
       "title": "Seit einer Stunde nichts von {name} gehört",
@@ -1559,7 +1570,8 @@
     },
     "error": {
       "number_form": "Diese Nummer lässt sich nicht anrufen.",
-      "no_voice": "Home Assistant hat keine Stimme, um es auszuprobieren. Spiele stattdessen etwas in Music Assistant ab."
+      "no_voice": "Home Assistant hat keine Stimme, um es auszuprobieren. Spiele stattdessen etwas in Music Assistant ab.",
+      "only_there": "Das Tablet lässt das Home Assistant nicht ändern. Erlaube es dort unter Verbindung → „Home Assistant darf Einstellungen ändern“ oder ändere es am Tablet selbst."
     },
     "abort": {
       "not_online": "Das Tablet ist gerade nicht erreichbar."

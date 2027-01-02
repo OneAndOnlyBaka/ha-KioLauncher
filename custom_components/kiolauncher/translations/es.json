@@ -727,7 +727,18 @@
     },
     "no_player": {
       "title": "Falta el reproductor de música de {name}",
-      "description": "La tableta reproduce a través de `{player}`, que Home Assistant no conoce. Hasta que se solucione, las alarmas con música suenan con su tono.\n\nSi has quitado Music Assistant o el reproductor tiene ahora otro nombre, elígelo en las opciones de la tableta, en Música."
+      "description": "La tableta reproduce a través de `{player}`, que Home Assistant no conoce. Hasta que se solucione, las alarmas con música suenan con su tono.\n\nEn la tableta, elige otro reproductor o vacía el campo en **Voz y sonido → Reproductor de música de esta tableta en Home Assistant**. Si Music Assistant está configurado aquí, también puedes hacerlo en las opciones de la tableta, en **Música**."
+    },
+    "voice_taken": {
+      "title": "{name}: retirado del asistente de voz",
+      "fix_flow": {
+        "step": {
+          "confirm": {
+            "title": "{name}: retirado del asistente de voz",
+            "description": "Esta tableta ya se usaba antes de que KioLauncher se ocupara de ella. Para que «apaga las luces» no la deje a oscuras y nadie se pierda una alarma, los asistentes de voz de Home Assistant ya no reciben estas entidades: {entities}\n\nLas automatizaciones y los paneles no se ven afectados. En inglés y alemán hay frases para ello. Si quieres recuperar alguna, vuelve a exponerla en **Configuración → Asistentes de voz → Exponer**. Después se queda así.\n\nEste aviso aparece una sola vez. Confírmalo cuando lo hayas leído."
+          }
+        }
+      }
     },
     "away": {
       "title": "Hace una hora que no se sabe nada de {name}",
@@ -1559,7 +1570,8 @@
     },
     "error": {
       "number_form": "No es un número al que se pueda llamar.",
-      "no_voice": "Home Assistant no tiene ninguna voz con la que probarlo. Reproduce algo en Music Assistant."
+      "no_voice": "Home Assistant no tiene ninguna voz con la que probarlo. Reproduce algo en Music Assistant.",
+      "only_there": "La tableta no permite que Home Assistant cambie esto. Permítelo allí en Conexión → «Permitir que Home Assistant cambie los ajustes», o cámbialo en la propia tableta."
     },
     "abort": {
       "not_online": "No se puede acceder a la tableta en este momento."

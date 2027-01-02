@@ -3,6 +3,7 @@
 
 from __future__ import annotations
 
+import asyncio
 import json
 import logging
 import time
@@ -44,6 +45,10 @@ IDENTITY = "kiolauncher_"
 ANSWER_MS = 15_000
 # A tablet in use signs its lists anew every five minutes; twice that, and a little for the way.
 LATELY_MS = 11 * 60_000
+
+# How long the launcher has to say what became of changed settings, and what it says if only it may change them.
+_ANSWER = 3.0
+_ONLY_THERE = "remote configuration is switched off"
 
 
 def now_ms() -> int:
@@ -151,6 +156,7 @@ class Tablet:
             "availability": self._on_availability,
             "config": self._on_config,
             "command/error": self._on_refusal,
+            "config/error": self._on_answer,
             "state/+": self._on_state,
             "signed/+": self._on_signed,
         }.items():
@@ -159,6 +165,24 @@ class Tablet:
             self.entry.async_on_unload(await mqtt.async_subscribe(self.hass, f"{self.topic}/{what}", self._on_event, 1))
         # A tablet with the right key answers and signs its lists anew.
         await self.check()
+
+    async def change(self, settings: dict[str, Any]) -> bool:
+        """Change settings. Returns False if the tablet says that only somebody in front of it may do that.
+
+        It always answers. If nothing comes the connection is slow, and nothing better is known than that it was sent.
+        """
+        if all(name in self.config and self.config[name] == value for name, value in settings.items()):
+            return True
+        answers: asyncio.Queue[str] = asyncio.Queue()
+        stop = self.listen("config_answer", lambda tablet, fields: answers.put_nowait(fields["text"]))
+        try:
+            await self.send("config/set", settings)
+            async with asyncio.timeout(_ANSWER):
+                return _ONLY_THERE not in await answers.get()
+        except TimeoutError:
+            return True
+        finally:
+            stop()
 
     async def check(self) -> None:
         """Have the tablet try our key, as the button "Check signature" does."""
@@ -234,6 +258,10 @@ class Tablet:
         if self.refusal:
             _LOGGER.debug("%s refused a command: %s", self.id, self.refusal)
             self._tell("refused", {"reason": self.refusal})
+
+    @callback
+    def _on_answer(self, message: mqtt.ReceiveMessage) -> None:
+        self._tell("config_answer", {"text": str(message.payload)})
 
     @callback
     def _on_state(self, message: mqtt.ReceiveMessage) -> None:

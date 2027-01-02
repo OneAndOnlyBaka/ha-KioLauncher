@@ -248,6 +248,17 @@ async def test_the_player_is_found_when_the_app_starts(hass, house, monkeypatch)
     assert (await flows.async_configure(form["flow_id"], fields | {"try": False}))["type"] == "create_entry"
     assert one.heard("config/set")[-1] == {"player_entity": "media_player.new", "player_autostart": True}
     assert first.entry.options["player_room"] is False
+    # The tablet says that only somebody in front of it may change that.
+    one.broker.refusals[one.topic] = "remote configuration is switched off on the tablet"
+    one.say("config", json.dumps({"player_entity": "media_player.new", "player_autostart": False}))
+    fields |= {"try": False, "player_room": True}
+    form = await walk(flows, first.entry.entry_id, {}, "music", fields)
+    assert form["errors"] == {"base": "only_there"}
+    assert first.entry.options["player_room"] is False
+    # What stays as it is at the tablet does not need its consent.
+    one.say("config", json.dumps({"player_entity": "media_player.new", "player_autostart": True}))
+    assert (await flows.async_configure(form["flow_id"], fields))["type"] == "create_entry"
+    assert first.entry.options["player_room"]
 
 
 async def test_an_alarm_with_music_by_its_name(hass, music, house):

@@ -727,7 +727,18 @@
     },
     "no_player": {
       "title": "Odtwarzacz muzyki zniknął: {name}",
-      "description": "Tablet odtwarza przez `{player}`, którego Home Assistant nie zna. Dopóki to nie zostanie naprawione, budziki z muzyką dzwonią swoim dźwiękiem.\n\nJeśli Music Assistant został usunięty albo odtwarzacz ma teraz inną nazwę, wybierz go w opcjach tabletu w sekcji Muzyka."
+      "description": "Tablet odtwarza przez `{player}`, którego Home Assistant nie zna. Dopóki to nie zostanie naprawione, budziki z muzyką dzwonią swoim dźwiękiem.\n\nNa tablecie wybierz inny odtwarzacz albo wyczyść pole w sekcji **Głos i dźwięk → Odtwarzacz muzyki tego tabletu w Home Assistant**. Jeśli Music Assistant jest tu skonfigurowany, możesz to zrobić także w opcjach tabletu w sekcji **Muzyka**."
+    },
+    "voice_taken": {
+      "title": "{name}: odebrano asystentowi głosowemu",
+      "fix_flow": {
+        "step": {
+          "confirm": {
+            "title": "{name}: odebrano asystentowi głosowemu",
+            "description": "Ten tablet był używany, zanim zajął się nim KioLauncher. Aby „zgaś światła” nie zostawiało go ciemnego i nikt nie przegapił budzika, asystenci głosowi Home Assistant nie dostają już tych encji: {entities}\n\nAutomatyzacje i pulpity się nie zmieniają. Po angielsku i niemiecku są do tego osobne zdania. Jeśli chcesz którąś przywrócić, udostępnij ją ponownie w **Ustawienia → Asystenci głosowi → Udostępnij**. Potem już tak zostanie.\n\nTa informacja pojawia się tylko raz. Zatwierdź ją po przeczytaniu."
+          }
+        }
+      }
     },
     "away": {
       "title": "{name}: brak kontaktu od godziny",
@@ -1559,7 +1570,8 @@
     },
     "error": {
       "number_form": "To nie jest numer, pod który można zadzwonić.",
-      "no_voice": "Home Assistant nie ma głosu, którym można to wypróbować. Zamiast tego odtwórz coś w Music Assistant."
+      "no_voice": "Home Assistant nie ma głosu, którym można to wypróbować. Zamiast tego odtwórz coś w Music Assistant.",
+      "only_there": "Tablet nie pozwala Home Assistant tego zmienić. Zezwól na to na tablecie w sekcji Połączenie → „Pozwól Home Assistant zmieniać ustawienia” albo zmień to na samym tablecie."
     },
     "abort": {
       "not_online": "Tablet jest w tej chwili nieosiągalny."

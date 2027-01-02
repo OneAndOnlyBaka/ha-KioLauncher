@@ -192,3 +192,7 @@ async def test_how_photos_are_shown(hass, house):
     result = await walk(flows, first.entry.entry_id, {}, "photos", fields)
     assert result["type"] == "create_entry"
     assert one.heard("config/set")[-1] == {"photo_seconds": 60, "photo_captions": False, "clock_style": "photos"}
+    one.broker.refusals[one.topic] = "remote configuration is switched off on the tablet"
+    refused = await walk(flows, first.entry.entry_id, {}, "photos", fields)
+    assert refused["errors"] == {"base": "only_there"}
+    del one.broker.refusals[one.topic]

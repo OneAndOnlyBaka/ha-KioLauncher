@@ -33,6 +33,8 @@ class Broker:
         self.ears: list[tuple[str, object]] = []
         # What it keeps for whoever asks later.
         self.kept: dict[str, str] = {}
+        # What a tablet has against changes of its settings, by its topic.
+        self.refusals: dict[str, str] = {}
 
     async def subscribe(self, hass, topic, ear, qos=0, encoding="utf-8"):
         self.ears.append((topic, ear))
@@ -45,6 +47,9 @@ class Broker:
         self.sent.append((topic, payload, retain))
         if retain and not payload:
             self.kept.pop(topic, None)
+        if topic.endswith("/config/set"):
+            base = topic.removesuffix("/config/set")
+            self.say(f"{base}/config/error", self.refusals.get(base, ""))
 
     @callback
     def say(self, topic: str, payload: str, retain: bool = False) -> None:

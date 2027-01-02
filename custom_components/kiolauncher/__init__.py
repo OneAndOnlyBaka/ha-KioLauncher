@@ -19,7 +19,7 @@ from . import actions, known, releases, templates, words
 from .const import CONF_AREA, CONF_DEVICE_ID, CONF_TOPIC, CONF_USER, DOMAIN, HOUSE, HOUSE_ID, OPT_UPDATES, SUB_TEMPLATE
 from .house import the_house
 from .tablet import Tablet
-from .voice import Voice
+from .voice import TAKEN, Voice
 
 CONFIG_SCHEMA = cv.config_entry_only_config_schema(DOMAIN)
 # Half seconds to wait for what the broker has kept, at the start of Home Assistant.
@@ -148,7 +148,8 @@ async def async_unload_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
 async def async_remove_entry(hass: HomeAssistant, entry: ConfigEntry) -> None:
     """Ask what is to become of the key and the user of a tablet that is gone."""
     if entry.unique_id != HOUSE_ID:
-        ir.async_delete_issue(hass, DOMAIN, f"no_player_{entry.data[CONF_DEVICE_ID]}")
+        for kind in ("no_player_", TAKEN):
+            ir.async_delete_issue(hass, DOMAIN, f"{kind}{entry.data[CONF_DEVICE_ID]}")
         the_house(hass).health.forget(entry.data[CONF_DEVICE_ID])
         await the_house(hass).leftovers.add(
             entry.data[CONF_DEVICE_ID], entry.data[CONF_TOPIC], entry.title, entry.data.get(CONF_USER)

@@ -7,14 +7,17 @@ from datetime import timedelta
 import pytest
 from homeassistant.components import conversation
 from homeassistant.components.homeassistant.exposed_entities import async_expose_entity, async_should_expose
+from homeassistant.components.repairs import ConfirmRepairFlow
 from homeassistant.core import Context
 from homeassistant.helpers import area_registry as ar
 from homeassistant.helpers import device_registry as dr
 from homeassistant.helpers import entity_registry as er
+from homeassistant.helpers import issue_registry as ir
 from homeassistant.setup import async_setup_component
 from homeassistant.util import dt as dt_util
 
-from custom_components.kiolauncher import sentences
+from custom_components.kiolauncher import repairs, sentences, voice
+from custom_components.kiolauncher.const import DOMAIN
 from custom_components.kiolauncher.music import Item
 from custom_components.kiolauncher.pages import Page
 from custom_components.kiolauncher.spoken import DAYS, next_ring
@@ -98,7 +101,11 @@ def take_alarms(monkeypatch, fake, tablet):
 
     async def sent(what, payload):
         await send(what, payload)
-        if what != "alarm/set" or getattr(fake, "deaf", False):
+        if getattr(fake, "deaf", False):
+            return
+        if what.startswith("set/alarm_"):
+            what, payload = "alarm/set", {"id": what.removeprefix("set/alarm_"), "enabled": payload == "ON"}
+        if what != "alarm/set":
             return
         alarms = {alarm["id"]: alarm for alarm in tablet.alarms or ()}
         new = {"enabled": True, "days": []} | alarms.pop(payload["id"], {}) | payload
@@ -258,6 +265,58 @@ async def test_only_the_alarm_that_was_meant_is_taken_away(hass, talk):
     assert one.heard("alarm/set") == [{"id": every["id"], "skip_next": True}]
 
 
+async def test_alarms_are_switched_by_their_name(hass, talk):
+    _made, one, _other, first, _second, say = talk
+    here = first.device.id
+    early = {"id": "early", "name": "Früh", "time": "05:15", "enabled": False, "days": ["mon", "tue"]}
+    night = {"id": "night", "name": "Spät-Schicht", "time": "21:00", "enabled": True, "days": ["fri"]}
+
+    def has(*alarms):
+        one.report("signed/alarms", {"alarms": list(alarms)})
+
+    def switched(ident):
+        return one.heard(f"set/alarm_{ident}")
+
+    has(early, night)
+    for text, language, on in (
+        ("Schalte den Wecker Früh ein", "de", True), ("Schalte den Wecker Früh aus.", "de", False),
+        ("Stell den Wecker früh an", "de", True), ("Deaktiviere den Wecker Früh", "de", False),
+        ("Wecker Früh einschalten", "de", True), ("Wecker Früh ausschalten", "de", False),
+        ("Turn on the Früh alarm", "en", True), ("Turn the Früh alarm off", "en", False),
+        ("Turn my alarm called Früh on", "en", True), ("Lösche den Wecker Früh", "de", False),
+    ):  # fmt: skip
+        answer = {"de": ("Aus", "An", "Montag, Dienstag"), "en": ("Off", "On", "Monday, Tuesday")}[language]
+        assert await say(text, here, language) == f"{answer[on]}: 05:15, {answer[2]}.", text
+        assert switched("early")[-1] == ("ON" if on else "OFF")
+    assert len(switched("early")) == 10
+    assert await say("Mach den Wecker für die Spätschicht aus", here) == "Aus: 21:00, Freitag."
+    assert await say("Schalte den Wecker Garten ein", here) == "Ich kenne keinen Wecker mit diesem Namen oder dieser Uhrzeit."
+    assert await say("Turn off the house alarm", here, "en") == "I know no alarm with this name or time."
+    assert one.heard("alarm/set") == []
+    # By its time, and a new one where there is none.
+    assert await say("Schalte den Wecker um 21 Uhr ein", here) == "An: 21:00, Freitag."
+    assert await say("Schalte den Wecker um 7 ein", here) == "Der Wecker klingelt um 07:00 Uhr."
+    assert await say("Stell den Wecker auf 21 Uhr ein", here) == "Der Wecker klingelt um 21:00 Uhr."
+    assert [fields["id"] for fields in one.heard("alarm/set")] == ["voice_0700", "voice_2100"]
+    # Two of that name.
+    has(early, early | {"id": "other", "time": "06:00"})
+    assert (await say("Schalte den Wecker Früh ein", here)).startswith("Es sind mehrere Wecker gestellt: 05:15")
+    assert len(switched("early")) == 10
+    # Its day is over.
+    has(early | {"days": [], "date": "2020-01-01"})
+    assert (await say("Schalte den Wecker Früh ein", here)).startswith("An: 05:15, ")
+    assert one.heard("alarm/set")[-1] == {"id": "early", "enabled": True, "date": None}
+    # While it rings it is only to be quiet.
+    has(early | {"enabled": True})
+    one.report("alarm/event", {"event_type": "ringing", "id": "early", "name": "Früh"})
+    assert await say("Schalte den Wecker Früh aus", here) == "Okay."
+    assert one.heard("alarm/command") == [{"command": "dismiss"}]
+    assert len(switched("early")) == 10
+    one.report("alarm/event", {"event_type": "dismissed", "id": "early", "name": "Früh"})
+    one.deaf = True
+    assert await say("Schalte den Wecker Früh aus", here) == "Das hat nicht geklappt."
+
+
 async def test_an_alarm_is_promised_only_if_the_tablet_has_it(hass, talk):
     _made, one, _other, first, _second, say = talk
     here = first.device.id
@@ -375,6 +434,33 @@ async def test_display_and_alarms_are_no_lights_and_switches_of_the_room(hass, a
     async_expose_entity(hass, "conversation", light, True)
     tablet.voice.look()
     assert async_should_expose(hass, "conversation", light)
+    # Nobody can be used to what has just come.
+    assert ir.async_get(hass).async_get_issue(DOMAIN, f"voice_taken_{tablet.id}") is None
+
+
+async def test_who_used_them_by_voice_is_told_once(hass, add_tablet, monkeypatch):
+    assert await async_setup_component(hass, "homeassistant", {})
+    _one, tablet = await add_tablet()
+    issues, ident = ir.async_get(hass), f"voice_taken_{tablet.id}"
+    registry, entry = er.async_get(hass), hass.config_entries.async_entries("mqtt")[0]
+    made = [
+        registry.async_get_or_create(domain, "mqtt", key, config_entry=entry, device_id=tablet.device.id).entity_id
+        for domain, key in (("light", "a"), ("switch", "b"), ("switch", "c"))
+    ]
+    await hass.async_block_till_done()
+    # As if they had been there for long before us, and somebody had taken the last one back.
+    monkeypatch.setattr(voice, "_IN_USE", timedelta(days=-1))
+    for entity_id in made:
+        registry.async_update_entity_options(entity_id, DOMAIN, None)
+        async_expose_entity(hass, "conversation", entity_id, entity_id != made[2])
+    tablet.voice.look()
+    issue = issues.async_get_issue(DOMAIN, ident)
+    assert issue.translation_placeholders == {"name": "Kitchen", "entities": f"`{made[0]}`, `{made[1]}`"}
+    assert issue.is_persistent and issue.is_fixable
+    assert isinstance(await repairs.async_create_fix_flow(hass, ident, None), ConfirmRepairFlow)
+    ir.async_delete_issue(hass, DOMAIN, ident)
+    tablet.voice.look()
+    assert issues.async_get_issue(DOMAIN, ident) is None
 
 
 async def test_which_tablet_is_meant(hass, talk):

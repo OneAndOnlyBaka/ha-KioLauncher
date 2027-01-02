@@ -727,7 +727,18 @@
     },
     "no_player": {
       "title": "The music player of {name} is gone",
-      "description": "The tablet plays through `{player}`, which Home Assistant does not know. Alarms with music ring with their tone until that is put right.\n\nIf Music Assistant was removed or the player has another name now, choose it in the options of the tablet under Music."
+      "description": "The tablet plays through `{player}`, which Home Assistant does not know. Alarms with music ring with their tone until that is put right.\n\nAt the tablet, choose another player or empty the field under **Voice and sound → Music player of this tablet in Home Assistant**. While Music Assistant is set up here, the options of the tablet offer it under **Music**, too."
+    },
+    "voice_taken": {
+      "title": "{name}: taken from the voice assistant",
+      "fix_flow": {
+        "step": {
+          "confirm": {
+            "title": "{name}: taken from the voice assistant",
+            "description": "This tablet was in use before KioLauncher looked after it. So that \"turn off the lights\" does not leave it dark and nobody misses an alarm, the voice assistants of Home Assistant no longer get these: {entities}\n\nAutomations and dashboards are not affected. In English and German there are sentences instead, such as \"turn off the display\" or \"turn on the early alarm\". If you want to have one of them back, expose it again under **Settings → Voice assistants → Expose**. It then stays that way.\n\nThis note comes once. Submit it when you have read it."
+          }
+        }
+      }
     },
     "away": {
       "title": "{name} has not been heard of for an hour",
@@ -1559,7 +1570,8 @@
     },
     "error": {
       "number_form": "This is not a number that can be called.",
-      "no_voice": "Home Assistant has no voice to try it with. Play something in Music Assistant instead."
+      "no_voice": "Home Assistant has no voice to try it with. Play something in Music Assistant instead.",
+      "only_there": "The tablet does not let Home Assistant change this. Allow it there under Connection → \"Allow Home Assistant to change settings\", or change it at the tablet itself."
     },
     "abort": {
       "not_online": "The tablet cannot be reached at the moment."

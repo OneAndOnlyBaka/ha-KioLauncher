@@ -290,16 +290,21 @@ class TabletOptions(OptionsFlow):
         house = the_house(self.hass)
         if (tablet := house.by_entry(self.config_entry.entry_id)) is None or not tablet.online:
             return self.async_abort(reason="not_online")
-        music, heard = house.music, False
+        music, errors = house.music, {}
         if user_input is not None:
             player = user_input.get("player", "")
-            await tablet.send("config/set", {"player_entity": player, "player_autostart": user_input["autostart"]})
-            if not (user_input["try"] and player):
+            if not await tablet.change({"player_entity": player, "player_autostart": user_input["autostart"]}):
+                errors = {"base": "only_there"}
+            elif not (user_input["try"] and player):
                 return self.async_create_entry(
                     data={**self.config_entry.options, OPT_PLAYER_ROOM: user_input[OPT_PLAYER_ROOM] and player}
                 )
-            language = self.hass.config.language
-            heard = await speech.on_speakers(self.hass, [player], reply(language, "here_is", name=tablet.name), language)
+            else:
+                language = self.hass.config.language
+                text = reply(language, "here_is", name=tablet.name)
+                if not await speech.on_speakers(self.hass, [player], text, language):
+                    # Without a voice there is nothing to hear, and that must not look like the wrong tablet.
+                    errors = {"try": "no_voice"}
             given = user_input
         else:
             player = music.player_of(tablet) or await self._find_player(tablet)
@@ -308,8 +313,6 @@ class TabletOptions(OptionsFlow):
                 OPT_PLAYER_ROOM: bool(self.config_entry.options.get(OPT_PLAYER_ROOM, True)),
             }
         schema = player_fields(given) | {vol.Required("try", default=False): sel.BooleanSelector()}
-        # Without a voice there is nothing to hear, and that must not look like the wrong tablet.
-        errors = {"try": "no_voice"} if user_input is not None and not heard else {}
         return self.async_show_form(
             step_id="music", data_schema=vol.Schema(schema), errors=errors,
             description_placeholders={"name": tablet.name, "server": music.server()},
@@ -331,24 +334,28 @@ class TabletOptions(OptionsFlow):
         house = the_house(self.hass)
         if (tablet := house.by_entry(self.config_entry.entry_id)) is None or not tablet.online:
             return self.async_abort(reason="not_online")
-        shown = tablet.config.get("clock_style") == PHOTOS
+        shown, errors = tablet.config.get("clock_style") == PHOTOS, {}
+        given = {
+            "show": shown, "seconds": tablet.config["photo_seconds"], "captions": tablet.config.get("photo_captions", True),
+        }
         if user_input is not None:
             wanted = {"photo_seconds": int(user_input["seconds"]), "photo_captions": user_input["captions"]}
             if user_input["show"] != shown:
                 wanted["clock_style"] = PHOTOS if user_input["show"] else _OTHER_CLOCK
-            await tablet.send("config/set", wanted)
-            return self.async_create_entry(data=dict(self.config_entry.options))
+            if await tablet.change(wanted):
+                return self.async_create_entry(data=dict(self.config_entry.options))
+            given, errors = user_input, {"base": "only_there"}
         seconds = sel.NumberSelector(sel.NumberSelectorConfig(min=10, max=3600, step=1, unit_of_measurement="s", mode="box"))
         schema = vol.Schema(
             {
-                vol.Required("show", default=shown): sel.BooleanSelector(),
-                vol.Required("seconds", default=tablet.config["photo_seconds"]): seconds,
-                vol.Required("captions", default=tablet.config.get("photo_captions", True)): sel.BooleanSelector(),
+                vol.Required("show", default=given["show"]): sel.BooleanSelector(),
+                vol.Required("seconds", default=given["seconds"]): seconds,
+                vol.Required("captions", default=given["captions"]): sel.BooleanSelector(),
             }
         )
         album = house.albums.of(self.config_entry.entry_id)
         return self.async_show_form(
-            step_id="photos", data_schema=schema, description_placeholders={"album": album.title if album else "–"}
+            step_id="photos", data_schema=schema, errors=errors, description_placeholders={"album": album.title if album else "–"}
         )
 
     async def async_step_profile(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
@@ -368,13 +375,14 @@ class TabletOptions(OptionsFlow):
         house = the_house(self.hass)
         if (tablet := house.by_entry(self.config_entry.entry_id)) is None or not tablet.online:
             return self.async_abort(reason="not_online")
-        states = {str(state["at"]): state for state in house.archive.of(self.config_entry)}
+        states, errors = {str(state["at"]): state for state in house.archive.of(self.config_entry)}, {}
         if user_input is not None:
-            await house.archive.put_back(tablet, states[user_input["state"]])
-            return self.async_create_entry(data=dict(self.config_entry.options))
+            if await house.archive.put_back(tablet, states[user_input["state"]]):
+                return self.async_create_entry(data=dict(self.config_entry.options))
+            errors = {"base": "only_there"}
         options = [sel.SelectOptionDict(value=at, label=day_of(state)) for at, state in states.items()]
         which = sel.SelectSelector(sel.SelectSelectorConfig(options=options, mode=sel.SelectSelectorMode.LIST))
-        return self.async_show_form(step_id="backup", data_schema=vol.Schema({vol.Required("state"): which}))
+        return self.async_show_form(step_id="backup", data_schema=vol.Schema({vol.Required("state"): which}), errors=errors)
 
     async def async_step_directory(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
         """Ask for its number, and whose numbers it is to have."""
