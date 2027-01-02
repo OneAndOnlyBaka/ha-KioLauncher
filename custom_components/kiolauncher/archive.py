@@ -83,16 +83,17 @@ class Archive:
         if self._states and self._states.pop(device_id, None):
             self._store.async_delay_save(lambda: self._states or {}, 1)
 
-    async def put_back(self, tablet: Tablet, state: State) -> None:
-        """Give a tablet back what it had. Alarms made since then stay."""
+    async def put_back(self, tablet: Tablet, state: State) -> bool:
+        """Give a tablet back what it had. Alarms made since then stay. Returns False if it lets only itself change that."""
         wanted = only_from(tablet.entry.data.get(CONF_HA_URL), state["settings"])
         changes = {name: value for name, value in wanted.items() if name in tablet.config and tablet.config[name] != value}
-        if changes:
-            await tablet.send("config/set", changes)
+        if changes and not await tablet.change(changes):
+            return False
         there = {alarm.get("id"): alarm for alarm in tablet.alarms or ()}
         for alarm in state["alarms"]:
             if there.get(alarm.get("id")) != alarm:
                 await tablet.send("alarm/set", alarm)
+        return True
 
     @callback
     def for_successor(self, entry: ConfigEntry, ha_url: str) -> dict[str, Any]:

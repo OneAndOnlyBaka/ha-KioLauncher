@@ -74,12 +74,24 @@ _UNSET = {
            "[(den|meinen|alle|die|meine|alle meine)] [nächsten] Wecker [{which}] (löschen|abbrechen|entfernen|abstellen)",
            "alle [meine] Wecker (aus|ausschalten)",
            "(mach|mache|schalt|schalte|stell|stelle) alle [meine] Wecker (aus|ab)",
-           "[(mach|mache|schalt|schalte|stell|stelle)] [(den|meinen)] Wecker {which} (aus|ab)"],
+           "[(mach|mache|schalt|schalte|stell|stelle)] [(den|meinen)] Wecker {which} (aus|ab|ausschalten|ausmachen|deaktivieren)",
+           "(deaktivier|deaktiviere) [(den|meinen)] Wecker {which}"],
     "en": ["(cancel|delete|remove|clear) [(the|my|all|all my|all the|all of my)] [next] alarm[s] [{which}]",
-           "(cancel|delete|remove|clear|turn off) [(the|my)] {which} alarm",
+           "(cancel|delete|remove|clear|turn off|switch off|disable) [(the|my)] {which} alarm",
+           "(turn|switch) [(the|my)] {which} alarm off",
            "(turn off|switch off) (all|all my|all the|all of my) alarms",
-           "(turn off|switch off) (the|my) alarm (for|at|on) {which}",
-           "[(turn|switch)] [(the|my)] alarm (for|at|on) {which} off"],
+           "(turn off|switch off) (the|my) alarm (for|at|on|called|named) {which}",
+           "[(turn|switch)] [(the|my)] alarm (for|at|on|called|named) {which} off"],
+}  # fmt: skip
+# An alarm that is there, by its name or its time.
+_SET_ON = {
+    "de": ["[(stell|stelle|setz|setze)] [(mir|uns)] [(den|einen|ein|meinen)] (Wecker|Alarm) {which}"
+           " (an|ein|einschalten|anschalten|anmachen|aktivieren)",
+           "(mach|mache|schalt|schalte) [(mir|uns)] [(den|einen|ein|meinen)] (Wecker|Alarm) {which} (an|ein)",
+           "(aktivier|aktiviere) [(den|meinen)] Wecker {which}"],
+    "en": ["(turn on|switch on|enable|activate) [(the|my)] {which} alarm", "(turn|switch) [(the|my)] {which} alarm on",
+           "(turn on|switch on|enable|activate) [(the|my)] alarm (for|at|called|named) {which}",
+           "(turn|switch) [(the|my)] alarm (for|at|called|named) {which} on"],
 }  # fmt: skip
 _ASK = {
     "de": ["(welche|was für) Wecker (sind|habe ich|gibt es) [(gestellt|eingestellt|aktiv|an)]",
@@ -151,6 +163,11 @@ _TILES = {"de": "Kacheln", "en": "tiles"}
 _ALL = {"alle", "alles", "all"}
 _NEXT = {"nächsten", "next"}
 _OFF_WORDS = {"aus", "ab", "off", "ausschalten"}
+_ON_WORDS = {"an", "ein", "einschalten", "anschalten", "anmachen", "aktivieren"}
+# With these somebody wants another alarm, even if there is one at that time.
+_ANOTHER = {"stell", "stelle", "stellt", "setz", "setze", "einen"}
+# What can stand before the name of an alarm.
+_CALLED = re.compile(r"^((für|for|namens|called|named)\s+)?((den|die|das|der|the|my)\s+)?")
 # How long the tablet has to say that it cannot switch its display off.
 _REFUSAL = 1.0
 # How long it has to report an alarm that was set.
@@ -170,6 +187,11 @@ def _every(texts: dict[str, list[str]]) -> list[str]:
             text = text.replace(said, said + heard)
         made.append(text)
     return made
+
+
+def _key(name: str) -> str:
+    """Return a name as it is compared: whether it is written with a hyphen, in one word or in two cannot be heard."""
+    return re.sub(r"[\W_]", "", name.casefold())
 
 
 def _plain(name: str) -> str:
@@ -203,6 +225,7 @@ class Sentences:
             (_SNOOZE_FOR, self._snooze_for),
             (_WAKE, self._wake),
             (_UNSET, self._unset),
+            (_SET_ON, self._set_on),
             (_ASK, self._ask),
             (_SLEEP, self._sleep),
             (_SLEEP_OFF, self._sleep_off),
@@ -393,14 +416,19 @@ class Sentences:
     async def _wake(self, given: ConversationInput, slots: dict[str, str], tablet: Tablet | None) -> str | None:
         said = " ".join(re.split(r"\b(?:wecker|alarm|mich|uns|me|us)\b", given.text, maxsplit=1, flags=re.IGNORECASE)[1:])
         said = re.sub(r"^\s*up\b", "", said, flags=re.IGNORECASE).strip(" .,!?") or slots.get("when", "")
-        if set(said.casefold().split()[-1:]) & _OFF_WORDS:
-            # Another of our sentences, which has matched as well.
+        ends = _OFF_WORDS | (_ON_WORDS if re.search(r"\b(wecker|alarm)\b", given.text, re.IGNORECASE) else set())
+        if set(said.casefold().split()[-1:]) & ends:
+            # Another of our sentences, which has matched as well. "7 ein" would also be taken for one minute past seven.
             return None
         if (at := spoken.when(said, given.language, dt_util.now())) is None:
             # "Set the alarm to away" is none of our business.
             return await self.pass_or(given, "no_time")
         if tablet is None:
             return reply(given.language, "which_tablet")
+        return await self._make(given, tablet, at)
+
+    async def _make(self, given: ConversationInput, tablet: Tablet, at: spoken.When) -> str:
+        """Set an alarm."""
         time = f"{at.hour:02d}:{at.minute:02d}"
         # One for each time, and for each choice of days: to say it twice does not make two.
         days = "".join(str(spoken.DAYS.index(day)) for day in at.days)
@@ -447,6 +475,57 @@ class Sentences:
             return reply(given.language, "no_alarms")
         return reply(given.language, "alarms_are", alarms=self._listed(given.language, alarms[:5]))
 
+    @callback
+    def _named(self, tablet: Tablet, which: str) -> list[dict[str, Any]]:
+        """Return the alarms somebody has given this name, whether they are on or not."""
+        keys = {_key(which), _key(_CALLED.sub("", which.casefold()))} - {""}
+        return [alarm for alarm in tablet.alarms or () if _key(str(alarm.get("name") or "")) in keys]
+
+    async def _switch(self, given: ConversationInput, tablet: Tablet, alarms: list[dict[str, Any]], on: bool) -> str:
+        """Switch the alarm that was named on or off. It is never deleted: somebody has made it with care."""
+        as_on = [alarm | {"enabled": True} for alarm in alarms]
+        if len(alarms) > 1:
+            return reply(given.language, "which_alarm", alarms=self._listed(given.language, as_on[:5]))
+        alarm, ident = as_on[0], str(alarms[0]["id"])
+        if not on and self._is_ringing(tablet) and self._rings[tablet.id][1] == ident:
+            # It is to be quiet now, and not to stay off on all other days.
+            await self._send(tablet, "alarm/command", {"command": "dismiss"})
+            return reply(given.language, "ok")
+        if on and alarm.get("date") and spoken.next_ring(alarm, dt_util.now()) is None:
+            # Its day is over, and the tablet would switch it off again at once. So it rings the next time it is that late.
+            alarm["date"] = None
+            await self._send(tablet, "alarm/set", {"id": ident, "enabled": True, "date": None})
+        else:
+            # Like its switch in Home Assistant, which works also where the tablet lets nobody change its settings.
+            await self._send(tablet, f"set/alarm_{ident}", "ON" if on else "OFF")
+        await self._reported(tablet, lambda known: bool(known.get(ident, {}).get("enabled")) == on)
+        return reply(given.language, "alarms_on" if on else "alarms_off", alarms=self._listed(given.language, [alarm]))
+
+    async def _set_on(self, given: ConversationInput, slots: dict[str, str], tablet: Tablet | None) -> str:
+        """Switch on an alarm that is there, by its name or its time. At a time without one it is set."""
+        which = slots.get("which", "").strip(" .,!?")
+        if tablet is None:
+            return await self.pass_or(given, "which_tablet", errors=False)
+        if named := self._named(tablet, which):
+            return await self._switch(given, tablet, named, True)
+        now = dt_util.now()
+        if (at := spoken.when(which, given.language, now)) is None:
+            # It may be the alarm of the house.
+            return await self.pass_or(given, "no_named_alarm", errors=False)
+        there = []
+        if not set(given.text.casefold().split()) & _ANOTHER:
+            for alarm in tablet.alarms or ():
+                ring = spoken.next_ring(alarm | {"enabled": True}, now)
+                if (
+                    alarm["time"] == f"{at.hour:02d}:{at.minute:02d}"
+                    and (not at.days or set(at.days) == set(alarm.get("days") or ()))
+                    and (at.date is None or (ring and ring.date() == at.date))
+                ):
+                    there.append(alarm)
+        if len(there) == 1:
+            return await self._switch(given, tablet, there, True)
+        return await self._make(given, tablet, at)
+
     async def _unset(self, given: ConversationInput, slots: dict[str, str], tablet: Tablet | None) -> str | None:
         """Take alarms away. One somebody has made at the tablet is only switched off, it can be had again there."""
         said = given.text.casefold().strip(" .,!?").split()
@@ -455,7 +534,13 @@ class Sentences:
         if not which and not every and said[:2] in (["turn", "off"], ["switch", "off"]):
             return None
         if (tablet := self.own(given, tablet)) is None:
-            return reply(given.language, "which_tablet")
+            return await self.pass_or(given, "which_tablet", errors=False) if which else reply(given.language, "which_tablet")
+        at = spoken.when(which, given.language, dt_util.now()) if which else None
+        if which and not every and not following:
+            if named := self._named(tablet, which):
+                return await self._switch(given, tablet, named, False)
+            if at is None:
+                return await self.pass_or(given, "no_named_alarm", errors=False)
         alarms = self._alarms(tablet)
         if not alarms:
             return reply(given.language, "no_alarms")
@@ -464,9 +549,7 @@ class Sentences:
         if which and (every or following):
             # "All but the one at 7": better none than the wrong ones.
             return reply(given.language, "which_alarm", alarms=listed)
-        if which:
-            if (at := spoken.when(which, given.language, dt_util.now())) is None:
-                return await self.pass_or(given, "no_time")
+        if at:
             only = at.date
             alarms = [
                 (ring, alarm)

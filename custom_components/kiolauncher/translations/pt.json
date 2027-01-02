@@ -727,7 +727,18 @@
     },
     "no_player": {
       "title": "O leitor de música de {name} desapareceu",
-      "description": "O tablet toca através de `{player}`, que o Home Assistant não conhece. Os alarmes com música tocam com o seu som até isto ser corrigido.\n\nSe o Music Assistant foi removido ou o leitor tem agora outro nome, escolha-o nas opções do tablet, em Música."
+      "description": "O tablet toca através de `{player}`, que o Home Assistant não conhece. Os alarmes com música tocam com o seu som até isto ser corrigido.\n\nNo tablet, escolha outro leitor ou esvazie o campo em **Voz e som → Leitor de música deste tablet no Home Assistant**. Se o Music Assistant estiver configurado aqui, também o pode fazer nas opções do tablet, em **Música**."
+    },
+    "voice_taken": {
+      "title": "{name}: retirado do assistente de voz",
+      "fix_flow": {
+        "step": {
+          "confirm": {
+            "title": "{name}: retirado do assistente de voz",
+            "description": "Este tablet já era usado antes de o KioLauncher tratar dele. Para que «apaga as luzes» não o deixe às escuras e ninguém perca um alarme, os assistentes de voz do Home Assistant deixam de receber estas entidades: {entities}\n\nAs automatizações e os painéis não são afetados. Em inglês e alemão há frases para isso. Se quiser alguma de volta, volte a expô-la em **Configurações → Assistentes de voz → Expor**. Depois fica assim.\n\nEste aviso aparece uma só vez. Confirme-o depois de o ler."
+          }
+        }
+      }
     },
     "away": {
       "title": "Sem notícias de {name} há uma hora",
@@ -1559,7 +1570,8 @@
     },
     "error": {
       "number_form": "Este não é um número para o qual se possa ligar.",
-      "no_voice": "O Home Assistant não tem nenhuma voz para experimentar. Em alternativa, reproduza algo no Music Assistant."
+      "no_voice": "O Home Assistant não tem nenhuma voz para experimentar. Em alternativa, reproduza algo no Music Assistant.",
+      "only_there": "O tablet não deixa o Home Assistant alterar isto. Permita-o no tablet em Ligação → «Permitir que o Home Assistant altere as definições», ou altere-o no próprio tablet."
     },
     "abort": {
       "not_online": "De momento não é possível aceder ao tablet."

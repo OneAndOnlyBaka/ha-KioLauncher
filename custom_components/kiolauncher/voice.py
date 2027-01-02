@@ -11,6 +11,7 @@ from typing import TYPE_CHECKING, Any
 from homeassistant.core import CALLBACK_TYPE, Event, HomeAssistant, callback
 from homeassistant.exceptions import HomeAssistantError
 from homeassistant.helpers import entity_registry as er
+from homeassistant.helpers import issue_registry as ir
 from homeassistant.helpers.event import async_track_state_change_event, async_track_time_interval
 from homeassistant.util import dt as dt_util
 
@@ -25,6 +26,10 @@ if TYPE_CHECKING:
 
 SPOKEN = "voice_"
 _HIDDEN = "hidden_from_voice"
+# The note that the voice assistant no longer has what it had of a tablet.
+TAKEN = "voice_taken_"
+# From this age on somebody may have got used to speaking to an entity.
+_IN_USE = timedelta(days=1)
 # Leave it as it is at the tablet.
 KEEP = "keep"
 
@@ -42,19 +47,21 @@ async def change_timer(manager: Any, what: str, timer_id: str, seconds: int | No
 
 
 @callback
-def hide(hass: HomeAssistant, entity_id: str) -> None:
+def hide(hass: HomeAssistant, entity_id: str) -> bool:
     """Keep an entity from the voice assistants of Home Assistant, once. Whoever wants it there can expose it again.
 
     The display is a light in its room, and alarms are switches: "turn off the lights" would leave the tablet dark, and
-    an assistant that tidies up would leave nobody woken. There are sentences for both.
+    an assistant that tidies up would leave nobody woken. There are sentences for both. Returns whether it was exposed.
     """
-    from homeassistant.components.homeassistant.exposed_entities import async_expose_entity
+    from homeassistant.components.homeassistant.exposed_entities import async_expose_entity, async_should_expose
 
     registry = er.async_get(hass)
     if (entry := registry.async_get(entity_id)) is None or entry.options.get(DOMAIN, {}).get(_HIDDEN):
-        return
+        return False
+    exposed = async_should_expose(hass, "conversation", entity_id)
     registry.async_update_entity_options(entity_id, DOMAIN, {_HIDDEN: True})
     async_expose_entity(hass, "conversation", entity_id, False)
+    return exposed
 
 
 class Voice:
@@ -94,11 +101,27 @@ class Voice:
 
     @callback
     def _hide(self) -> None:
-        """Keep its display and its switches from being a light and switches of the room."""
-        if device := self._tablet.device:
-            for entity in er.async_entries_for_device(er.async_get(self.hass), device.id):
-                if entity.platform == "mqtt" and entity.domain in ("light", "switch"):
-                    hide(self.hass, entity.entity_id)
+        """Keep its display and its switches from being a light and switches of the room.
+
+        At a tablet that has been in use somebody may be used to them, and is told once.
+        """
+        if (device := self._tablet.device) is None:
+            return
+        ours = [
+            entity for entity in er.async_entries_for_device(er.async_get(self.hass), device.id)
+            if entity.platform == "mqtt" and entity.domain in ("light", "switch")
+        ]
+        taken = [
+            f"`{entity.entity_id}`" for entity in ours
+            if hide(self.hass, entity.entity_id) and dt_util.utcnow() - entity.created_at > _IN_USE
+        ]
+        if taken:
+            # It is found out only now, so it has to outlast a restart.
+            ir.async_create_issue(
+                self.hass, DOMAIN, f"{TAKEN}{self._tablet.id}", is_fixable=True, is_persistent=True,
+                severity=ir.IssueSeverity.WARNING, translation_key="voice_taken",
+                translation_placeholders={"name": self._tablet.name, "entities": ", ".join(sorted(taken))},
+            )
 
     @callback
     def _stop(self) -> None:

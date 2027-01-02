@@ -727,7 +727,18 @@
     },
     "no_player": {
       "title": "De muziekspeler van {name} is weg",
-      "description": "De tablet speelt via `{player}`, dat Home Assistant niet kent. Wekkers met muziek gaan af met hun geluid totdat dit is hersteld.\n\nIs Music Assistant verwijderd of heeft de speler nu een andere naam, kies hem dan in de opties van de tablet onder Muziek."
+      "description": "De tablet speelt via `{player}`, dat Home Assistant niet kent. Wekkers met muziek gaan af met hun geluid totdat dit is hersteld.\n\nKies op de tablet een andere speler of maak het veld leeg onder **Spraak en geluid → Muziekspeler van deze tablet in Home Assistant**. Is Music Assistant hier ingesteld, dan kan het ook in de opties van de tablet onder **Muziek**."
+    },
+    "voice_taken": {
+      "title": "{name}: weggehaald bij de spraakassistent",
+      "fix_flow": {
+        "step": {
+          "confirm": {
+            "title": "{name}: weggehaald bij de spraakassistent",
+            "description": "Deze tablet was al in gebruik voordat KioLauncher ervoor zorgde. Zodat ‘doe de lampen uit’ hem niet donker maakt en niemand een wekker mist, krijgen de spraakassistenten van Home Assistant deze entiteiten niet meer: {entities}\n\nAutomatiseringen en dashboards blijven hetzelfde. In het Engels en Duits zijn er zinnen voor. Wil je er een terug, maak hem dan weer beschikbaar onder **Instellingen → Spraakassistenten → Beschikbaar maken**. Daarna blijft dat zo.\n\nDeze melding komt één keer. Bevestig haar als je haar gelezen hebt."
+          }
+        }
+      }
     },
     "away": {
       "title": "Al een uur niets gehoord van {name}",
@@ -1559,7 +1570,8 @@
     },
     "error": {
       "number_form": "Dit is geen nummer dat kan worden gebeld.",
-      "no_voice": "Home Assistant heeft geen stem om het mee te proberen. Speel in plaats daarvan iets af in Music Assistant."
+      "no_voice": "Home Assistant heeft geen stem om het mee te proberen. Speel in plaats daarvan iets af in Music Assistant.",
+      "only_there": "De tablet laat Home Assistant dit niet wijzigen. Sta het daar toe onder Verbinding → ‘Home Assistant mag instellingen wijzigen’, of wijzig het op de tablet zelf."
     },
     "abort": {
       "not_online": "De tablet is op dit moment niet bereikbaar."

@@ -727,7 +727,18 @@
     },
     "no_player": {
       "title": "Il lettore musicale di {name} non c’è più",
-      "description": "Il tablet riproduce tramite `{player}`, che Home Assistant non conosce. Finché non si risolve, le sveglie con musica usano il loro suono.\n\nSe Music Assistant è stato rimosso o il lettore ora ha un altro nome, sceglilo nelle opzioni del tablet, alla voce Musica."
+      "description": "Il tablet riproduce tramite `{player}`, che Home Assistant non conosce. Finché non si risolve, le sveglie con musica usano il loro suono.\n\nSul tablet, scegli un altro lettore o svuota il campo in **Voce e audio → Lettore musicale di questo tablet in Home Assistant**. Se Music Assistant è configurato qui, puoi farlo anche nelle opzioni del tablet, alla voce **Musica**."
+    },
+    "voice_taken": {
+      "title": "{name}: tolto all’assistente vocale",
+      "fix_flow": {
+        "step": {
+          "confirm": {
+            "title": "{name}: tolto all’assistente vocale",
+            "description": "Questo tablet era già in uso prima che KioLauncher se ne occupasse. Perché «spegni le luci» non lo lasci al buio e nessuno perda una sveglia, gli assistenti vocali di Home Assistant non ricevono più queste entità: {entities}\n\nAutomazioni e plance non cambiano. In inglese e tedesco ci sono frasi apposite. Se ne rivuoi una, esponila di nuovo in **Impostazioni → Assistenti vocali → Esponi**. Poi resta così.\n\nQuesto avviso compare una sola volta. Confermalo dopo averlo letto."
+          }
+        }
+      }
     },
     "away": {
       "title": "{name}: nessun segnale da un’ora",
@@ -1559,7 +1570,8 @@
     },
     "error": {
       "number_form": "Questo non è un numero che si possa chiamare.",
-      "no_voice": "Home Assistant non ha una voce con cui fare la prova. Riproduci invece qualcosa in Music Assistant."
+      "no_voice": "Home Assistant non ha una voce con cui fare la prova. Riproduci invece qualcosa in Music Assistant.",
+      "only_there": "Il tablet non permette a Home Assistant di modificarlo. Consentilo sul tablet in Connessione → «Consenti a Home Assistant di modificare le impostazioni», oppure modificalo sul tablet stesso."
     },
     "abort": {
       "not_online": "Il tablet non è raggiungibile al momento."

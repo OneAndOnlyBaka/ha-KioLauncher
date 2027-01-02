@@ -727,7 +727,18 @@
     },
     "no_player": {
       "title": "{name} : le lecteur de musique a disparu",
-      "description": "La tablette lit via `{player}`, que Home Assistant ne connaît pas. Les alarmes avec musique sonnent avec leur sonnerie tant que ce n'est pas corrigé.\n\nSi Music Assistant a été supprimé ou si le lecteur porte maintenant un autre nom, choisissez-le dans les options de la tablette sous « Musique »."
+      "description": "La tablette lit via `{player}`, que Home Assistant ne connaît pas. Les alarmes avec musique sonnent avec leur sonnerie tant que ce n'est pas corrigé.\n\nSur la tablette, choisissez un autre lecteur ou videz le champ sous **Voix et son → Lecteur de musique de cette tablette dans Home Assistant**. Si Music Assistant est configuré ici, les options de la tablette le proposent aussi sous **Musique**."
+    },
+    "voice_taken": {
+      "title": "{name} : retiré de l'assistant vocal",
+      "fix_flow": {
+        "step": {
+          "confirm": {
+            "title": "{name} : retiré de l'assistant vocal",
+            "description": "Cette tablette était déjà utilisée avant que KioLauncher ne s'en occupe. Pour que « éteins les lumières » ne la laisse pas dans le noir et que personne ne manque un réveil, les assistants vocaux de Home Assistant ne reçoivent plus ces entités : {entities}\n\nLes automatisations et les tableaux de bord ne sont pas concernés. Il existe des phrases pour cela en anglais et en allemand. Pour en récupérer une, exposez-la de nouveau sous **Paramètres → Assistants vocaux → Exposer**. Elle le reste ensuite.\n\nCette note n'apparaît qu'une fois. Validez-la après l'avoir lue."
+          }
+        }
+      }
     },
     "away": {
       "title": "{name} ne donne plus de nouvelles depuis une heure",
@@ -1559,7 +1570,8 @@
     },
     "error": {
       "number_form": "Ce numéro ne peut pas être appelé.",
-      "no_voice": "Home Assistant n'a pas de voix pour faire l'essai. Lancez plutôt quelque chose dans Music Assistant."
+      "no_voice": "Home Assistant n'a pas de voix pour faire l'essai. Lancez plutôt quelque chose dans Music Assistant.",
+      "only_there": "La tablette ne laisse pas Home Assistant modifier ceci. Autorisez-le sur la tablette sous Connexion → « Autoriser Home Assistant à modifier les paramètres », ou modifiez-le sur la tablette elle-même."
     },
     "abort": {
       "not_online": "La tablette n'est pas joignable pour le moment."

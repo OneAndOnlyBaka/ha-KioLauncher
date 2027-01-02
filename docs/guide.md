@@ -222,6 +222,7 @@ the integration, in English and German:
 |---|---|
 | "wake me tomorrow at half past seven", "set an alarm for weekdays at 6:15", "wake me in 20 minutes" | Sets an alarm: once, for a day of the week, or for several days again and again |
 | "what alarms are set", "cancel my 7 am alarm", "cancel all alarms" | An alarm made by voice is deleted, one made at the tablet only switched off. "Cancel my alarm for tomorrow" leaves the other days of a repeating one as they are |
+| "turn on the work alarm", "switch my alarm called work off", "turn on my alarm for 7" | Switches an alarm by the name it has at the tablet, or by its time. It is never deleted that way. While that very alarm rings, "off" only silences it. If there is none at that time, "on" sets one |
 | "stop", "alarm off", "snooze", "ten more minutes" | For the alarm or timer that rings. While nothing rings, "stop" is for the music |
 | "turn off the display", "make the screen brighter", "screen to 50 percent", "turn on night mode" | The tablet itself. "Turn off the display in the kitchen" is for another one |
 | "cancel the timer", "cancel all timers" | The timers of this tablet, also those started by hand |
@@ -245,7 +246,8 @@ it does not know that lamp or list.
 - **A part of a day** needs a service that forecasts by the hour. Otherwise you hear the whole day, and the answer says so.
 - **Expose one weather service only.** Of several, one answers without saying which.
 - **Displays and alarms are not lights and switches for the voice assistant**, or "turn off the lights" would leave the tablets dark. You can expose
-  them again under **Settings → Voice assistants → Expose**.
+  them again under **Settings → Voice assistants → Expose**. If a tablet was in use before you added it here and they were exposed, a note under
+  **Settings → Repairs** says once which ones were taken away.
 - **If it often mishears you**, take a larger speech model. In a test with a computer voice and 25 German sentences, Whisper `base` led to the right
   result for 15 and `small` for 20. Of 14 sentences about
   appointments `base` led to the right one for 8, of 12 about light, weather and lists for 9 once its most frequent mistakes in these very sentences were accepted. Appointments: questions mostly worked, entering less often, so listen to the answer. Nobody has tried the sentences with a real voice across a room yet.
@@ -290,6 +292,11 @@ Calls by telephone do not keep to the times of the intercom: they come straight 
 
 Install Squeezelite on the tablet, enter the address of Music Assistant and the name of the tablet there, and start it. The assistant finds the new
 player. Every tablet then has the choice **Music** with your stations and playlists, favourites first.
+
+If Home Assistant no longer knows the player, a note under **Settings → Repairs** says so, and alarms with music ring with their tone. Choose
+another one in the options of the tablet under **Music**, or at the tablet under Settings → Voice and sound → "Music player of this tablet in Home
+Assistant". Empty that field if the tablet is to have none. The options for music, photos and backups need "Allow Home Assistant to change
+settings" at the tablet (Settings → Connection), and say so if it is off.
 
 ```yaml
 action: kiolauncher.play_music
