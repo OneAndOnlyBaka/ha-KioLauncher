@@ -464,7 +464,8 @@
       "too_many": "Ya se ofrecen demasiadas tabletas."
     },
     "create_entry": {
-      "default": "La tableta está conectada y su página de configuración, desactivada. Inicia sesión una vez en la tableta si el panel lo pide."
+      "default": "La tableta está conectada y su página de configuración, desactivada. Inicia sesión una vez en la tableta si el panel lo pide.",
+      "by_hand": "La tableta se ha añadido. No se ha cambiado nada en ella, y sus automatizaciones y entidades se quedan como están."
     }
   },
   "selector": {

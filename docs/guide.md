@@ -49,6 +49,8 @@ is switched off in the MQTT integration or the tablet has a topic prefix of its 
   if not, a note under **Repairs** stays. The key is compared with what the tablet signed last, or the tablet is asked, so a wrong one is noticed before
   anything is stored. Leave the tablet on for this. Its settings stay as they are.
 
+If you close the window at one of the two, the offer stays and asks for the way again.
+
 You do not want to add a tablet? Choose **Ignore** at the offer.
 
 **The file `custom_templates/kiolauncher.jinja`** is kept up to date by the integration, because the entities over MQTT and your own automations with

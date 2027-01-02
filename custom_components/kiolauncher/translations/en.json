@@ -464,7 +464,8 @@
       "too_many": "Too many tablets are offered already."
     },
     "create_entry": {
-      "default": "The tablet is connected and its setup page is off. Sign in once on the tablet if the dashboard asks for it."
+      "default": "The tablet is connected and its setup page is off. Sign in once on the tablet if the dashboard asks for it.",
+      "by_hand": "The tablet is added. Nothing was changed on it, and its automations and entities stay as they are."
     }
   },
   "selector": {

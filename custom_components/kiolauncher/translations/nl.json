@@ -464,7 +464,8 @@
       "too_many": "Er worden al te veel tablets aangeboden."
     },
     "create_entry": {
-      "default": "De tablet is verbonden en zijn instelpagina is uit. Meld je één keer aan op de tablet als het dashboard daarom vraagt."
+      "default": "De tablet is verbonden en zijn instelpagina is uit. Meld je één keer aan op de tablet als het dashboard daarom vraagt.",
+      "by_hand": "De tablet is toegevoegd. Er is niets op gewijzigd, en zijn automatiseringen en entiteiten blijven zoals ze zijn."
     }
   },
   "selector": {

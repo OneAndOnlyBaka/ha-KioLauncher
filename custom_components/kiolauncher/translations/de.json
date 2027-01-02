@@ -464,7 +464,8 @@
       "too_many": "Es werden schon zu viele Tablets angeboten."
     },
     "create_entry": {
-      "default": "Das Tablet ist verbunden und seine Einrichtungsseite ist aus. Melde dich einmal am Tablet an, falls das Dashboard danach fragt."
+      "default": "Das Tablet ist verbunden und seine Einrichtungsseite ist aus. Melde dich einmal am Tablet an, falls das Dashboard danach fragt.",
+      "by_hand": "Das Tablet ist hinzugefügt. An ihm wurde nichts geändert, und seine Automationen und Entitäten bleiben, wie sie sind."
     }
   },
   "selector": {

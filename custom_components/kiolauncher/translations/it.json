@@ -464,7 +464,8 @@
       "too_many": "Vengono già proposti troppi tablet."
     },
     "create_entry": {
-      "default": "Il tablet è collegato e la sua pagina di configurazione è disattivata. Se la dashboard lo richiede, accedi una volta sul tablet."
+      "default": "Il tablet è collegato e la sua pagina di configurazione è disattivata. Se la dashboard lo richiede, accedi una volta sul tablet.",
+      "by_hand": "Il tablet è stato aggiunto. Sul tablet non è stato modificato nulla e le sue automazioni ed entità restano come sono."
     }
   },
   "selector": {
