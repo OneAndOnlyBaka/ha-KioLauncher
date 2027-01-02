@@ -2,6 +2,45 @@
 
 What is new for the people who use it. The text of a release is made from the section of its version.
 
+## 1.0.0-feature.4
+
+The fourth build to try out. You need it if a tablet has a **topic prefix** of its own in its settings: with the builds before, such a tablet
+did not load. Please make a backup of Home Assistant before.
+
+### Fixed since 1.0.0-feature.3
+
+- Tablets with a topic prefix of their own stayed at "The tablet has not announced itself over MQTT yet", whether they were added by key or
+  by code. They load now, with the device, the name and the room they have in Home Assistant.
+
+### What to try
+
+- **Did you add such a tablet already?** Leave its entry as it is. With the tablet on, it puts itself right when Home Assistant starts. Its title
+  may still be the prefix; you can rename it.
+- **Add a tablet that works over MQTT already**, and see whether your automations, names and settings are as before.
+- Everything listed for the [first build](CHANGELOG.md#100-feature1), if you have not yet.
+
+### Install it
+
+1. Update the launcher to **0.4.0-feature.2** if you have not, and KioLauncher Phone with it if you use it.
+2. Download `kiolauncher.zip` below and unpack it into the folder `config/custom_components/kiolauncher` of Home Assistant, in place of the
+   files that are there.
+3. Start Home Assistant again. For a first installation, add **KioLauncher** under Settings → Devices & services.
+
+Tablets you added with an earlier build stay. **Do you come from the first build?** Then read what the
+[second build](CHANGELOG.md#100-feature2) says about tablets that were added with it.
+
+### Works with
+
+KioLauncher 0.4.0-feature.2, Home Assistant 2026.11 or later.
+
+### Known limits
+
+- Tried with one tablet (Fire HD 10) and emulators only, and with the local calendar of Home Assistant. Several tablets at a broker with
+  TLS were tried as two launchers on that tablet and one on an emulator, not as separate tablets.
+- The new forms were tried in one browser (Chromium), in English and German, not on a phone or in the app of Home Assistant.
+- Not tried: real door stations, FRITZ!Box and FreePBX, photo services, and tablets in a network that is really separated.
+- The texts in languages other than English and German are machine translations.
+
 ## 1.0.0-feature.3
 
 The third build to try out, with small corrections to what the second brought. Please make a backup of Home Assistant before.
