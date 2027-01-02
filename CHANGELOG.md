@@ -2,6 +2,52 @@
 
 What is new for the people who use it. The text of a release is made from the section of its version.
 
+## 1.0.0-feature.2
+
+The second build to try out. It is for everybody whose tablets work over MQTT already: the first build could change
+their settings or store a wrong key. Please make a backup of Home Assistant before.
+
+### New since 1.0.0-feature.1
+
+- Tablets that are at the broker already are [offered by themselves](docs/guide.md#setting-a-tablet-up), with the name they have in Home
+  Assistant. Tablets with a topic prefix of their own you still add with **Add integration**.
+- When you enter a key by hand, you say whether the tablet's connection to the broker is encrypted. If not, a note stays under Repairs.
+
+### Fixed since 1.0.0-feature.1
+
+- A wrong key entered by hand replaced the right one, and your automations and switches for that tablet stopped working. It is refused
+  now before anything is stored.
+- **Keep the connections** could change a tablet that was in use: role, intercom and photos. They are filled in with what the tablet
+  has, and only what you change is changed.
+- **Allow Home Assistant to change settings** was switched on without a word. The assistant asks if it is off.
+- Name and room from Home Assistant are filled in.
+
+### What to try
+
+- **Add a tablet that works over MQTT already**, and see whether your automations, names and settings are as before.
+- Everything listed for the [first build](CHANGELOG.md#100-feature1), if you have not yet.
+
+### Install it
+
+1. Update the launcher to **0.4.0-feature.2** if you have not, and KioLauncher Phone with it if you use it.
+2. Download `kiolauncher.zip` below and unpack it into the folder `config/custom_components/kiolauncher` of Home Assistant, in place of the
+   files that are there.
+3. Start Home Assistant again. For a first installation, add **KioLauncher** under Settings → Devices & services.
+
+**Did you add a tablet with the first build?** It stays. Look at the tablet whether mode, intercom and **Allow Home Assistant to change
+settings** are as you want them. If its automations stopped working after you entered a key, delete the tablet's entry and add it again with the right one.
+
+### Works with
+
+KioLauncher 0.4.0-feature.2, Home Assistant 2026.11 or later.
+
+### Known limits
+
+- Tried with one tablet (Fire HD 10) and emulators only, and with the local calendar of Home Assistant.
+- Not tried with this build: several tablets that were connected before, a broker with TLS, and the new forms in a browser.
+- Not tried: real door stations, FRITZ!Box and FreePBX, photo services, and tablets in a network that is really separated.
+- The texts in languages other than English and German are machine translations.
+
 ## 1.0.0-feature.1
 
 The first build to try out. It is complete, but so far it has run in a test installation only. Please try it beside your
