@@ -10,6 +10,7 @@
   "integration_type": "device",
   "iot_class": "local_push",
   "issue_tracker": "https://github.com/OneAndOnlyBaka/ha-KioLauncher/issues",
+  "mqtt": ["kiolauncher/+/availability"],
   "version": "1.0.0",
   "zeroconf": ["_kiolauncher._tcp.local."]
 }

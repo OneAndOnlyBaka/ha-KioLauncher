@@ -13,6 +13,7 @@ import probatio as vol
 from homeassistant.components import mqtt
 from homeassistant.components.http.auth import async_sign_path
 from homeassistant.config_entries import (
+    SOURCE_MQTT,
     SOURCE_RECONFIGURE,
     ConfigEntry,
     ConfigFlowResult,
@@ -20,16 +21,18 @@ from homeassistant.config_entries import (
     OptionsFlow,
 )
 from homeassistant.core import CALLBACK_TYPE, callback
-from homeassistant.data_entry_flow import UnknownFlow
+from homeassistant.data_entry_flow import AbortFlow, UnknownFlow
 from homeassistant.exceptions import HomeAssistantError
+from homeassistant.helpers import device_registry as dr
 from homeassistant.helpers import selector as sel
 from homeassistant.helpers.aiohttp_client import async_get_clientsession
 from homeassistant.helpers.event import async_track_time_interval
+from homeassistant.helpers.service_info.mqtt import MqttServiceInfo
 from homeassistant.helpers.service_info.zeroconf import ZeroconfServiceInfo
 from homeassistant.setup import async_setup_component
 from yarl import URL
 
-from . import access, broker, keyfile, mosquitto, pages, places
+from . import access, broker, keyfile, known, mosquitto, pages, places
 from .album_steps import AlbumFlow
 from .albums import TABLET
 from .api import CertificateChanged, Refused, SessionOver, SetupClient, SetupError
@@ -47,6 +50,7 @@ from .const import (
     CONF_USER,
     DOMAIN,
     HOUSE_ID,
+    ROLE_DESK,
     ROLE_SETTINGS,
     ROLE_WALL,
     ROLES,
@@ -65,7 +69,7 @@ from .pairing import is_device_id, is_hex64, normalize_code
 from .parts import AlarmFlow, DoorFlow, GroupFlow, PhoneFlow, TemplateFlow
 from .profile_steps import ProfileFlow
 from .signing import Seen, Signer
-from .tablet import discovery_node, now_ms
+from .tablet import discovery_node, mqtt_device, now_ms
 from .talk_steps import TalkSteps
 
 _LOGGER = logging.getLogger(__name__)
@@ -74,6 +78,10 @@ _LOGGER = logging.getLogger(__name__)
 _STAY = timedelta(minutes=3)
 _WAIT = 40
 _CONNECTED = ("connected", "connected_old")
+# So many tablets are offered at once because they are at the broker. Whoever may write there could announce any number.
+_OFFERS = 10
+# At these steps an assistant has not reached a tablet yet.
+_NOTHING_YET = ("found", "pair", "by_hand")
 
 TEXT = sel.TextSelector()
 SECRET = sel.TextSelector(sel.TextSelectorConfig(type=sel.TextSelectorType.PASSWORD))
@@ -120,6 +128,12 @@ class KioLauncherFlow(TalkSteps, domain=DOMAIN):
         self._name = ""
         self._area: str | None = None
         self._role = ROLE_WALL
+        # What it has already: it was set up before, so nothing changes that nobody has chosen here.
+        self._present_role: str | None = None
+        self._present_name = ""
+        # Whether Home Assistant may change settings, if somebody was asked.
+        self._remote: bool | None = None
+        self._topic = "kiolauncher/"
         self._broker: dict[str, Any] = {}
         self._seen: str | None = None
         self._accepted: str | None = None
@@ -201,14 +215,60 @@ class KioLauncherFlow(TalkSteps, domain=DOMAIN):
         if not is_device_id(device_id):
             return self.async_abort(reason="not_a_tablet")
         self._host = discovery_info.host
+        # The offer from the broker is the same tablet, but does not know the address.
+        for flow in self._offers():
+            if flow["context"].get("unique_id") == device_id and flow.get("step_id") == "found":
+                self.hass.config_entries.flow.async_abort(flow["flow_id"])
         # One that is set up already may come again: somebody has switched its page on for that.
         await self.async_set_unique_id(device_id)
         self.context["title_placeholders"] = {"name": self._title_of(device_id)}
         return await self.async_step_pair()
 
+    @override
+    async def async_step_mqtt(self, discovery_info: MqttServiceInfo) -> ConfigFlowResult:
+        """A tablet that was set up without the integration is at the broker."""
+        topic = discovery_info.topic.removesuffix("/availability")
+        device_id = topic.removeprefix("kiolauncher/")
+        if discovery_info.payload != "online" or not is_device_id(device_id):
+            return self.async_abort(reason="not_a_tablet")
+        await self.async_set_unique_id(device_id)
+        self._abort_if_unique_id_configured()
+        self._async_abort_entries_match({CONF_TOPIC: topic})
+        if len(self._offers()) > _OFFERS:
+            return self.async_abort(reason="too_many")
+        self._topic = topic
+        self.context["title_placeholders"] = {"name": self._title_of(device_id)}
+        return await self.async_step_found()
+
+    def _offers(self) -> list[ConfigFlowResult]:
+        """Return the tablets that are offered because they are at the broker, this one included."""
+        return self.hass.config_entries.flow.async_progress_by_handler(
+            DOMAIN, include_uninitialized=True, match_context={"source": SOURCE_MQTT}
+        )
+
+    def _abort_if_taken(self, unique_id: str, topic: str) -> None:
+        """Leave if somebody adds or has added this tablet elsewhere. Finishing here would end that, and take back its user."""
+        others = self._async_in_progress(match_context={"unique_id": unique_id})
+        if any(flow.get("step_id") not in _NOTHING_YET for flow in others):
+            raise AbortFlow("already_in_progress")
+        self._abort_if_unique_id_configured()
+        self._async_abort_entries_match({CONF_TOPIC: topic})
+
+    async def async_step_found(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
+        """Ask which way for a tablet that works already."""
+        return self.async_show_menu(
+            step_id="found", menu_options=["pair", "by_hand"],
+            description_placeholders={"name": known.as_text(self.context["title_placeholders"]["name"])},
+        )
+
     def _title_of(self, device_id: str) -> str:
-        entry = self.hass.config_entries.async_entry_for_domain_unique_id(DOMAIN, device_id)
-        return entry.title if entry else device_id
+        entry = next((entry for entry in the_house(self.hass).tablet_entries() if entry.unique_id == device_id), None)
+        return entry.title if entry else self._known_name(f"kiolauncher/{device_id}", device_id) or device_id
+
+    def _known_name(self, topic: str, device_id: str) -> str | None:
+        """Return what the tablet is called in Home Assistant."""
+        device = mqtt_device(self.hass, discovery_node(topic, device_id))
+        return (device.name_by_user or device.name) if device else None
 
     @override
     async def async_step_reconfigure(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
@@ -257,17 +317,14 @@ class KioLauncherFlow(TalkSteps, domain=DOMAIN):
                 return self.async_abort(reason="another_tablet")
         else:
             await self.async_set_unique_id(device_id, raise_on_progress=False)
-            self._entry = next(
-                (
-                    entry
-                    for entry in self.hass.config_entries.async_entries(DOMAIN)
-                    if entry.unique_id == device_id or entry.data.get(CONF_TOPIC) == topic
-                ),
-                None,
-            )
+            self._entry = self._entry_for(device_id, topic)
         if self._entry is None and self._absent():
             return await self.async_step_new()
         return await self._begin()
+
+    def _entry_for(self, device_id: str, topic: str) -> ConfigEntry | None:
+        entries = the_house(self.hass).tablet_entries()
+        return next((entry for entry in entries if entry.unique_id == device_id or entry.data.get(CONF_TOPIC) == topic), None)
 
     async def async_step_new(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
         """Ask whether it is one more tablet."""
@@ -300,11 +357,23 @@ class KioLauncherFlow(TalkSteps, domain=DOMAIN):
         return self.async_show_form(step_id="replace", data_schema=vol.Schema({vol.Required("tablet"): tablets}))
 
     async def _begin(self) -> ConfigFlowResult:
+        assert self._client is not None
+        state = self._status.get("mqtt", {}).get("state")
+        self._runs = not self._replaces and state not in (None, "off")
+        self._there = await self._client.settings()
+        self._present_role = self._entry.options.get(CONF_ROLE) if self._entry else None
+        if self._present_role is None and self._runs and (mode := self._value("mode")) in (ROLE_WALL, ROLE_DESK):
+            self._present_role = mode
+        self._role = self._present_role or ROLE_WALL
         self._name = str(self._info.get("name") or "")
         if self._replaces and self._entry:
             self._name = self._entry.title
-        self._role = self._entry.options.get(CONF_ROLE, ROLE_WALL) if self._entry else ROLE_WALL
-        if self._status.get("mqtt", {}).get("state") in _CONNECTED and not self._replaces and await self._may_keep():
+        elif device := mqtt_device(self.hass, discovery_node(str(self._info["topic"]), self._info["device_id"])):
+            # Given in Home Assistant, the tablet does not know it.
+            self._name = device.name_by_user or self._name
+            self._area = device.area_id
+        self._present_name = self._name
+        if state in _CONNECTED and not self._replaces and await self._may_keep():
             return await self.async_step_connected()
         return await self.async_step_place()
 
@@ -343,19 +412,44 @@ class KioLauncherFlow(TalkSteps, domain=DOMAIN):
         errors: dict[str, str] = {}
         if user_input is not None:
             topic, key = user_input[CONF_TOPIC].strip().strip("/"), user_input[CONF_KEY].strip().lower()
-            if not keyfile.is_base(topic):
+            self._topic = topic
+            own = topic.removeprefix("kiolauncher/")
+            if not keyfile.is_base(topic) or own == HOUSE_ID:
                 errors[CONF_TOPIC] = "topic_form"
             elif not is_hex64(key):
                 errors[CONF_KEY] = "key_form"
             else:
-                own = topic.removeprefix("kiolauncher/")
-                await self.async_set_unique_id(own if is_device_id(own) else topic)
-                self._abort_if_unique_id_configured()
-                self._async_abort_entries_match({CONF_TOPIC: topic})
-                data: dict[str, Any] = {CONF_DEVICE_ID: self.unique_id, CONF_TOPIC: topic, CONF_KEY: key}
-                await self._take_up(data, goes_on=True)
-                return self.async_create_entry(title=own, data=data, options={})
-        schema = vol.Schema({vol.Required(CONF_TOPIC, default="kiolauncher/"): TEXT, vol.Required(CONF_KEY): SECRET})
+                unique_id = own if is_device_id(own) else topic
+                # It may be offered at the same time, and that is no reason to refuse it here.
+                await self.async_set_unique_id(unique_id, raise_on_progress=False)
+                self._abort_if_taken(unique_id, topic)
+                # A wrong key would take the place of the right one in the file the entities sign with.
+                signed, is_plain = await known.listen(self.hass, topic)
+                does_fit = known.fits(key, signed)
+                if not does_fit and await known.answers(self.hass, topic, key):
+                    does_fit = True
+                # After the waiting: meanwhile somebody may have gone on in another window.
+                self._abort_if_taken(unique_id, topic)
+                match does_fit:
+                    case None:
+                        errors[CONF_TOPIC] = "nothing_heard"
+                    case False:
+                        errors[CONF_KEY] = "key_wrong"
+                    case True:
+                        # Nobody has looked at these connections here, but an exception is to be seen.
+                        plain = ["home_assistant"] * is_plain + ["mqtt"] * (not user_input["encrypted"])
+                        data: dict[str, Any] = {CONF_DEVICE_ID: unique_id, CONF_TOPIC: topic, CONF_KEY: key}
+                        data[CONF_PLAIN] = plain
+                        await self._take_up(data, goes_on=True)
+                        title = self._known_name(topic, unique_id) or own
+                        return self.async_create_entry(title=title, data=data, options={})
+        schema = vol.Schema(
+            {
+                vol.Required(CONF_TOPIC, default=self._topic): TEXT,
+                vol.Required(CONF_KEY): SECRET,
+                vol.Required("encrypted", default=bool(user_input and user_input["encrypted"])): sel.BooleanSelector(),
+            }
+        )
         return self.async_show_form(step_id="by_hand", data_schema=schema, errors=errors)
 
     # What it is and where
@@ -366,7 +460,9 @@ class KioLauncherFlow(TalkSteps, domain=DOMAIN):
             self._name = user_input["name"].strip()
             self._area = user_input.get("area")
             self._role = user_input["role"]
-            return await (self.async_step_intercom() if self._keep else self.async_step_broker())
+            if self._runs and self._value("remote_config") is False:
+                return await self.async_step_remote()
+            return await self._after_place()
         area = self._area
         if area is None and self._entry and (tablet := the_house(self.hass).by_entry(self._entry.entry_id)):
             area = tablet.area_id
@@ -379,6 +475,25 @@ class KioLauncherFlow(TalkSteps, domain=DOMAIN):
             }
         )
         return self.async_show_form(step_id="place", data_schema=schema)
+
+    async def _after_place(self) -> ConfigFlowResult:
+        return await (self.async_step_intercom() if self._keep else self.async_step_broker())
+
+    async def async_step_remote(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
+        """Ask before switching on what somebody has left off at the tablet."""
+        return self.async_show_menu(
+            step_id="remote", menu_options=["allow_remote", "no_remote"], description_placeholders={"name": self._name}
+        )
+
+    async def async_step_allow_remote(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
+        """Let Home Assistant change settings."""
+        self._remote = True
+        return await self._after_place()
+
+    async def async_step_no_remote(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
+        """Leave it off."""
+        self._remote = False
+        return await self._after_place()
 
     # The broker
 
@@ -694,17 +809,23 @@ class KioLauncherFlow(TalkSteps, domain=DOMAIN):
             state = await client.home_assistant()
             if state != "ok":
                 raise Trouble(f"home_{state}")
-        role = ROLE_SETTINGS[self._role] if self._entry is None or self._entry.options.get(CONF_ROLE) != self._role else {}
+        wanted = dict(ROLE_SETTINGS[self._role]) if self._role != self._present_role else {}
+        if self._remote is not False:
+            # Without it neither pages nor profiles work. Somebody was asked if it was off at a tablet in use.
+            wanted["remote_config"] = True
         there = await client.settings()
-        wanted = {name: value for name, value in (role | {"remote_config": True}).items() if name in there}
-        await client.change(wanted | self._talk | {"device_name": self._name})
+        wanted = {name: value for name, value in wanted.items() if name in there}
+        await client.change(wanted | self._talk | self._named())
         self._key = await client.signature()
         await self._check_signature(client)
         if problem := await self.send_phone(client):
             raise Trouble(*problem)
         await self._send_photos(client)
-        # On from the beginning, unless somebody has switched it off at the tablet.
         await client.off()
+
+    def _named(self) -> dict[str, str]:
+        """Return the name for the tablet, unless it is only what was there or what Home Assistant calls it."""
+        return {} if self._runs and self._name == self._present_name else {"device_name": self._name}
 
     async def _take_over(self, client: SetupClient) -> None:
         """Make the tablet the one it replaces. Key, token and login are new, so those of the old one stop working."""
@@ -758,7 +879,7 @@ class KioLauncherFlow(TalkSteps, domain=DOMAIN):
                 "mqtt_tls": self._broker["tls"],
                 "mqtt_user": user,
                 "mqtt_password": password,
-                "device_name": self._name,
+                **self._named(),
                 "ha_url": self._ha_url,
                 "ha_token": self._token,
                 # The telephone has a choice of its own, and this would open the way for everything else.
@@ -885,6 +1006,9 @@ class KioLauncherFlow(TalkSteps, domain=DOMAIN):
         """Store the tablet."""
         assert self._key is not None and self._client is not None
         topic, key = self._key
+        if self._entry is None:
+            # Added by hand in the meantime: two entries would both speak for it.
+            self._entry = self._entry_for(self._info["device_id"], topic)
         old = self._entry
         data = dict(old.data) if old else {}
         data |= {CONF_DEVICE_ID: self._info["device_id"], CONF_TOPIC: topic, CONF_KEY: key, "host": self._client.host}
@@ -906,6 +1030,10 @@ class KioLauncherFlow(TalkSteps, domain=DOMAIN):
         if self._closed:
             # Then Home Assistant drops what comes from here, and the users have been seen to.
             raise UnknownFlow
+        device = mqtt_device(self.hass, discovery_node(topic, self._info["device_id"]))
+        if device and device.name_by_user and self._name != self._present_name:
+            # That name would hide the new one.
+            dr.async_get(self.hass).async_update_device(device.id, name_by_user=self._name)
         if old:
             result = self.async_update_reload_and_abort(
                 old, unique_id=self._info["device_id"], title=self._name, data=data, options=options, reason="set_up_again"

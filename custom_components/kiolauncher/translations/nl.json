@@ -10,6 +10,14 @@
           "by_hand": "De tablet is al ingesteld: zijn sleutel invoeren"
         }
       },
+      "found": {
+        "title": "De tablet is al verbonden",
+        "description": "{name} werkt via MQTT. Entiteiten, namen en automatiseringen blijven zoals ze zijn als je hem toevoegt.",
+        "menu_options": {
+          "pair": "Via de instelpagina van de tablet",
+          "by_hand": "Zijn sleutel invoeren"
+        }
+      },
       "pair": {
         "title": "Code van de tablet",
         "description": "Tik op de tablet op **Verbinden met Home Assistant**. Je vindt dit op het eerste scherm, later in de instellingen onder **Verbinding**. De tablet toont dan een adres en een code.",
@@ -27,11 +35,13 @@
         "description": "Voor een tablet die al via MQTT werkt. Onderwerp en sleutel staan in zijn instellingen onder **Verbinding → Ondertekende opdrachten**, of in `custom_templates/kiolauncher.jinja`.",
         "data": {
           "topic": "Onderwerp",
-          "key": "Sleutel"
+          "key": "Sleutel",
+          "encrypted": "Versleutelde verbinding (TLS)"
         },
         "data_description": {
           "topic": "Bijvoorbeeld kiolauncher/k3m8p2q7",
-          "key": "64 tekens"
+          "key": "64 tekens",
+          "encrypted": "Of die op de tablet onder **Verbinding** is ingeschakeld. Zonder blijft er een melding bij Reparaties staan."
         }
       },
       "connected": {
@@ -52,6 +62,14 @@
         "data_description": {
           "area": "Lampen en berichten voor deze ruimte bedoelen dan ook deze tablet. Je kunt dit later bij het apparaat wijzigen.",
           "role": "Stelt goede beginwaarden in. Een wekker neemt geen oproepen via de intercom aan."
+        }
+      },
+      "remote": {
+        "title": "Mag Home Assistant instellingen wijzigen?",
+        "description": "Op {name} is **Home Assistant mag instellingen wijzigen** uitgeschakeld. Zonder dat hebben profielen en de instellingen in Home Assistant geen effect op deze tablet.",
+        "menu_options": {
+          "allow_remote": "Inschakelen",
+          "no_remote": "Uitgeschakeld laten"
         }
       },
       "broker": {
@@ -430,7 +448,9 @@
       "login_refused": "De broker weigert deze login. Is hij opnieuw gestart?",
       "no_broker": "Daar antwoordt iemand, maar het is geen MQTT-broker.",
       "no_password": "Voer het wachtwoord in.",
-      "button_form": "Schrijf elke knop als naam, isgelijkteken en toetsen."
+      "button_form": "Schrijf elke knop als naam, isgelijkteken en toetsen.",
+      "key_wrong": "De tablet ondertekent niet met deze sleutel. Kopieer hem opnieuw uit zijn instellingen; elke tablet heeft een eigen sleutel.",
+      "nothing_heard": "De tablet heeft niet geantwoord. Staat hij aan en gebruikt hij dezelfde broker als Home Assistant, met launcher 0.4.0 of nieuwer? Zo ja, dan past de sleutel niet. Of de klokken van tablet en Home Assistant verschillen meer dan een minuut."
     },
     "abort": {
       "already_configured": "Deze tablet is er al.",
@@ -440,7 +460,8 @@
       "nothing_to_do": "Hier valt niets in te stellen. Gebruik de instellingen van dit item.",
       "session_over": "De instelpagina op de tablet is uitgegaan. Zet haar daar aan en begin opnieuw.",
       "certificate_changed": "De tablet heeft een ander certificaat getoond dan eerder. Begin opnieuw.",
-      "set_up_again": "De tablet is ingesteld. Zijn instelpagina is uit."
+      "set_up_again": "De tablet is ingesteld. Zijn instelpagina is uit.",
+      "too_many": "Er worden al te veel tablets aangeboden."
     },
     "create_entry": {
       "default": "De tablet is verbonden en zijn instelpagina is uit. Meld je één keer aan op de tablet als het dashboard daarom vraagt."
@@ -733,7 +754,7 @@
     },
     "plain": {
       "title": "{name} is zonder versleuteling verbonden",
-      "description": "Dit is bij het instellen bevestigd. Wie in je netwerk meeluistert, kan wachtwoorden, berichten en wie er wanneer aanbelt lezen.\n\nWil je dit nu beveiligen, tik dan op de tablet op Verbinden met Home Assistant, open daarna de tablet hier en kies om hem opnieuw te configureren. De assistent toont wat de broker nodig heeft.\n\n[KioLauncher openen]({page})"
+      "description": "Dit is bij het toevoegen van de tablet bevestigd of aangegeven. Wie in je netwerk meeluistert, kan wachtwoorden, berichten en wie er wanneer aanbelt lezen.\n\nWil je dit nu beveiligen, tik dan op de tablet op Verbinden met Home Assistant, open daarna de tablet hier en kies om hem opnieuw te configureren. De assistent toont wat de broker nodig heeft.\n\n[KioLauncher openen]({page})"
     },
     "certificate": {
       "title": "Het certificaat van de broker {host} verloopt binnenkort",

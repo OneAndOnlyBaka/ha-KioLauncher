@@ -7,18 +7,24 @@ import re
 from pathlib import Path
 from types import SimpleNamespace
 
+import probatio as vol
 import pytest
 from homeassistant.auth import auth_manager_from_config
 from homeassistant.auth.providers.homeassistant import async_get_provider
 from homeassistant.data_entry_flow import FlowResultType, UnknownFlow
+from homeassistant.exceptions import HomeAssistantError
 from homeassistant.helpers import area_registry as ar
+from homeassistant.helpers import device_registry as dr
+from homeassistant.helpers.service_info.mqtt import MqttServiceInfo
 from homeassistant.helpers.service_info.zeroconf import ZeroconfServiceInfo
 
 from custom_components.kiolauncher import access, async_setup, config_flow, mosquitto
 from custom_components.kiolauncher.api import CannotConnect, Refused, SessionOver, WrongCode
 from custom_components.kiolauncher.broker import Answer, Seen
 from custom_components.kiolauncher.const import DOMAIN, HOUSE, HOUSE_ID
+from custom_components.kiolauncher.house import the_house
 from custom_components.kiolauncher.leftovers import Unfinished
+from custom_components.kiolauncher.tablet import mqtt_device
 from tests.conftest import KEY, FakeTablet
 
 REAL = {"create": access.create, "remove": access.remove}
@@ -475,16 +481,267 @@ async def test_set_up_again(hass, world, add_tablet):
     assert tablet.entry.options["role"] == "desk"
 
 
-async def test_by_hand(hass, world):
+TOPIC = "kiolauncher/k3m8p2q7"
+
+
+def kept(world, broker, key=KEY, at=None, what="signed/alarms", ha_url="https://home.example.org"):
+    """What the broker has kept of a tablet that was set up without the integration."""
+    signer = FakeTablet(broker, "k3m8p2q7", key)
+    broker.kept[f"{TOPIC}/{what}"] = signer.sealed(what, {"alarms": []}, at)
+    broker.kept[f"{TOPIC}/config"] = json.dumps({"ha_url": ha_url})
+
+
+async def by_hand(hass, **given):
     flow = Assistant(hass)
     await flow.begin()
     await flow.go("by_hand")
-    await flow.go(topic="a b", key=KEY)
+    return flow, await flow.go(**{"topic": TOPIC, "key": KEY, "encrypted": True} | given)
+
+
+async def test_by_hand(hass, world, broker):
+    kept(world, broker)
+    flow, _ = await by_hand(hass, topic="a b")
     assert flow.at["errors"] == {"topic": "topic_form"}
-    await flow.go(topic="kiolauncher/k3m8p2q7", key="x")
+    await flow.go(topic=TOPIC, key="x", encrypted=True)
     assert flow.at["errors"] == {"key": "key_form"}
-    assert await flow.go(topic="kiolauncher/k3m8p2q7", key=KEY.upper()) == FlowResultType.CREATE_ENTRY
-    assert flow.at["result"].unique_id == "k3m8p2q7"
+    assert await flow.go(topic=TOPIC, key=KEY.upper(), encrypted=True) == FlowResultType.CREATE_ENTRY
+    entry = flow.at["result"]
+    assert (entry.unique_id, entry.title, entry.data["plain"]) == ("k3m8p2q7", "k3m8p2q7", [])
+    assert (await by_hand(hass))[1] == "already_configured"
+
+
+async def test_a_wrong_key_changes_nothing(hass, world, broker):
+    file = Path(hass.config.config_dir) / "custom_templates/kiolauncher.jinja"
+    before = file.read_text() if file.exists() else None
+    world.client.answers = False
+    flow, _ = await by_hand(hass)
+    assert flow.at["errors"] == {"topic": "nothing_heard"}
+    kept(world, broker)
+    await flow.go(topic=TOPIC, key="5e" * 32, encrypted=True)
+    assert flow.at["errors"] == {"key": "key_wrong"}
+    await hass.async_block_till_done()
+    assert (file.read_text() if file.exists() else None) == before
+    assert not hass.config_entries.async_entries(DOMAIN)
+
+
+async def test_a_key_of_before_does_not_fit_any_more(hass, world, broker):
+    # Some topics are signed anew only when something happens there.
+    kept(world, broker, "5e" * 32, 1_000, "signed/motion")
+    kept(world, broker, KEY, 2_000)
+    world.client.answers = False
+    flow, _ = await by_hand(hass, key="5e" * 32)
+    assert flow.at["errors"] == {"key": "key_wrong"}
+    assert (await by_hand(hass))[1] == FlowResultType.CREATE_ENTRY
+
+
+async def test_a_tablet_that_signs_nothing_yet_is_asked(hass, world, broker):
+    flow, at = await by_hand(hass)
+    assert at == FlowResultType.CREATE_ENTRY
+    # It said nothing about its way to Home Assistant either.
+    assert flow.at["result"].data["plain"] == ["home_assistant"]
+
+
+async def test_a_forged_message_does_not_keep_the_right_key_out(hass, world, broker):
+    kept(world, broker)
+    kept(world, broker, "5e" * 32, 999_999_999_999_999, "signed/motion")
+    assert (await by_hand(hass))[1] == FlowResultType.CREATE_ENTRY
+
+
+async def test_a_pairing_under_way_is_not_ended(hass, world, broker):
+    kept(world, broker)
+    await to_the_broker(hass)
+    assert (await by_hand(hass))[1] == "already_in_progress"
+    assert len(hass.config_entries.flow.async_progress()) == 1
+    assert world.client.is_on
+
+
+async def test_added_by_hand_while_it_is_paired_under_another_name(hass, world, broker):
+    world.client.mqtt = [{"state": "connected"}]
+    world.tablet.topic = "wall1"
+
+    async def tablet():
+        return {"device_id": "k3m8p2q7", "topic": "wall1", "name": "Tablet", "version": "0.4.0"}
+
+    async def signature(renew=False):
+        return "wall1", KEY
+
+    world.client.tablet, world.client.signature = tablet, signature
+    flow = Assistant(hass)
+    await flow.begin()
+    await flow.go("pair")
+    await flow.go(host="192.0.2.10", code=CODE)
+    await flow.go("keep")
+    assert (await by_hand(hass, topic="wall1"))[1] == FlowResultType.CREATE_ENTRY
+    assert await flow.go(name="Tablet", role="wall") == "set_up_again"
+    (entry,) = the_house(hass).tablet_entries()
+    assert (entry.unique_id, entry.data["topic"]) == ("k3m8p2q7", "wall1")
+
+
+async def test_no_tablet_takes_the_place_of_the_house(hass, world, broker):
+    flow = Assistant(hass)
+    assert await flow.begin("mqtt", data=at_the_broker(HOUSE_ID)) == "not_a_tablet"
+    assert await flow.begin("zeroconf", data=announced(HOUSE_ID)) == "not_a_tablet"
+    for topic in (HOUSE_ID, f"kiolauncher/{HOUSE_ID}"):
+        assert (await by_hand(hass, topic=topic))[0].at["errors"] == {"topic": "topic_form"}
+
+
+async def test_our_own_broker_is_away_while_the_key_is_checked(hass, world, broker, monkeypatch):
+    async def gone(*args):
+        raise HomeAssistantError
+
+    monkeypatch.setattr(config_flow.mqtt, "async_subscribe", gone)
+    flow, _ = await by_hand(hass)
+    assert flow.at["errors"] == {"topic": "nothing_heard"}
+
+
+async def test_by_hand_without_encryption_is_seen(hass, world, broker):
+    kept(world, broker, ha_url="http://192.0.2.20:8123")
+    flow, _ = await by_hand(hass, encrypted=False)
+    assert flow.at["result"].data["plain"] == ["home_assistant", "mqtt"]
+
+
+def in_home_assistant(hass, broker, area=None, **more):
+    """The device of a tablet that is at the broker already, as somebody has named it."""
+    registry = dr.async_get(hass)
+    device = registry.async_get_or_create(
+        config_entry_id=broker.entry.entry_id, identifiers={("mqtt", "kiolauncher_k3m8p2q7")}, name="Tablet"
+    )
+    registry.async_update_device(device.id, name_by_user="Hall panel", area_id=area)
+
+
+async def test_by_hand_takes_the_name_from_home_assistant(hass, world, broker):
+    kept(world, broker)
+    in_home_assistant(hass, broker)
+    flow, _ = await by_hand(hass)
+    assert flow.at["title"] == "Hall panel"
+
+
+def suggested(flow) -> dict:
+    """What a form holds to begin with."""
+    return {
+        str(key): (key.description or {}).get("suggested_value") if key.default is vol.UNDEFINED else key.default()
+        for key in flow.at["data_schema"].schema
+    }
+
+
+def in_use(world):
+    world.client.mqtt = [{"state": "connected"}]
+    world.client.more = {
+        "mode": {"value": "desk"}, "remote_config": {"value": False}, "intercom_enabled": {"value": False},
+        "mqtt_tls": {"value": True}, "ha_url": {"value": "https://home.example.org"},
+    }
+
+
+async def test_a_tablet_in_use_stays_as_it_is(hass, world, broker):
+    in_use(world)
+    area = ar.async_get(hass).async_create("Hall")
+    in_home_assistant(hass, broker, area.id)
+    flow = Assistant(hass)
+    await flow.begin()
+    await flow.go("pair")
+    await flow.go(host="192.0.2.10", code=CODE)
+    await flow.go("keep")
+    answers = suggested(flow)
+    assert answers == {"name": "Hall panel", "area": area.id, "role": "desk"}
+    assert await flow.go(**answers) == "remote"
+    assert await flow.go("no_remote") == "intercom"
+    assert suggested(flow) == {"on": False}
+    assert await flow.go(on=False) == FlowResultType.CREATE_ENTRY
+    assert world.client.sent == {"intercom_enabled": False}
+
+
+async def test_a_tablet_in_use_changes_as_chosen(hass, world, broker):
+    in_use(world)
+    in_home_assistant(hass, broker)
+    flow = Assistant(hass)
+    await flow.begin()
+    await flow.go("pair")
+    await flow.go(host="192.0.2.10", code=CODE)
+    await flow.go("keep")
+    await flow.go(name="Kitchen", role="wall")
+    await flow.go("allow_remote")
+    assert await flow.go(on=True) == FlowResultType.CREATE_ENTRY
+    assert mqtt_device(hass, "kiolauncher_k3m8p2q7").name_by_user == "Kitchen"
+    assert world.client.sent == {"mode": "wall", "remote_config": True, "intercom_enabled": True, "device_name": "Kitchen"}
+
+
+async def test_a_new_tablet_gets_good_values(hass, world):
+    world.client.more = {"mode": {"value": "desk"}, "remote_config": {"value": False}, "intercom_enabled": {"value": False}}
+    flow = Assistant(hass)
+    await flow.begin()
+    await flow.go("pair")
+    assert await flow.go(host="192.0.2.10", code=CODE) == "place"
+    assert suggested(flow)["role"] == "wall"
+    assert await flow.go(name="Tablet", role="wall") == "broker"
+
+
+def at_the_broker(device_id="k3m8p2q7", payload="online") -> MqttServiceInfo:
+    topic = f"kiolauncher/{device_id}/availability"
+    return MqttServiceInfo(
+        topic=topic, payload=payload, qos=0, retain=True, subscribed_topic="kiolauncher/+/availability", timestamp=0
+    )
+
+
+async def test_offered_because_it_is_at_the_broker(hass, world, broker):
+    kept(world, broker)
+    in_home_assistant(hass, broker)
+    flow, other = Assistant(hass), Assistant(hass)
+    assert await flow.begin("mqtt", data=at_the_broker()) == "found"
+    assert flow.at["description_placeholders"] == {"name": "Hall panel"}
+    assert await other.begin("mqtt", data=at_the_broker()) == "already_in_progress"
+    assert await other.begin("mqtt", data=at_the_broker("m4n5b6v7", "offline")) == "not_a_tablet"
+    assert await other.begin("mqtt", data=at_the_broker("x y")) == "not_a_tablet"
+    await flow.go("by_hand")
+    assert suggested(flow)["topic"] == TOPIC
+    assert await flow.go(topic=TOPIC, key=KEY, encrypted=True) == FlowResultType.CREATE_ENTRY
+    assert await other.begin("mqtt", data=at_the_broker()) == "already_configured"
+
+
+async def test_an_offer_does_not_stand_in_the_way(hass, world, broker):
+    kept(world, broker)
+    await Assistant(hass).begin("mqtt", data=at_the_broker())
+    # The address is known now, so this one is better.
+    announcing = Assistant(hass)
+    assert await announcing.begin("zeroconf", data=announced("k3m8p2q7")) == "pair"
+    assert len(hass.config_entries.flow.async_progress()) == 1
+    assert (await by_hand(hass))[1] == FlowResultType.CREATE_ENTRY
+    assert not hass.config_entries.flow.async_progress()
+
+
+async def test_an_offer_somebody_works_on_stays(hass, world):
+    flow, announcing = Assistant(hass), Assistant(hass)
+    await flow.begin("mqtt", data=at_the_broker())
+    await flow.go("pair")
+    assert await announcing.begin("zeroconf", data=announced("k3m8p2q7")) == "already_in_progress"
+    assert hass.config_entries.flow.async_get(flow.at["flow_id"])
+
+
+async def test_not_any_number_is_offered(hass, world):
+    flow = Assistant(hass)
+    assert [await flow.begin("mqtt", data=at_the_broker(f"k3m8p2q{i}")) for i in range(2, 10)] == ["found"] * 8
+    assert [await flow.begin("mqtt", data=at_the_broker(f"m3m8p2q{i}")) for i in range(2, 6)] == ["found"] * 2 + ["too_many"] * 2
+
+
+async def test_an_ignored_tablet_is_no_tablet(hass, world, broker):
+    kept(world, broker)
+    flow = Assistant(hass)
+    assert await flow.begin("ignore", data={"unique_id": "k3m8p2q7", "title": "Tablet"}) == FlowResultType.CREATE_ENTRY
+    assert await flow.begin("mqtt", data=at_the_broker()) == "already_configured"
+    assert await the_house(hass).users() == set()
+    # Whoever adds it all the same gets it.
+    assert (await by_hand(hass))[1] == FlowResultType.CREATE_ENTRY
+    assert [entry.source for entry in the_house(hass).tablet_entries()] == ["user"]
+
+
+async def test_an_ignored_tablet_can_be_paired(hass, world):
+    await Assistant(hass).begin("ignore", data={"unique_id": "k3m8p2q7", "title": "Tablet"})
+    world.client.mqtt = [{"state": "connected"}]
+    flow = Assistant(hass)
+    await flow.begin("zeroconf", data=announced("k3m8p2q7"))
+    await flow.go(host="192.0.2.10", code=CODE)
+    await flow.go("keep")
+    assert await flow.go(name="Tablet", role="wall") == FlowResultType.CREATE_ENTRY
+    assert [entry.source for entry in the_house(hass).tablet_entries()] == ["zeroconf"]
 
 
 async def test_the_first_tablet_makes_the_entry_for_the_house(hass, add_tablet):

@@ -46,6 +46,10 @@ Everything of this is in the backups of Home Assistant as well. Keep those safe:
 - **Without encryption**, anybody in your network can read the broker's password, or with an `http` address the token, and with it use Home Assistant.
 - **Who may write to the discovery topics** of Home Assistant at the broker can have a command signed through an entity of their own. Give
   every device at the broker only its own topics. The lines the assistant shows do that for the tablets.
+- **Who may write to `kiolauncher/` at the broker** can have tablets offered that do not exist, ten at most. Nothing is stored before you go on with one of
+  them, and that takes its code or its key. Ignore what you do not know. While ten are open no other tablet is offered; add it with **Add integration** then.
+  They can also leave a message that makes a right key look wrong while the tablet is off. Switch it on and try again: then the tablet itself is asked.
+  And for a tablet added by its key, they can keep the note about an `http` address of Home Assistant away, because the tablet reports that address unsigned.
 - **Battery and alarm time** in the blueprints "Charge gently" and "Light before the alarm" are not signed. Somebody with a login for the topics of that
   tablet could switch the socket or the lamp at the wrong time.
 - **Appointments** of the calendars chosen for a tablet can be read and heard by everybody in front of it, also while it is locked. Whoever may speak to it, and

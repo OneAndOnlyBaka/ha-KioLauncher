@@ -48,6 +48,8 @@ class TalkSteps(ConfigFlow):
         """Begin with nothing asked."""
         # The settings as the tablet has them, and what is to be changed.
         self._there: dict[str, Any] = {}
+        # It was set up before: what it has is the answer to begin with.
+        self._runs = False
         self._talk: dict[str, Any] = {}
         self._intercom: bool | None = None
         self._phone: dict[str, Any] = {}
@@ -88,7 +90,10 @@ class TalkSteps(ConfigFlow):
             self._talk["intercom_enabled"] = self._intercom
             return await (self.async_step_microphone() if self._intercom else self._ask_for_phone())
         old = self.old_options().get(OPT_INTERCOM)
-        on = old.get("on", False) if old else self._role != ROLE_ALARM_CLOCK
+        if old:
+            on = old.get("on", False)
+        else:
+            on = self._value("intercom_enabled") is True if self._runs else self._role != ROLE_ALARM_CLOCK
         return self.async_show_form(
             step_id="intercom", data_schema=vol.Schema({vol.Required("on", default=on): sel.BooleanSelector()})
         )
@@ -266,7 +271,7 @@ class TalkSteps(ConfigFlow):
             self._photos = user_input["photos"]
             return await self.async_step_apply()
         # Photos somebody has chosen at the tablet are not replaced without being asked to.
-        wanted = self._had_photos or self._info["photos"] == "none"
+        wanted = self._had_photos or (self._info["photos"] == "none" and not self._runs)
         schema = vol.Schema({vol.Required("photos", default=wanted): sel.BooleanSelector()})
         return self.async_show_form(step_id="photos", data_schema=schema)
 

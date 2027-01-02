@@ -59,7 +59,7 @@ class Seen:
         text, tail = payload[:-_TAIL], payload[-_TAIL:]
         try:
             fields = json.loads(payload)
-        except ValueError:
+        except (ValueError, RecursionError):
             return None
         if not isinstance(fields, dict) or not isinstance(time := fields.get("t"), int) or isinstance(time, bool):
             return None

@@ -10,6 +10,14 @@
           "by_hand": "Tablet jest już skonfigurowany: wpisz jego klucz"
         }
       },
+      "found": {
+        "title": "Tablet ma już połączenie",
+        "description": "{name} działa przez MQTT. Po dodaniu encje, nazwy i automatyzacje pozostają bez zmian.",
+        "menu_options": {
+          "pair": "Przez stronę konfiguracji tabletu",
+          "by_hand": "Wpisz jego klucz"
+        }
+      },
       "pair": {
         "title": "Kod z tabletu",
         "description": "Na tablecie dotknij **Połącz z Home Assistant**. Ten przycisk jest na pierwszym ekranie, a później w ustawieniach w sekcji **Połączenie**. Tablet pokaże wtedy adres i kod.",
@@ -27,11 +35,13 @@
         "description": "Dla tabletu, który działa już przez MQTT. Temat i klucz znajdziesz w jego ustawieniach w sekcji **Połączenie → Podpisane polecenia** albo w `custom_templates/kiolauncher.jinja`.",
         "data": {
           "topic": "Temat",
-          "key": "Klucz"
+          "key": "Klucz",
+          "encrypted": "Połączenie szyfrowane (TLS)"
         },
         "data_description": {
           "topic": "Na przykład kiolauncher/k3m8p2q7",
-          "key": "64 znaki"
+          "key": "64 znaki",
+          "encrypted": "Czy jest włączone na tablecie w sekcji **Połączenie**. Bez niego w Naprawach pozostaje uwaga."
         }
       },
       "connected": {
@@ -52,6 +62,14 @@
         "data_description": {
           "area": "Światła i wiadomości dla tego obszaru będą wtedy dotyczyć także tego tabletu. Możesz to później zmienić w urządzeniu.",
           "role": "Ustawia dobre wartości na początek. Budzik nie przyjmuje połączeń interkomu."
+        }
+      },
+      "remote": {
+        "title": "Czy Home Assistant może zmieniać ustawienia?",
+        "description": "Na {name} opcja **Pozwól Home Assistant zmieniać ustawienia** jest wyłączona. Bez niej profile i ustawienia w Home Assistant nie działają na tym tablecie.",
+        "menu_options": {
+          "allow_remote": "Włącz",
+          "no_remote": "Pozostaw wyłączone"
         }
       },
       "broker": {
@@ -430,7 +448,9 @@
       "login_refused": "Broker odrzuca to logowanie. Czy na pewno uruchomiono go ponownie?",
       "no_broker": "Coś tam odpowiada, ale to nie broker MQTT.",
       "no_password": "Wpisz hasło.",
-      "button_form": "Każdy wpisz jako nazwa, znak równości i klawisze."
+      "button_form": "Każdy wpisz jako nazwa, znak równości i klawisze.",
+      "key_wrong": "Tablet nie podpisuje tym kluczem. Skopiuj go jeszcze raz z jego ustawień; każdy tablet ma własny.",
+      "nothing_heard": "Tablet nie odpowiedział. Czy jest włączony i korzysta z tego samego brokera co Home Assistant, z launcherem 0.4.0 lub nowszym? Jeśli tak, klucz nie pasuje. Albo zegary tabletu i Home Assistant różnią się o ponad minutę."
     },
     "abort": {
       "already_configured": "Ten tablet już tu jest.",
@@ -440,7 +460,8 @@
       "nothing_to_do": "Nie ma tu czego konfigurować. Użyj ustawień tego wpisu.",
       "session_over": "Strona konfiguracji na tablecie się wyłączyła. Włącz ją tam i zacznij od nowa.",
       "certificate_changed": "Tablet pokazał inny certyfikat niż wcześniej. Zacznij od nowa.",
-      "set_up_again": "Tablet jest skonfigurowany. Jego strona konfiguracji jest wyłączona."
+      "set_up_again": "Tablet jest skonfigurowany. Jego strona konfiguracji jest wyłączona.",
+      "too_many": "Proponowanych jest już zbyt wiele tabletów."
     },
     "create_entry": {
       "default": "Tablet jest połączony, a jego strona konfiguracji wyłączona. Zaloguj się raz na tablecie, jeśli pulpit o to poprosi."
@@ -733,7 +754,7 @@
     },
     "plain": {
       "title": "{name} łączy się bez szyfrowania",
-      "description": "Potwierdzono to podczas konfiguracji. Każdy, kto podsłuchuje w twojej sieci, może odczytać hasła, wiadomości oraz kto i kiedy dzwoni.\n\nAby to teraz zabezpieczyć, dotknij na tablecie Połącz z Home Assistant, potem otwórz tu tablet i wybierz ponowną konfigurację. Asystent pokaże, czego potrzebuje broker.\n\n[Otwórz KioLauncher]({page})"
+      "description": "Potwierdzono to lub podano podczas dodawania tabletu. Każdy, kto podsłuchuje w twojej sieci, może odczytać hasła, wiadomości oraz kto i kiedy dzwoni.\n\nAby to teraz zabezpieczyć, dotknij na tablecie Połącz z Home Assistant, potem otwórz tu tablet i wybierz ponowną konfigurację. Asystent pokaże, czego potrzebuje broker.\n\n[Otwórz KioLauncher]({page})"
     },
     "certificate": {
       "title": "Certyfikat brokera {host} wkrótce wygaśnie",
