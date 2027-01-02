@@ -10,6 +10,14 @@
           "by_hand": "The tablet is set up already: enter its key"
         }
       },
+      "found": {
+        "title": "The tablet is connected already",
+        "description": "{name} works over MQTT. Entities, names and automations stay as they are when you add it.",
+        "menu_options": {
+          "pair": "With the setup page of the tablet",
+          "by_hand": "Enter its key"
+        }
+      },
       "pair": {
         "title": "Code from the tablet",
         "description": "At the tablet, touch **Connect with Home Assistant**. You find it on the first screen, later in the settings under **Connection**. The tablet then shows an address and a code.",
@@ -27,11 +35,13 @@
         "description": "For a tablet that works over MQTT already. Topic and key are in its settings under **Connection → Signed commands**, or in `custom_templates/kiolauncher.jinja`.",
         "data": {
           "topic": "Topic",
-          "key": "Key"
+          "key": "Key",
+          "encrypted": "Encrypted connection (TLS)"
         },
         "data_description": {
           "topic": "For example kiolauncher/k3m8p2q7",
-          "key": "64 characters"
+          "key": "64 characters",
+          "encrypted": "Whether it is switched on at the tablet under **Connection**. Without it, a note stays under Repairs."
         }
       },
       "connected": {
@@ -52,6 +62,14 @@
         "data_description": {
           "area": "Lights and messages for this room then mean this tablet as well. You can change it later at the device.",
           "role": "Sets good values to begin with. An alarm clock takes no intercom calls."
+        }
+      },
+      "remote": {
+        "title": "May Home Assistant change settings?",
+        "description": "At {name}, **Allow Home Assistant to change settings** is off. Without it, profiles and the settings in Home Assistant have no effect on this tablet.",
+        "menu_options": {
+          "allow_remote": "Switch it on",
+          "no_remote": "Leave it off"
         }
       },
       "broker": {
@@ -430,7 +448,9 @@
       "login_refused": "The broker refuses this login. Was it started again?",
       "no_broker": "Somebody answers there, but it is no MQTT broker.",
       "no_password": "Enter the password.",
-      "button_form": "Write each as name, equals sign and keys."
+      "button_form": "Write each as name, equals sign and keys.",
+      "key_wrong": "The tablet does not sign with this key. Copy it again from its settings; every tablet has its own.",
+      "nothing_heard": "The tablet has not answered. Is it on and at the same broker as Home Assistant, with launcher 0.4.0 or later? If so, the key does not fit. Or the clocks of tablet and Home Assistant differ by more than a minute."
     },
     "abort": {
       "already_configured": "This tablet is there already.",
@@ -440,7 +460,8 @@
       "nothing_to_do": "There is nothing to set up here. Use the settings of this entry.",
       "session_over": "The setup page has gone off at the tablet. Switch it on there and begin again.",
       "certificate_changed": "The tablet has shown another certificate than before. Begin again.",
-      "set_up_again": "The tablet is set up. Its setup page is off."
+      "set_up_again": "The tablet is set up. Its setup page is off.",
+      "too_many": "Too many tablets are offered already."
     },
     "create_entry": {
       "default": "The tablet is connected and its setup page is off. Sign in once on the tablet if the dashboard asks for it."
@@ -733,7 +754,7 @@
     },
     "plain": {
       "title": "{name} is connected without encryption",
-      "description": "This was confirmed when it was set up. Whoever listens in your network can read passwords, messages and who rings when.\n\nTo secure it now, touch Connect with Home Assistant at the tablet, then open the tablet here and choose to configure it again. The assistant shows what the broker needs.\n\n[Open KioLauncher]({page})"
+      "description": "This was confirmed or stated when the tablet was added. Whoever listens in your network can read passwords, messages and who rings when.\n\nTo secure it now, touch Connect with Home Assistant at the tablet, then open the tablet here and choose to configure it again. The assistant shows what the broker needs.\n\n[Open KioLauncher]({page})"
     },
     "certificate": {
       "title": "The certificate of the broker {host} expires soon",

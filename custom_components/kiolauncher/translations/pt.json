@@ -10,6 +10,14 @@
           "by_hand": "O tablet já está configurado: introduzir a chave"
         }
       },
+      "found": {
+        "title": "O tablet já tem ligação",
+        "description": "{name} funciona por MQTT. As entidades, os nomes e as automatizações ficam como estão quando o adicionar.",
+        "menu_options": {
+          "pair": "Com a página de configuração do tablet",
+          "by_hand": "Introduzir a chave"
+        }
+      },
       "pair": {
         "title": "Código do tablet",
         "description": "No tablet, toque em **Ligar ao Home Assistant**. Encontra o botão no primeiro ecrã e, mais tarde, nas definições, em **Ligação**. O tablet mostra então um endereço e um código.",
@@ -27,11 +35,13 @@
         "description": "Para um tablet que já funciona por MQTT. O tópico e a chave estão nas definições do tablet, em **Ligação → Comandos assinados**, ou em `custom_templates/kiolauncher.jinja`.",
         "data": {
           "topic": "Tópico",
-          "key": "Chave"
+          "key": "Chave",
+          "encrypted": "Ligação encriptada (TLS)"
         },
         "data_description": {
           "topic": "Por exemplo kiolauncher/k3m8p2q7",
-          "key": "64 caracteres"
+          "key": "64 caracteres",
+          "encrypted": "Se está ativada no tablet, em **Ligação**. Sem ela, fica um aviso em Reparações."
         }
       },
       "connected": {
@@ -52,6 +62,14 @@
         "data_description": {
           "area": "As luzes e as mensagens para esta divisão passam a incluir também este tablet. Pode alterar isto mais tarde no dispositivo.",
           "role": "Define bons valores iniciais. Um despertador não recebe chamadas do intercomunicador."
+        }
+      },
+      "remote": {
+        "title": "O Home Assistant pode alterar as definições?",
+        "description": "Em {name}, **Permitir que o Home Assistant altere as definições** está desativado. Sem isso, os perfis e as definições no Home Assistant não têm efeito neste tablet.",
+        "menu_options": {
+          "allow_remote": "Ativar",
+          "no_remote": "Deixar desativado"
         }
       },
       "broker": {
@@ -430,7 +448,9 @@
       "login_refused": "O broker recusa este início de sessão. Foi reiniciado?",
       "no_broker": "Há resposta nesse endereço, mas não é um broker MQTT.",
       "no_password": "Introduza a palavra-passe.",
-      "button_form": "Escreva cada um com nome, sinal de igual e teclas."
+      "button_form": "Escreva cada um com nome, sinal de igual e teclas.",
+      "key_wrong": "O tablet não assina com esta chave. Copie-a de novo das definições do tablet; cada tablet tem a sua.",
+      "nothing_heard": "O tablet não respondeu. Está ligado e usa o mesmo broker que o Home Assistant, com o launcher 0.4.0 ou posterior? Se sim, a chave não é a certa. Ou os relógios do tablet e do Home Assistant diferem em mais de um minuto."
     },
     "abort": {
       "already_configured": "Este tablet já existe.",
@@ -440,7 +460,8 @@
       "nothing_to_do": "Não há nada para configurar aqui. Use as definições desta entrada.",
       "session_over": "A página de configuração desligou-se no tablet. Ligue-a lá e comece de novo.",
       "certificate_changed": "O tablet apresentou um certificado diferente do anterior. Comece de novo.",
-      "set_up_again": "O tablet está configurado. A sua página de configuração está desligada."
+      "set_up_again": "O tablet está configurado. A sua página de configuração está desligada.",
+      "too_many": "Já estão a ser propostos demasiados tablets."
     },
     "create_entry": {
       "default": "O tablet está ligado e a sua página de configuração está desligada. Inicie sessão uma vez no tablet se o painel o pedir."
@@ -733,7 +754,7 @@
     },
     "plain": {
       "title": "Ligação sem cifra: {name}",
-      "description": "Isto foi confirmado durante a configuração. Quem escutar a sua rede pode ler palavras-passe, mensagens e quem toca quando.\n\nPara tornar a ligação segura agora, toque em Ligar ao Home Assistant no tablet, depois abra o tablet aqui e escolha reconfigurá-lo. O assistente mostra o que o broker precisa.\n\n[Abrir KioLauncher]({page})"
+      "description": "Isto foi confirmado ou indicado quando o tablet foi adicionado. Quem escutar a sua rede pode ler palavras-passe, mensagens e quem toca quando.\n\nPara tornar a ligação segura agora, toque em Ligar ao Home Assistant no tablet, depois abra o tablet aqui e escolha reconfigurá-lo. O assistente mostra o que o broker precisa.\n\n[Abrir KioLauncher]({page})"
     },
     "certificate": {
       "title": "O certificado do broker {host} vai expirar em breve",

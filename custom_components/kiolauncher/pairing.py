@@ -11,6 +11,8 @@ import hashlib
 import hmac
 import re
 
+from .const import HOUSE_ID
+
 CODE_LENGTH = 12
 _LETTERS = frozenset("0123456789ABCDEFGHJKMNPQRSTVWXYZ")
 _TAKEN_FOR_OTHERS = str.maketrans({"O": "0", "I": "1", "L": "1", "-": None, " ": None})
@@ -32,8 +34,8 @@ def is_hex64(value: object) -> bool:
 
 
 def is_device_id(value: object) -> bool:
-    """Return whether this can be the id of a tablet."""
-    return isinstance(value, str) and _DEVICE_ID.fullmatch(value) is not None
+    """Return whether this can be the id of a tablet. The entry for all of them has one that looks the same."""
+    return isinstance(value, str) and value != HOUSE_ID and _DEVICE_ID.fullmatch(value) is not None
 
 
 def fingerprint_text(digest: bytes) -> str:

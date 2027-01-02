@@ -40,8 +40,16 @@ In the examples, replace the entity of a tablet with yours. Areas, floors and la
 At the end the assistant tries everything from the tablet: broker, Home Assistant and signature. What fails is said in plain words. Then it
 switches the setup page on the tablet off, also if you give up halfway.
 
-**Is the tablet connected already?** Choose **Keep the connections**, and only the key is fetched. Or choose **The tablet is set up already: enter its key**
-and enter topic and key from its settings, without the setup page.
+**Is the tablet connected already?** If it is at the same broker as Home Assistant, it is offered there by itself as soon as it is online, unless discovery
+is switched off in the MQTT integration or the tablet has a topic prefix of its own. Then use **Add integration**. There are two ways, and with both entities, names, room and automations stay as they are:
+
+- **With the setup page of the tablet:** enter the code as above and choose **Keep the connections**. Name, room, role, intercom and photos are filled in with what
+  the tablet has, and only what you change is changed. If Home Assistant may not change settings there, the assistant asks whether to switch that on.
+- **Enter its key:** topic and key are in the settings of the tablet under **Connection → Signed commands**. Say as well whether its connection to the broker is encrypted;
+  if not, a note under **Repairs** stays. The key is compared with what the tablet signed last, or the tablet is asked, so a wrong one is noticed before
+  anything is stored. Leave the tablet on for this. Its settings stay as they are.
+
+You do not want to add a tablet? Choose **Ignore** at the offer.
 
 **The file `custom_templates/kiolauncher.jinja`** is kept up to date by the integration, because the entities over MQTT and your own automations with
 `kio_sign` need it. Lines that are not its own stay, and a copy is made before the first change.

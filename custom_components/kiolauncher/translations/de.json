@@ -10,6 +10,14 @@
           "by_hand": "Das Tablet ist schon eingerichtet: Schlüssel eingeben"
         }
       },
+      "found": {
+        "title": "Das Tablet ist schon verbunden",
+        "description": "{name} arbeitet über MQTT. Entitäten, Namen und Automationen bleiben, wie sie sind, wenn du es hinzufügst.",
+        "menu_options": {
+          "pair": "Über die Einrichtungsseite des Tablets",
+          "by_hand": "Seinen Schlüssel eingeben"
+        }
+      },
       "pair": {
         "title": "Code vom Tablet",
         "description": "Tippe am Tablet auf **Mit Home Assistant verbinden**. Du findest den Knopf auf dem ersten Bildschirm, später in den Einstellungen unter **Verbindung**. Das Tablet zeigt dann eine Adresse und einen Code.",
@@ -27,11 +35,13 @@
         "description": "Für ein Tablet, das schon über MQTT arbeitet. Thema und Schlüssel stehen in seinen Einstellungen unter **Verbindung → Signierte Befehle** oder in `custom_templates/kiolauncher.jinja`.",
         "data": {
           "topic": "Thema",
-          "key": "Schlüssel"
+          "key": "Schlüssel",
+          "encrypted": "Verschlüsselte Verbindung (TLS)"
         },
         "data_description": {
           "topic": "Zum Beispiel kiolauncher/k3m8p2q7",
-          "key": "64 Zeichen"
+          "key": "64 Zeichen",
+          "encrypted": "Ob sie am Tablet unter **Verbindung** eingeschaltet ist. Ohne sie bleibt ein Hinweis unter Reparaturen stehen."
         }
       },
       "connected": {
@@ -52,6 +62,14 @@
         "data_description": {
           "area": "Lichter und Meldungen für diesen Raum meinen dann auch dieses Tablet. Du kannst das später am Gerät ändern.",
           "role": "Setzt gute Werte für den Anfang. Ein Wecker nimmt keine Anrufe der Sprechanlage an."
+        }
+      },
+      "remote": {
+        "title": "Darf Home Assistant Einstellungen ändern?",
+        "description": "Bei {name} ist **Home Assistant darf Einstellungen ändern** ausgeschaltet. Ohne das wirken Profile und die Einstellungen in Home Assistant auf diesem Tablet nicht.",
+        "menu_options": {
+          "allow_remote": "Einschalten",
+          "no_remote": "Ausgeschaltet lassen"
         }
       },
       "broker": {
@@ -430,7 +448,9 @@
       "login_refused": "Der Broker lehnt diese Anmeldung ab. Wurde er neu gestartet?",
       "no_broker": "Dort antwortet jemand, aber es ist kein MQTT-Broker.",
       "no_password": "Gib das Passwort ein.",
-      "button_form": "Schreibe jeden als Name, Gleichheitszeichen und Tasten."
+      "button_form": "Schreibe jeden als Name, Gleichheitszeichen und Tasten.",
+      "key_wrong": "Das Tablet signiert nicht mit diesem Schlüssel. Kopiere ihn noch einmal aus seinen Einstellungen; jedes Tablet hat einen eigenen.",
+      "nothing_heard": "Das Tablet hat nicht geantwortet. Ist es an und am selben Broker wie Home Assistant, mit Launcher 0.4.0 oder neuer? Wenn ja, passt der Schlüssel nicht. Oder die Uhren von Tablet und Home Assistant weichen um mehr als eine Minute ab."
     },
     "abort": {
       "already_configured": "Dieses Tablet ist schon vorhanden.",
@@ -440,7 +460,8 @@
       "nothing_to_do": "Hier gibt es nichts einzurichten. Nutze die Einstellungen dieses Eintrags.",
       "session_over": "Die Einrichtungsseite hat sich am Tablet abgeschaltet. Schalte sie dort ein und beginne von vorn.",
       "certificate_changed": "Das Tablet hat ein anderes Zertifikat gezeigt als vorher. Beginne von vorn.",
-      "set_up_again": "Das Tablet ist eingerichtet. Seine Einrichtungsseite ist aus."
+      "set_up_again": "Das Tablet ist eingerichtet. Seine Einrichtungsseite ist aus.",
+      "too_many": "Es werden schon zu viele Tablets angeboten."
     },
     "create_entry": {
       "default": "Das Tablet ist verbunden und seine Einrichtungsseite ist aus. Melde dich einmal am Tablet an, falls das Dashboard danach fragt."
@@ -733,7 +754,7 @@
     },
     "plain": {
       "title": "{name} ist ohne Verschlüsselung verbunden",
-      "description": "Das wurde beim Einrichten bestätigt. Wer in deinem Netzwerk mithört, kann Passwörter und Meldungen lesen und sehen, wer wann klingelt.\n\nUm das jetzt abzusichern, tippe am Tablet auf „Mit Home Assistant verbinden“, dann öffne das Tablet hier und wähle, es neu zu konfigurieren. Der Assistent zeigt, was der Broker braucht.\n\n[KioLauncher öffnen]({page})"
+      "description": "Das wurde beim Hinzufügen des Tablets bestätigt oder angegeben. Wer in deinem Netzwerk mithört, kann Passwörter und Meldungen lesen und sehen, wer wann klingelt.\n\nUm das jetzt abzusichern, tippe am Tablet auf „Mit Home Assistant verbinden“, dann öffne das Tablet hier und wähle, es neu zu konfigurieren. Der Assistent zeigt, was der Broker braucht.\n\n[KioLauncher öffnen]({page})"
     },
     "certificate": {
       "title": "Das Zertifikat des Brokers {host} läuft bald ab",

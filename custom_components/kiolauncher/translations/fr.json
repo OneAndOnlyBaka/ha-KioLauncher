@@ -10,6 +10,14 @@
           "by_hand": "La tablette est déjà configurée : saisir sa clé"
         }
       },
+      "found": {
+        "title": "La tablette est déjà connectée",
+        "description": "{name} fonctionne via MQTT. Les entités, les noms et les automatisations restent tels quels lorsque vous l'ajoutez.",
+        "menu_options": {
+          "pair": "Avec la page de configuration de la tablette",
+          "by_hand": "Saisir sa clé"
+        }
+      },
       "pair": {
         "title": "Code de la tablette",
         "description": "Sur la tablette, touchez **Connecter à Home Assistant**. Vous trouvez ce bouton sur le premier écran, puis dans les paramètres sous **Connexion**. La tablette affiche alors une adresse et un code.",
@@ -27,11 +35,13 @@
         "description": "Pour une tablette qui fonctionne déjà via MQTT. Le sujet et la clé se trouvent dans ses paramètres sous **Connexion → Commandes signées**, ou dans `custom_templates/kiolauncher.jinja`.",
         "data": {
           "topic": "Sujet",
-          "key": "Clé"
+          "key": "Clé",
+          "encrypted": "Connexion chiffrée (TLS)"
         },
         "data_description": {
           "topic": "Par exemple kiolauncher/k3m8p2q7",
-          "key": "64 caractères"
+          "key": "64 caractères",
+          "encrypted": "Indique si elle est activée sur la tablette sous **Connexion**. Sans elle, un avis reste dans Réparations."
         }
       },
       "connected": {
@@ -52,6 +62,14 @@
         "data_description": {
           "area": "Les lumières et les messages destinés à cette pièce concernent alors aussi cette tablette. Vous pourrez la changer plus tard sur l'appareil.",
           "role": "Définit de bonnes valeurs de départ. Un réveil ne reçoit pas les appels de l'interphone."
+        }
+      },
+      "remote": {
+        "title": "Home Assistant peut-il modifier les paramètres ?",
+        "description": "Sur {name}, **Autoriser Home Assistant à modifier les paramètres** est désactivé. Sans cela, les profils et les paramètres dans Home Assistant n'ont aucun effet sur cette tablette.",
+        "menu_options": {
+          "allow_remote": "L'activer",
+          "no_remote": "Le laisser désactivé"
         }
       },
       "broker": {
@@ -430,7 +448,9 @@
       "login_refused": "Le broker refuse ces identifiants. A-t-il été redémarré ?",
       "no_broker": "Quelqu'un répond à cette adresse, mais ce n'est pas un broker MQTT.",
       "no_password": "Saisissez le mot de passe.",
-      "button_form": "Écrivez chacun sous la forme nom, signe égal et touches."
+      "button_form": "Écrivez chacun sous la forme nom, signe égal et touches.",
+      "key_wrong": "La tablette ne signe pas avec cette clé. Copiez-la de nouveau depuis ses paramètres ; chaque tablette a la sienne.",
+      "nothing_heard": "La tablette n'a pas répondu. Est-elle allumée et sur le même broker que Home Assistant, avec le launcher 0.4.0 ou plus récent ? Si oui, la clé ne convient pas. Ou bien les horloges de la tablette et de Home Assistant diffèrent de plus d'une minute."
     },
     "abort": {
       "already_configured": "Cette tablette est déjà présente.",
@@ -440,7 +460,8 @@
       "nothing_to_do": "Il n'y a rien à configurer ici. Utilisez les paramètres de cette entrée.",
       "session_over": "La page de configuration s'est désactivée sur la tablette. Activez-la sur la tablette et recommencez.",
       "certificate_changed": "La tablette a présenté un autre certificat qu'auparavant. Recommencez.",
-      "set_up_again": "La tablette est configurée. Sa page de configuration est désactivée."
+      "set_up_again": "La tablette est configurée. Sa page de configuration est désactivée.",
+      "too_many": "Trop de tablettes sont déjà proposées."
     },
     "create_entry": {
       "default": "La tablette est connectée et sa page de configuration est désactivée. Connectez-vous une fois sur la tablette si le tableau de bord le demande."
@@ -733,7 +754,7 @@
     },
     "plain": {
       "title": "{name} : connexion sans chiffrement",
-      "description": "Cela a été confirmé lors de la configuration. Quiconque écoute sur votre réseau peut lire les mots de passe, les messages et qui sonne à quel moment.\n\nPour la sécuriser maintenant, touchez « Connecter à Home Assistant » sur la tablette, puis ouvrez la tablette ici et choisissez de la reconfigurer. L'assistant indique ce dont le broker a besoin.\n\n[Ouvrir KioLauncher]({page})"
+      "description": "Cela a été confirmé ou indiqué lors de l'ajout de la tablette. Quiconque écoute sur votre réseau peut lire les mots de passe, les messages et qui sonne à quel moment.\n\nPour la sécuriser maintenant, touchez « Connecter à Home Assistant » sur la tablette, puis ouvrez la tablette ici et choisissez de la reconfigurer. L'assistant indique ce dont le broker a besoin.\n\n[Ouvrir KioLauncher]({page})"
     },
     "certificate": {
       "title": "Le certificat du broker {host} expire bientôt",

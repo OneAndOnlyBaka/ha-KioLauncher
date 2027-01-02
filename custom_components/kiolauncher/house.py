@@ -107,8 +107,9 @@ class House:
 
     @callback
     def tablet_entries(self) -> list[ConfigEntry]:
-        """Return the entries of all tablets, loaded or not."""
-        return [entry for entry in self.hass.config_entries.async_entries(DOMAIN) if entry.unique_id != HOUSE_ID]
+        """Return the entries of all tablets, loaded or not. One somebody does not want to be offered is none."""
+        entries = self.hass.config_entries.async_entries(DOMAIN, include_ignore=False)
+        return [entry for entry in entries if entry.unique_id != HOUSE_ID]
 
     def by_entry(self, entry_id: str) -> Tablet | None:
         """Return the tablet of an entry, if it is loaded."""
