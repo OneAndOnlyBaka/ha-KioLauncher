@@ -11,8 +11,9 @@ from homeassistant.components import mqtt
 from homeassistant.core import HomeAssistant, callback
 from homeassistant.exceptions import HomeAssistantError
 
+from .pairing import is_device_id
 from .signing import Seen, Signer
-from .tablet import now_ms
+from .tablet import IDENTITY, now_ms
 
 # How a message ends that carries a signature, whoever made it.
 _END = re.compile(r',"t":(\d{1,15}),"s":"[0-9a-f]{64}"\}\Z')
@@ -21,6 +22,7 @@ _NAME = 60
 _STEP = 0.5
 _STEPS = 10
 _AGAIN = 4
+_PREFIX = "kiolauncher/"
 
 
 def newest(messages: dict[str, str]) -> str | None:
@@ -117,3 +119,39 @@ async def listen(hass: HomeAssistant, topic: str) -> tuple[dict[str, str], bool]
         for stop in stops:
             stop()
     return signed, is_plain(config[0])
+
+
+async def device_id_of(hass: HomeAssistant, topic: str, steps: int = _STEPS) -> str | None:
+    """Return the id of the tablet at this topic, or None if that cannot be found out.
+
+    With a topic prefix of its own the topic does not say it. What the tablet announces to Home Assistant does, and every
+    tablet announces its mode. It is not signed, so it only says which device is meant; the key is checked elsewhere.
+    """
+    if topic.startswith(_PREFIX) and is_device_id(own := topic.removeprefix(_PREFIX)):
+        return own
+    found: list[str] = []
+
+    @callback
+    def hear(message: mqtt.ReceiveMessage) -> None:
+        try:
+            said = json.loads(message.payload)
+            if said["availability_topic"] != f"{topic}/availability":
+                return
+            named = [str(one) for one in said["device"]["identifiers"]]
+        except (KeyError, TypeError, ValueError, RecursionError):
+            return
+        found.extend(own for one in named if one.startswith(IDENTITY) and is_device_id(own := one.removeprefix(IDENTITY)))
+
+    stop = None
+    try:
+        stop = await mqtt.async_subscribe(hass, f"homeassistant/select/{topic}/mode/config", hear, 1)
+        for _ in range(steps):
+            if found:
+                break
+            await asyncio.sleep(_STEP)
+    except HomeAssistantError:
+        return None
+    finally:
+        if stop:
+            stop()
+    return found[-1] if found else None

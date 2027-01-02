@@ -48,6 +48,7 @@ is switched off in the MQTT integration or the tablet has a topic prefix of its 
 - **Enter its key:** topic and key are in the settings of the tablet under **Connection → Signed commands**. Say as well whether its connection to the broker is encrypted;
   if not, a note under **Repairs** stays. The key is compared with what the tablet signed last, or the tablet is asked, so a wrong one is noticed before
   anything is stored. Leave the tablet on for this. Its settings stay as they are.
+  With a topic prefix of its own, the topic is only that prefix, for example `wall1`.
 
 If you close the window at one of the two, the offer stays and asks for the way again.
 

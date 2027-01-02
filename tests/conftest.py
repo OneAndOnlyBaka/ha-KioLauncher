@@ -76,6 +76,12 @@ class FakeTablet:
         text += ("" if text == "{" else ",") + f'"t":{time}'
         return text + f',"s":"{mac(self.key, f"{self.topic}/{what}", time, text)}"}}'
 
+    def announce(self) -> None:
+        """Leave what the launcher announces at the broker: the topic follows its prefix, the device does not."""
+        node = f"kiolauncher_{self.id}" if self.topic == f"kiolauncher/{self.id}" else self.topic
+        said = {"availability_topic": f"{self.topic}/availability", "device": {"identifiers": [f"kiolauncher_{self.id}"]}}
+        self.broker.kept[f"homeassistant/select/{node}/mode/config"] = json.dumps(said)
+
     def say(self, what: str, payload: str) -> None:
         self.broker.say(f"{self.topic}/{what}", payload)
 
@@ -152,7 +158,7 @@ async def add_tablet(hass: HomeAssistant, broker: Broker):
     """Returns a function that adds a tablet with its entry and gives both sides of it."""
 
     async def add(device_id="k3m8p2q7", name="Kitchen", area: str | None = None, options: dict | None = None, **data):
-        fake = FakeTablet(broker, device_id)
+        fake = FakeTablet(broker, device_id, topic=data.get("topic"))
         device = dr.async_get(hass).async_get_or_create(
             config_entry_id=broker.entry.entry_id, identifiers={("mqtt", f"kiolauncher_{device_id}")}, name=name,
         )

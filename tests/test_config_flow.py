@@ -11,6 +11,7 @@ import probatio as vol
 import pytest
 from homeassistant.auth import auth_manager_from_config
 from homeassistant.auth.providers.homeassistant import async_get_provider
+from homeassistant.config_entries import ConfigEntryState
 from homeassistant.data_entry_flow import FlowResultType, UnknownFlow
 from homeassistant.exceptions import HomeAssistantError
 from homeassistant.helpers import area_registry as ar
@@ -555,9 +556,10 @@ async def test_a_pairing_under_way_is_not_ended(hass, world, broker):
     assert world.client.is_on
 
 
-async def test_added_by_hand_while_it_is_paired_under_another_name(hass, world, broker):
+async def test_by_hand_sees_a_pairing_of_a_tablet_with_a_topic_of_its_own(hass, world, broker):
     world.client.mqtt = [{"state": "connected"}]
     world.tablet.topic = "wall1"
+    world.tablet.announce()
 
     async def tablet():
         return {"device_id": "k3m8p2q7", "topic": "wall1", "name": "Tablet", "version": "0.4.0"}
@@ -571,10 +573,52 @@ async def test_added_by_hand_while_it_is_paired_under_another_name(hass, world, 
     await flow.go("pair")
     await flow.go(host="192.0.2.10", code=CODE)
     await flow.go("keep")
-    assert (await by_hand(hass, topic="wall1"))[1] == FlowResultType.CREATE_ENTRY
-    assert await flow.go(name="Tablet", role="wall") == "set_up_again"
+    assert (await by_hand(hass, topic="wall1"))[1] == "already_in_progress"
+    assert await flow.go(name="Tablet", role="wall") == FlowResultType.CREATE_ENTRY
     (entry,) = the_house(hass).tablet_entries()
     assert (entry.unique_id, entry.data["topic"]) == ("k3m8p2q7", "wall1")
+
+
+@pytest.mark.parametrize("topic", ["firehd8", "Wall_1"])
+async def test_by_hand_with_a_topic_of_its_own(hass, world, broker, topic):
+    in_home_assistant(hass, broker)
+    world.tablet.topic = topic
+    # Nothing is stored before it is known which tablet that is.
+    flow, _ = await by_hand(hass, topic=topic)
+    assert flow.at["errors"] == {"topic": "nothing_heard"}
+    world.tablet.announce()
+    assert await flow.go(topic=topic, key=KEY, encrypted=True) == FlowResultType.CREATE_ENTRY
+    entry = flow.at["result"]
+    assert (entry.unique_id, entry.data["device_id"], entry.data["topic"]) == ("k3m8p2q7", "k3m8p2q7", topic)
+    assert entry.title == "Hall panel"
+    await hass.async_block_till_done()
+    assert entry.state is ConfigEntryState.LOADED, entry.reason
+    assert (await by_hand(hass, topic=topic))[1] == "already_configured"
+
+
+async def test_a_topic_of_its_own_by_code(hass, world, broker):
+    area = ar.async_get(hass).async_create("Hall")
+    in_home_assistant(hass, broker, area=area.id)
+    world.tablet.topic = "firehd8"
+    world.client.mqtt = [{"state": "connected"}]
+
+    async def tablet():
+        return {"device_id": "k3m8p2q7", "topic": "firehd8", "name": "Tablet", "version": "0.4.0"}
+
+    async def signature(renew=False):
+        return "firehd8", KEY
+
+    world.client.tablet, world.client.signature = tablet, signature
+    flow = Assistant(hass)
+    await flow.begin()
+    await flow.go("pair")
+    await flow.go(host="192.0.2.10", code=CODE)
+    await flow.go("keep")
+    assert suggested(flow)["name"] == "Hall panel"
+    assert suggested(flow)["area"] == area.id
+    assert await flow.go(name="Hall panel", role="wall") == FlowResultType.CREATE_ENTRY
+    await hass.async_block_till_done()
+    assert flow.at["result"].state is ConfigEntryState.LOADED, flow.at["result"].reason
 
 
 async def test_no_tablet_takes_the_place_of_the_house(hass, world, broker):
@@ -661,7 +705,7 @@ async def test_a_tablet_in_use_changes_as_chosen(hass, world, broker):
     await flow.go(name="Kitchen", role="wall")
     await flow.go("allow_remote")
     assert await flow.go(on=True) == FlowResultType.CREATE_ENTRY
-    assert mqtt_device(hass, "kiolauncher_k3m8p2q7").name_by_user == "Kitchen"
+    assert mqtt_device(hass, "k3m8p2q7").name_by_user == "Kitchen"
     assert world.client.sent == {"mode": "wall", "remote_config": True, "intercom_enabled": True, "device_name": "Kitchen"}
 
 

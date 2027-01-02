@@ -38,6 +38,8 @@ _EVENTS = {
     "intercom/signal": "signal",
     "numbers/result": "numbers",
 }
+# What the launcher puts before the id of a tablet to name its device in Home Assistant.
+IDENTITY = "kiolauncher_"
 # A button that opens a door counts for this long only.
 ANSWER_MS = 15_000
 # A tablet in use signs its lists anew every five minutes; twice that, and a little for the way.
@@ -50,8 +52,8 @@ def now_ms() -> int:
 
 
 def discovery_node(topic: str, device_id: str) -> str:
-    """Return the name under which the launcher announces this tablet to Home Assistant."""
-    return f"kiolauncher_{device_id}" if topic == f"kiolauncher/{device_id}" else topic
+    """Return the level that stands for this tablet in the discovery topics. It follows a topic prefix of its own."""
+    return f"{IDENTITY}{device_id}" if topic == f"kiolauncher/{device_id}" else topic
 
 
 def _times(found: Any) -> dict[str, int]:
@@ -59,11 +61,14 @@ def _times(found: Any) -> dict[str, int]:
 
 
 @callback
-def mqtt_device(hass: HomeAssistant, node: str) -> dr.DeviceEntry | None:
-    """Return the device the MQTT integration has made for a tablet."""
+def mqtt_device(hass: HomeAssistant, device_id: str) -> dr.DeviceEntry | None:
+    """Return the device the MQTT integration has made for a tablet.
+
+    The launcher names it by the id of the tablet, whatever its topics are: so it stays the same one when they are renamed.
+    """
     registry = dr.async_get(hass)
     for entry in hass.config_entries.async_entries(mqtt.DOMAIN):
-        if device := registry.async_get_device_by_identifier((mqtt.DOMAIN, node), entry.entry_id):
+        if device := registry.async_get_device_by_identifier((mqtt.DOMAIN, f"{IDENTITY}{device_id}"), entry.entry_id):
             return device
     return None
 
@@ -113,14 +118,9 @@ class Tablet:
         return dict(self.entry.options)
 
     @property
-    def node(self) -> str:
-        """Its name in MQTT discovery."""
-        return discovery_node(self.topic, self.id)
-
-    @property
     def device(self) -> dr.DeviceEntry | None:
         """The device of the MQTT integration, which ours share."""
-        return mqtt_device(self.hass, self.node)
+        return mqtt_device(self.hass, self.id)
 
     @property
     def name(self) -> str:
