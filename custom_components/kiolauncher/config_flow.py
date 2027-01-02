@@ -269,11 +269,11 @@ class KioLauncherFlow(TalkSteps, domain=DOMAIN):
 
     def _title_of(self, device_id: str) -> str:
         entry = next((entry for entry in the_house(self.hass).tablet_entries() if entry.unique_id == device_id), None)
-        return entry.title if entry else self._known_name(f"kiolauncher/{device_id}", device_id) or device_id
+        return entry.title if entry else self._known_name(device_id) or device_id
 
-    def _known_name(self, topic: str, device_id: str) -> str | None:
+    def _known_name(self, device_id: str) -> str | None:
         """Return what the tablet is called in Home Assistant."""
-        device = mqtt_device(self.hass, discovery_node(topic, device_id))
+        device = mqtt_device(self.hass, device_id)
         return (device.name_by_user or device.name) if device else None
 
     @override
@@ -376,7 +376,7 @@ class KioLauncherFlow(TalkSteps, domain=DOMAIN):
         self._name = str(self._info.get("name") or "")
         if self._replaces and self._entry:
             self._name = self._entry.title
-        elif device := mqtt_device(self.hass, discovery_node(str(self._info["topic"]), self._info["device_id"])):
+        elif device := mqtt_device(self.hass, str(self._info["device_id"])):
             # Given in Home Assistant, the tablet does not know it.
             self._name = device.name_by_user or self._name
             self._area = device.area_id
@@ -428,8 +428,9 @@ class KioLauncherFlow(TalkSteps, domain=DOMAIN):
                 errors[CONF_TOPIC] = "topic_form"
             elif not is_hex64(key):
                 errors[CONF_KEY] = "key_form"
+            elif (unique_id := await known.device_id_of(self.hass, topic)) is None:
+                errors[CONF_TOPIC] = "nothing_heard"
             else:
-                unique_id = own if is_device_id(own) else topic
                 # It may be offered at the same time, and that is no reason to refuse it here.
                 await self.async_set_unique_id(unique_id, raise_on_progress=False)
                 self._abort_if_taken(unique_id, topic)
@@ -451,7 +452,7 @@ class KioLauncherFlow(TalkSteps, domain=DOMAIN):
                         data: dict[str, Any] = {CONF_DEVICE_ID: unique_id, CONF_TOPIC: topic, CONF_KEY: key}
                         data[CONF_PLAIN] = plain
                         await self._take_up(data, goes_on=True)
-                        title = self._known_name(topic, unique_id) or own
+                        title = self._known_name(unique_id) or own
                         return self.async_create_entry(title=title, data=data, options={}, description="by_hand")
         schema = vol.Schema(
             {
@@ -1040,7 +1041,7 @@ class KioLauncherFlow(TalkSteps, domain=DOMAIN):
         if self._closed:
             # Then Home Assistant drops what comes from here, and the users have been seen to.
             raise UnknownFlow
-        device = mqtt_device(self.hass, discovery_node(topic, self._info["device_id"]))
+        device = mqtt_device(self.hass, str(self._info["device_id"]))
         if device and device.name_by_user and self._name != self._present_name:
             # That name would hide the new one.
             dr.async_get(self.hass).async_update_device(device.id, name_by_user=self._name)

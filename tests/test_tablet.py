@@ -1,11 +1,15 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 from pathlib import Path
 
+import pytest
 from homeassistant.config_entries import ConfigEntryState
+from homeassistant.helpers import area_registry as ar
+from homeassistant.helpers import device_registry as dr
 
 from custom_components.kiolauncher import keyfile
-from custom_components.kiolauncher.const import HOUSE
+from custom_components.kiolauncher.const import DOMAIN, HOUSE
 from custom_components.kiolauncher.tablet import now_ms
+from tests.conftest import KEY, FakeTablet, make_entry
 
 
 async def test_a_tablet_is_asked_to_try_the_key(add_tablet, tmp_path: Path):
@@ -103,3 +107,38 @@ async def test_an_event_does_not_count_again_after_a_reload(hass, add_tablet):
     fake.say("notify/response", sealed)
     fake.report("notify/response", {"event_type": "action", "id": "other", "action": "open"})
     assert heard == ["door", "other"]
+
+
+async def test_a_tablet_with_a_topic_of_its_own(hass, add_tablet):
+    area = ar.async_get(hass).async_create("Hall")
+    fake, tablet = await add_tablet(topic="firehd8", area=area.id)
+    assert fake.topic == tablet.topic == "firehd8"
+    assert (tablet.name, tablet.area_id, tablet.online) == ("Kitchen", area.id, True)
+    await tablet.send("notify", {"message": "Hello"})
+    assert fake.heard("notify") == [{"message": "Hello"}]
+
+
+@pytest.mark.parametrize("topic", ["firehd8", "Wall_1"])
+async def test_an_entry_that_took_the_topic_for_the_id_is_put_right(hass, broker, topic):
+    """Builds up to 1.0.0-feature.3 stored it like this, and it was never loaded."""
+    registry = dr.async_get(hass)
+    registry.async_get_or_create(
+        config_entry_id=broker.entry.entry_id, identifiers={("mqtt", "kiolauncher_k3m8p2q7")}, name="Kitchen"
+    )
+    entry = make_entry(DOMAIN, {"device_id": topic, "topic": topic, "key": KEY}, None, topic, "Kitchen")
+    await hass.config_entries.async_add(entry)
+    assert entry.state is ConfigEntryState.SETUP_RETRY
+    assert entry.unique_id == topic
+    FakeTablet(broker, "k3m8p2q7", topic=topic).announce()
+    await hass.config_entries.async_reload(entry.entry_id)
+    await hass.async_block_till_done()
+    assert entry.state is ConfigEntryState.LOADED, entry.reason
+    assert (entry.unique_id, entry.data["device_id"], entry.data["topic"]) == ("k3m8p2q7", "k3m8p2q7", topic)
+
+
+async def test_an_entry_does_not_become_a_second_one_of_the_same_tablet(hass, broker, add_tablet):
+    await add_tablet()
+    FakeTablet(broker, "k3m8p2q7", topic="firehd8").announce()
+    entry = make_entry(DOMAIN, {"device_id": "firehd8", "topic": "firehd8", "key": KEY}, None, "firehd8", "Old")
+    await hass.config_entries.async_add(entry)
+    assert (entry.state, entry.unique_id) == (ConfigEntryState.SETUP_RETRY, "firehd8")

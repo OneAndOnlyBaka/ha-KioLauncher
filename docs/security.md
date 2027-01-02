@@ -50,6 +50,8 @@ Everything of this is in the backups of Home Assistant as well. Keep those safe:
   them, and that takes its code or its key. Ignore what you do not know. While ten are open no other tablet is offered; add it with **Add integration** then.
   They can also leave a message that makes a right key look wrong while the tablet is off. Switch it on and try again: then the tablet itself is asked.
   And for a tablet added by its key, they can keep the note about an `http` address of Home Assistant away, because the tablet reports that address unsigned.
+  If that tablet has a topic prefix of its own, they can also have it taken for another one, because which tablet it is comes from what it announces unsigned.
+  Its key is checked all the same, and no command goes to another tablet.
 - **Battery and alarm time** in the blueprints "Charge gently" and "Light before the alarm" are not signed. Somebody with a login for the topics of that
   tablet could switch the socket or the lamp at the wrong time.
 - **Appointments** of the calendars chosen for a tablet can be read and heard by everybody in front of it, also while it is locked. Whoever may speak to it, and

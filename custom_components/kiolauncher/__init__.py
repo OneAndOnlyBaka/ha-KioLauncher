@@ -15,13 +15,15 @@ from homeassistant.helpers import device_registry as dr
 from homeassistant.helpers import issue_registry as ir
 from homeassistant.helpers.typing import ConfigType
 
-from . import actions, releases, templates, words
+from . import actions, known, releases, templates, words
 from .const import CONF_AREA, CONF_DEVICE_ID, CONF_TOPIC, CONF_USER, DOMAIN, HOUSE, HOUSE_ID, OPT_UPDATES, SUB_TEMPLATE
 from .house import the_house
 from .tablet import Tablet
 from .voice import Voice
 
 CONFIG_SCHEMA = cv.config_entry_only_config_schema(DOMAIN)
+# Half seconds to wait for what the broker has kept, at the start of Home Assistant.
+_STEPS = 4
 TABLET_PLATFORMS = [Platform.SELECT, Platform.SENSOR, Platform.UPDATE]
 HOUSE_PLATFORMS = [
     Platform.BUTTON, Platform.EVENT, Platform.SELECT, Platform.SENSOR, Platform.SWITCH, Platform.TEXT
@@ -46,6 +48,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
         await the_house(hass).unfinished.done(user_id)
     if not await mqtt.async_wait_for_mqtt_client(hass):
         raise ConfigEntryNotReady(translation_domain=DOMAIN, translation_key="no_mqtt")
+    await _correct_id(hass, entry)
     tablet = await the_house(hass).tablet_of(entry)
     # Its entities go to the device the MQTT integration makes of what the tablet announces.
     if tablet.device is None:
@@ -62,6 +65,20 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
     _settle(hass, entry, tablet)
     entry.async_on_unload(entry.add_update_listener(_on_options))
     return True
+
+
+async def _correct_id(hass: HomeAssistant, entry: ConfigEntry) -> None:
+    """Find out which tablet it is, if an earlier build took the topic prefix for the id.
+
+    Such an entry was never loaded, so nothing else goes by the wrong one.
+    """
+    topic = entry.data[CONF_TOPIC]
+    if entry.data[CONF_DEVICE_ID] != topic:
+        return
+    device_id = await known.device_id_of(hass, topic, _STEPS)
+    if device_id is None or device_id == topic or hass.config_entries.async_entry_for_domain_unique_id(DOMAIN, device_id):
+        return
+    hass.config_entries.async_update_entry(entry, unique_id=device_id, data={**entry.data, CONF_DEVICE_ID: device_id})
 
 
 async def _on_options(hass: HomeAssistant, entry: ConfigEntry) -> None:
