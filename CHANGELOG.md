@@ -20,7 +20,7 @@ All functions are in the [guide](docs/guide.md), and everything new is listed [u
 
 ### Install it
 
-1. Update the launcher to **0.4.0-feature.1** first, and KioLauncher Phone with it if you use it.
+1. Update the launcher to **0.4.0-feature.2** first, and KioLauncher Phone with it if you use it.
 2. Download `kiolauncher.zip` below and unpack it into the folder `config/custom_components/kiolauncher` of Home Assistant.
 3. Start Home Assistant again and add **KioLauncher** under Settings → Devices & services.
 
@@ -29,7 +29,7 @@ tablet's entry and do not let the note under Repairs delete its key and user: th
 
 ### Works with
 
-KioLauncher 0.4.0-feature.1, Home Assistant 2026.11 or later.
+KioLauncher 0.4.0-feature.2, Home Assistant 2026.11 or later.
 
 ### Known limits
 
