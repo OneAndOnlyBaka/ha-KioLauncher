@@ -2,6 +2,45 @@
 
 What is new for the people who use it. The text of a release is made from the section of its version.
 
+## 1.0.0-feature.3
+
+The third build to try out, with small corrections to what the second brought. Please make a backup of Home Assistant before.
+
+### Fixed since 1.0.0-feature.2
+
+- After a tablet was added, and after a restart of Home Assistant, its condition could be **Signatures switched off** for up to
+  five minutes, although they were on.
+- If you closed the window of an offered tablet at the key or the code, the other way was gone until Home Assistant started again. Now the
+  offer [asks for the way again](docs/guide.md#setting-a-tablet-up).
+- After a tablet was added by its key, the last window spoke of a setup page that had not been used.
+
+### What to try
+
+- **Add a tablet that works over MQTT already**, and see whether your automations, names and settings are as before.
+- Everything listed for the [first build](CHANGELOG.md#100-feature1), if you have not yet.
+
+### Install it
+
+1. Update the launcher to **0.4.0-feature.2** if you have not, and KioLauncher Phone with it if you use it.
+2. Download `kiolauncher.zip` below and unpack it into the folder `config/custom_components/kiolauncher` of Home Assistant, in place of the
+   files that are there.
+3. Start Home Assistant again. For a first installation, add **KioLauncher** under Settings → Devices & services.
+
+Tablets you added with an earlier build stay. **Do you come from the first build?** Then read what the
+[second build](CHANGELOG.md#100-feature2) says about tablets that were added with it.
+
+### Works with
+
+KioLauncher 0.4.0-feature.2, Home Assistant 2026.11 or later.
+
+### Known limits
+
+- Tried with one tablet (Fire HD 10) and emulators only, and with the local calendar of Home Assistant. Several tablets at a broker with
+  TLS were tried as two launchers on that tablet and one on an emulator, not as separate tablets.
+- The new forms were tried in one browser (Chromium), in English and German, not on a phone or in the app of Home Assistant.
+- Not tried: real door stations, FRITZ!Box and FreePBX, photo services, and tablets in a network that is really separated.
+- The texts in languages other than English and German are machine translations.
+
 ## 1.0.0-feature.2
 
 The second build to try out. It is for everybody whose tablets work over MQTT already: the first build could change
